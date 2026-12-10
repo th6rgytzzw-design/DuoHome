@@ -24,18 +24,23 @@ else
 fi
 "$XCODEGEN" generate
 
+# Swift packages (VLCKit) are kept in build/SourcePackages so the workflow can cache them.
 xcodebuild \
   -project DuoHome.xcodeproj \
-  -target DuoHome \
+  -scheme DuoHome \
   -configuration Release \
   -sdk iphoneos \
+  -destination 'generic/platform=iOS' \
+  -derivedDataPath build/DerivedData \
+  -clonedSourcePackagesDirPath build/SourcePackages \
+  -skipPackagePluginValidation \
   -quiet \
   CODE_SIGNING_ALLOWED=NO \
   CODE_SIGNING_REQUIRED=NO \
   CODE_SIGN_IDENTITY="" \
   build
 
-APP=build/Release-iphoneos/DuoHome.app
+APP=build/DerivedData/Build/Products/Release-iphoneos/DuoHome.app
 INFO="Xcode $XCODE_VER, iOS SDK $SDK_VER"
 
 if [ -n "${PATCH_SDK:-}" ] && [ "$SDK_VER" != "$PATCH_SDK" ] \

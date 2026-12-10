@@ -15,60 +15,33 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  # Preferred: real Xcode 27 / iOS 27 SDK. GitHub's Apple Silicon machines are often out of
-  # capacity, in which case this job is cancelled after ~15 minutes without costing anything.
-  apple-silicon:
-    name: Build with Xcode 27
-    runs-on: xcode-27
-    timeout-minutes: 40
-    steps:
-      - uses: actions/checkout@v4
-      - name: Build IPA
-        run: bash scripts/ci-build.sh
-        env:
-          PATCH_SDK: "27.1"
-      - uses: actions/upload-artifact@v4
-        with:
-          name: ipa-apple-silicon
-          path: |
-            DuoHome.ipa
-            build-info.txt
-
-  # Fallback: Intel machine with Xcode 26, binary marked as iOS 27.1 SDK for the Duo.
-  intel:
-    name: Build on Intel (fallback)
+  # Intel machine with Xcode 26. GitHub's Apple Silicon (Xcode 27) machines keep running out of
+  # capacity, so the build marks the app as iOS 27.1 SDK instead; iPhone Duo then runs it full screen.
+  build:
+    name: Build and publish
     runs-on: macos-26-intel
-    timeout-minutes: 40
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
+
+      - name: Cache Swift packages (VLCKit)
+        uses: actions/cache@v4
+        with:
+          path: build/SourcePackages
+          key: spm-${{ runner.os }}-${{ hashFiles('project.yml') }}
+
       - name: Build IPA
         run: bash scripts/ci-build.sh
         env:
           PATCH_SDK: "27.1"
+
       - uses: actions/upload-artifact@v4
         with:
-          name: ipa-intel
+          name: DuoHome-ipa
           path: |
             DuoHome.ipa
             build-info.txt
 
-  # Publishes the Xcode 27 build if it worked, otherwise the Intel one.
-  publish:
-    name: Publish latest release
-    needs: [apple-silicon, intel]
-    if: ${{ always() && (needs.apple-silicon.result == 'success' || needs.intel.result == 'success') }}
-    runs-on: ubuntu-latest
-    steps:
-      - name: Get the Xcode 27 build
-        if: ${{ needs.apple-silicon.result == 'success' }}
-        uses: actions/download-artifact@v4
-        with:
-          name: ipa-apple-silicon
-      - name: Get the Intel build
-        if: ${{ needs.apple-silicon.result != 'success' }}
-        uses: actions/download-artifact@v4
-        with:
-          name: ipa-intel
       - name: Publish to the "latest" release
         env:
           GH_TOKEN: ${{ github.token }}

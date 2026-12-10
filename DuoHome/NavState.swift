@@ -1,0 +1,50 @@
+import Combine
+import SwiftUI
+
+/// Opens a movie or show page, optionally starting playback right away (Continue Watching).
+struct MediaRoute: Identifiable, Equatable {
+    let id = UUID()
+    let titleID: String
+    var autoplay: PlaybackRequest?
+
+    static func == (lhs: MediaRoute, rhs: MediaRoute) -> Bool { lhs.id == rhs.id }
+}
+
+struct PlaybackRequest: Identifiable, Equatable {
+    let id = UUID()
+    let file: MediaFile
+    let heading: String
+    let subheading: String?
+    let startAt: Double
+
+    static func == (lhs: PlaybackRequest, rhs: PlaybackRequest) -> Bool { lhs.id == rhs.id }
+}
+
+/// App-wide navigation: which section is showing, what's presented on top, and the shared backdrop.
+final class NavState: ObservableObject {
+    @Published var section: AppSection = .home
+    @Published var editing: LauncherItem?
+    @Published var showSettings = false
+    @Published var showDiscord = false
+    @Published var showGuide = false
+    @Published var mediaRoute: MediaRoute?
+    @Published var toast: String?
+    @Published var backdrop = Backdrop.empty
+
+    /// Controller presses meant for the visible section (the root keeps L2/R2, Menu and View).
+    let sectionEvents = PassthroughSubject<PadButton, Never>()
+
+    private var toastTask: Task<Void, Never>?
+
+    var isSheetOpen: Bool { editing != nil || showSettings || showDiscord }
+
+    func showToast(_ text: String) {
+        withAnimation(.spring(response: 0.35, dampingFraction: 0.85)) { toast = text }
+        toastTask?.cancel()
+        toastTask = Task { @MainActor [weak self] in
+            try? await Task.sleep(nanoseconds: 3_200_000_000)
+            guard !Task.isCancelled else { return }
+            withAnimation(.easeOut(duration: 0.25)) { self?.toast = nil }
+        }
+    }
+}

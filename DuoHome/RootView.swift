@@ -1,0 +1,270 @@
+import SwiftUI
+import UIKit
+
+/// The shell around every section: header, section tabs, shared backdrop, Guide, sheets,
+/// and routing of controller presses.
+struct RootView: View {
+    @EnvironmentObject private var store: LibraryStore
+    @EnvironmentObject private var controller: ControllerInput
+    @EnvironmentObject private var discord: DiscordWeb
+    @EnvironmentObject private var nav: NavState
+    @EnvironmentObject private var media: MediaLibrary
+    @EnvironmentObject private var music: MusicController
+    @AppStorage("profileName") private var profileName = "Player 1"
+
+    @State private var guideIndex = 0
+
+    private var guideRows: [GuideRow] {
+        let recent = store.items
+            .filter { $0.lastLaunched != nil }
+            .sorted { ($0.lastLaunched ?? .distantPast) > ($1.lastLaunched ?? .distantPast) }
+            .prefix(3)
+        var rows: [GuideRow] = [.section(.home), .section(.media), .section(.music), .discord, .discordApp]
+        rows += recent.map { GuideRow.recent($0) }
+        rows += [.add, .settings]
+        return rows
+    }
+
+    var body: some View {
+        GeometryReader { geo in
+            let size = geo.size
+            let portrait = size.height > size.width
+
+            ZStack(alignment: .topLeading) {
+                VStack(alignment: .leading, spacing: 0) {
+                    HeaderBar(
+                        profileName: profileName,
+                        controllerName: controller.controllerName,
+                        showMiniPlayer: size.width > 680,
+                        onAdd: { addTile() },
+                        onGuide: { openGuide() }
+                    )
+                    SectionTabs(
+                        selected: nav.section,
+                        showTriggerHints: controller.controllerName != nil,
+                        onSelect: { switchSection(to: $0) }
+                    )
+                    .padding(.top, 10)
+                    Group {
+                        switch nav.section {
+                        case .home: LauncherSection()
+                        case .media: MediaBrowseView()
+                        case .music: MusicView()
+                        }
+                    }
+                    .padding(.top, 10)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                }
+                .padding(.vertical, 12)
+                .frame(width: size.width, height: size.height, alignment: .topLeading)
+
+                if nav.showGuide {
+                    Color.black.opacity(0.35)
+                        .ignoresSafeArea()
+                        .onTapGesture { closeGuide() }
+                        .transition(.opacity)
+                    GuideView(
+                        rows: guideRows,
+                        highlighted: guideIndex,
+                        profileName: profileName,
+                        onSelect: { activateGuide(at: $0) }
+                    )
+                    .frame(width: portrait ? size.width * 0.84 : min(400, size.width * 0.42))
+                    .padding(14)
+                    .transition(.move(edge: .leading).combined(with: .opacity))
+                }
+            }
+            .frame(width: size.width, height: size.height)
+            .background { HeroBackdrop(backdrop: nav.backdrop) }
+            .overlay(alignment: .top) {
+                if let toast = nav.toast {
+                    ToastView(text: toast)
+                        .padding(.top, 8)
+                        .transition(.move(edge: .top).combined(with: .opacity))
+                }
+            }
+        }
+        .onReceive(controller.events) { route($0) }
+        .sheet(item: $nav.editing) { item in
+            EditorView(item: item, isNew: !store.contains(item.id), initialArt: store.art(for: item))
+                .environmentObject(store)
+        }
+        .sheet(isPresented: $nav.showSettings) {
+            SettingsView()
+                .environmentObject(store)
+                .environmentObject(controller)
+                .environmentObject(media)
+                .environmentObject(music)
+        }
+        .fullScreenCover(isPresented: $nav.showDiscord) {
+            DiscordPanel()
+                .environmentObject(discord)
+        }
+        .fullScreenCover(item: $nav.mediaRoute) { route in
+            MediaRouteView(route: route)
+                .environmentObject(media)
+                .environmentObject(controller)
+                .environmentObject(nav)
+        }
+        .task {
+            if media.isConfigured && media.needsRefresh {
+                await media.scan()
+            }
+        }
+    }
+
+    // MARK: Controller routing
+
+    private func route(_ button: PadButton) {
+        // Movie pages and the player handle their own input.
+        if nav.mediaRoute != nil { return }
+
+        if nav.isSheetOpen {
+            if button == .b {
+                nav.editing = nil
+                nav.showSettings = false
+                nav.showDiscord = false
+            }
+            return
+        }
+
+        if nav.showGuide {
+            switch button {
+            case .up: moveGuide(by: -1)
+            case .down: moveGuide(by: 1)
+            case .a: activateGuide(at: guideIndex)
+            case .b, .menu: closeGuide()
+            default: break
+            }
+            return
+        }
+
+        switch button {
+        case .l2: switchSection(by: -1)
+        case .r2: switchSection(by: 1)
+        case .menu: openGuide()
+        case .options: nav.showSettings = true
+        default: nav.sectionEvents.send(button)
+        }
+    }
+
+    private func switchSection(by delta: Int) {
+        let all = AppSection.allCases
+        guard let i = all.firstIndex(of: nav.section) else { return }
+        switchSection(to: all[(i + delta + all.count) % all.count])
+    }
+
+    private func switchSection(to section: AppSection) {
+        guard section != nav.section else { return }
+        withAnimation(.easeInOut(duration: 0.25)) { nav.section = section }
+        Haptics.tick()
+    }
+
+    private func addTile() {
+        nav.editing = LauncherItem(name: "", category: .game, method: .shortcut, target: "")
+    }
+
+    // MARK: Guide
+
+    private func openGuide() {
+        guideIndex = 0
+        withAnimation(.spring(response: 0.38, dampingFraction: 0.86)) { nav.showGuide = true }
+        Haptics.tick()
+    }
+
+    private func closeGuide() {
+        withAnimation(.spring(response: 0.32, dampingFraction: 0.9)) { nav.showGuide = false }
+    }
+
+    private func moveGuide(by delta: Int) {
+        let count = guideRows.count
+        guard count > 0 else { return }
+        let next = min(max(guideIndex + delta, 0), count - 1)
+        if next != guideIndex {
+            guideIndex = next
+            Haptics.tick()
+        } else {
+            Haptics.bump()
+        }
+    }
+
+    private func activateGuide(at index: Int) {
+        let rows = guideRows
+        guard rows.indices.contains(index) else { return }
+        let row = rows[index]
+        closeGuide()
+        switch row {
+        case .section(let section):
+            switchSection(to: section)
+        case .discord:
+            nav.showDiscord = true
+        case .discordApp:
+            if let url = URL(string: "discord://") {
+                UIApplication.shared.open(url) { opened in
+                    if !opened {
+                        Task { @MainActor in nav.showToast("The Discord app isn't installed.") }
+                    }
+                }
+            }
+        case .recent(let item):
+            Task { @MainActor in
+                if await AppLauncher.launch(item) {
+                    store.markLaunched(item.id)
+                } else {
+                    nav.showToast("Couldn't open \(item.name).")
+                }
+            }
+        case .add:
+            addTile()
+        case .settings:
+            nav.showSettings = true
+        }
+    }
+}
+
+/// A movie or show page, with the player layered on top when something's playing.
+struct MediaRouteView: View {
+    let route: MediaRoute
+    @EnvironmentObject private var media: MediaLibrary
+    @EnvironmentObject private var nav: NavState
+    @State private var playback: PlaybackRequest?
+    @State private var started = false
+
+    var body: some View {
+        ZStack {
+            if let title = media.title(withID: route.titleID) {
+                MediaDetailView(
+                    title: title,
+                    isActive: playback == nil,
+                    onPlay: { request in playback = request },
+                    onClose: { nav.mediaRoute = nil }
+                )
+            } else {
+                Color.black.ignoresSafeArea()
+                Button("Close") { nav.mediaRoute = nil }
+                    .buttonStyle(.glass)
+            }
+            if let request = playback {
+                PlayerView(request: request, onClose: { closePlayer() })
+                    .id(request.id)
+                    .transition(.opacity)
+                    .zIndex(1)
+            }
+        }
+        .preferredColorScheme(.dark)
+        .onAppear {
+            if !started, let auto = route.autoplay {
+                started = true
+                playback = auto
+            }
+        }
+    }
+
+    private func closePlayer() {
+        if route.autoplay != nil {
+            nav.mediaRoute = nil
+        } else {
+            withAnimation(.easeOut(duration: 0.2)) { playback = nil }
+        }
+    }
+}

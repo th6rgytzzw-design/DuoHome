@@ -6,17 +6,25 @@ struct DuoHomeApp: App {
     @StateObject private var store = LibraryStore()
     @StateObject private var controller = ControllerInput()
     @StateObject private var discord = DiscordWeb()
+    @StateObject private var nav = NavState()
+    @StateObject private var media = MediaLibrary()
+    @StateObject private var music = MusicController()
 
     init() {
         UIDevice.current.isBatteryMonitoringEnabled = true
+        // Posters, backdrops and cast photos are cached on disk so browsing stays fast.
+        URLCache.shared = URLCache(memoryCapacity: 64 * 1024 * 1024, diskCapacity: 600 * 1024 * 1024)
     }
 
     var body: some Scene {
         WindowGroup {
-            HomeView()
+            RootView()
                 .environmentObject(store)
                 .environmentObject(controller)
                 .environmentObject(discord)
+                .environmentObject(nav)
+                .environmentObject(media)
+                .environmentObject(music)
                 .preferredColorScheme(.dark)
                 .statusBarHidden(true)
                 .persistentSystemOverlays(.hidden)

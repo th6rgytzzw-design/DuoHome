@@ -1,0 +1,376 @@
+import MediaPlayer
+import SwiftUI
+
+/// The Music section: a big Now Playing card plus your playlists and recently added albums.
+struct MusicView: View {
+    @EnvironmentObject private var music: MusicController
+    @EnvironmentObject private var nav: NavState
+    @EnvironmentObject private var controller: ControllerInput
+
+    @State private var rowIndex = 0
+    @State private var columns: [Int: Int] = [:]
+
+    private var shelves: [(title: String, items: [MusicShelfItem])] {
+        var result: [(title: String, items: [MusicShelfItem])] = []
+        if !music.playlists.isEmpty { result.append(("Playlists", music.playlists)) }
+        if !music.albums.isEmpty { result.append(("Recently Added", music.albums)) }
+        return result
+    }
+
+    var body: some View {
+        GeometryReader { geo in
+            let size = geo.size
+            let portrait = size.height > size.width
+
+            Group {
+                if !music.isAuthorized {
+                    accessCard
+                        .padding(.horizontal, 28)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+                } else if portrait {
+                    VStack(alignment: .leading, spacing: 18) {
+                        NowPlayingCard(artSize: min(size.width * 0.42, 220), compact: true)
+                            .padding(.horizontal, 28)
+                        shelfStack(cardSize: size.width * 0.3)
+                    }
+                } else {
+                    HStack(alignment: .top, spacing: 26) {
+                        NowPlayingCard(artSize: min(size.height * 0.48, size.width * 0.26), compact: false)
+                            .frame(width: min(size.height * 0.48, size.width * 0.26) + 40)
+                        shelfStack(cardSize: min(size.height * 0.26, size.width * 0.13))
+                    }
+                    .padding(.leading, 28)
+                }
+            }
+            .frame(width: size.width, height: size.height, alignment: .topLeading)
+        }
+        .onReceive(nav.sectionEvents) { handle($0) }
+        .onAppear {
+            music.refresh()
+            music.loadLibrary()
+            updateBackdrop()
+        }
+        .onChange(of: music.nowPlaying) { _, _ in updateBackdrop() }
+    }
+
+    private func updateBackdrop() {
+        nav.backdrop = Backdrop(
+            id: "music-\(music.nowPlaying?.id ?? "none")-\(music.nowPlaying?.artwork != nil)",
+            image: music.nowPlaying?.artwork,
+            url: nil,
+            accentHex: "#FA2D48",
+            symbol: "music.note"
+        )
+    }
+
+    private var accessCard: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Image(systemName: "music.note.house.fill")
+                .font(.system(size: 40, weight: .semibold))
+            Text("Connect Apple Music")
+                .font(.system(size: 28, weight: .heavy, design: .rounded))
+            Text(music.authorization == .denied
+                 ? "Access is turned off. Turn on Media & Apple Music for DuoHome in the Settings app."
+                 : "Let DuoHome see what's playing and control the Music app with your controller.")
+                .font(.system(size: 15, weight: .medium, design: .rounded))
+                .foregroundStyle(Color.white.opacity(0.8))
+                .frame(maxWidth: 520, alignment: .leading)
+            if music.authorization == .denied {
+                Button("Open Settings") {
+                    if let url = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(url) }
+                }
+                .buttonStyle(.glassProminent)
+            } else {
+                Button {
+                    music.requestAccess()
+                } label: {
+                    Label("Allow access", systemImage: "checkmark.circle.fill")
+                        .font(.system(size: 16, weight: .bold, design: .rounded))
+                }
+                .buttonStyle(.glassProminent)
+                .tint(Color(hex: "#FA2D48"))
+            }
+        }
+        .foregroundStyle(.white)
+        .padding(24)
+        .frame(maxWidth: 600, alignment: .leading)
+        .glassEffect(.regular, in: .rect(cornerRadius: 28))
+        .padding(.top, 20)
+    }
+
+    private func shelfStack(cardSize: CGFloat) -> some View {
+        let shelves = self.shelves
+        return ScrollView(.vertical, showsIndicators: false) {
+            VStack(alignment: .leading, spacing: 18) {
+                if shelves.isEmpty {
+                    Text("Your playlists and albums will show up here.")
+                        .font(.system(size: 15, weight: .medium, design: .rounded))
+                        .foregroundStyle(Color.white.opacity(0.75))
+                        .padding(.horizontal, 28)
+                }
+                ForEach(Array(shelves.enumerated()), id: \.offset) { index, shelf in
+                    VStack(alignment: .leading, spacing: 8) {
+                        Text(shelf.title)
+                            .font(.system(size: 18, weight: .bold, design: .rounded))
+                            .foregroundStyle(index == rowIndex ? Color.white : Color.white.opacity(0.75))
+                            .padding(.horizontal, 4)
+                        ScrollViewReader { proxy in
+                            ScrollView(.horizontal, showsIndicators: false) {
+                                LazyHStack(alignment: .top, spacing: 14) {
+                                    ForEach(Array(shelf.items.enumerated()), id: \.element.id) { itemIndex, item in
+                                        MusicCard(item: item, size: cardSize,
+                                                  focused: index == rowIndex && itemIndex == (columns[index] ?? 0))
+                                            .id(item.id)
+                                            .onTapGesture { music.play(item) }
+                                    }
+                                }
+                                .padding(.vertical, 10)
+                                .padding(.horizontal, 4)
+                                .padding(.trailing, 28)
+                            }
+                            .scrollClipDisabled()
+                            .onChange(of: columns[index] ?? 0) { _, newValue in
+                                guard shelf.items.indices.contains(newValue) else { return }
+                                withAnimation(.spring(response: 0.3, dampingFraction: 0.88)) {
+                                    proxy.scrollTo(shelf.items[newValue].id, anchor: UnitPoint(x: 0.05, y: 0.5))
+                                }
+                            }
+                        }
+                    }
+                }
+                if controller.controllerName != nil {
+                    HStack(spacing: 16) {
+                        Hint(glyph: "A", text: "Play")
+                        Hint(glyph: "Y", text: "Pause")
+                        Hint(glyph: "L1", text: "Previous")
+                        Hint(glyph: "R1", text: "Next")
+                    }
+                    .font(.system(size: 13, weight: .semibold, design: .rounded))
+                    .foregroundStyle(Color.white.opacity(0.85))
+                    .padding(.horizontal, 16)
+                    .padding(.vertical, 9)
+                    .glassEffect(.regular, in: .capsule)
+                }
+            }
+            .padding(.bottom, 30)
+        }
+    }
+
+    private func handle(_ button: PadButton) {
+        let shelves = self.shelves
+        switch button {
+        case .y:
+            music.togglePlayPause()
+            return
+        case .l1:
+            music.previous()
+            return
+        case .r1:
+            music.next()
+            return
+        default:
+            break
+        }
+        if !music.isAuthorized {
+            if button == .a { music.requestAccess() }
+            return
+        }
+        guard !shelves.isEmpty else { return }
+        let row = min(rowIndex, shelves.count - 1)
+        let items = shelves[row].items
+        let col = min(columns[row] ?? 0, max(items.count - 1, 0))
+        switch button {
+        case .up, .down:
+            let next = min(max(row + (button == .up ? -1 : 1), 0), shelves.count - 1)
+            if next != rowIndex { rowIndex = next; Haptics.tick() } else { Haptics.bump() }
+        case .left, .right:
+            let next = min(max(col + (button == .left ? -1 : 1), 0), items.count - 1)
+            if next != col { columns[row] = next; Haptics.tick() } else { Haptics.bump() }
+        case .a:
+            if items.indices.contains(col) {
+                music.play(items[col])
+                nav.showToast("Playing \(items[col].name)")
+            }
+        default:
+            break
+        }
+    }
+}
+
+/// Big artwork with track info and glass transport controls.
+struct NowPlayingCard: View {
+    @EnvironmentObject private var music: MusicController
+    let artSize: CGFloat
+    let compact: Bool
+
+    var body: some View {
+        let info = music.nowPlaying
+        let layout = compact ? AnyLayout(HStackLayout(alignment: .center, spacing: 18)) : AnyLayout(VStackLayout(alignment: .leading, spacing: 14))
+        layout {
+            ZStack {
+                RoundedRectangle(cornerRadius: 18, style: .continuous).fill(Color.white.opacity(0.1))
+                if let art = info?.artwork {
+                    Image(uiImage: art).resizable().scaledToFill()
+                } else {
+                    Image(systemName: "music.note")
+                        .font(.system(size: artSize * 0.3, weight: .semibold))
+                        .foregroundStyle(Color.white.opacity(0.5))
+                }
+            }
+            .frame(width: artSize, height: artSize)
+            .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+            .shadow(color: .black.opacity(0.5), radius: 20, y: 8)
+
+            VStack(alignment: .leading, spacing: 10) {
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(info?.title ?? "Nothing playing")
+                        .font(.system(size: 22, weight: .heavy, design: .rounded))
+                        .lineLimit(2)
+                    if let info {
+                        Text(info.artist)
+                            .font(.system(size: 16, weight: .semibold, design: .rounded))
+                            .foregroundStyle(Color.white.opacity(0.8))
+                            .lineLimit(1)
+                        if !info.album.isEmpty {
+                            Text(info.album)
+                                .font(.system(size: 14, weight: .medium, design: .rounded))
+                                .foregroundStyle(Color.white.opacity(0.6))
+                                .lineLimit(1)
+                        }
+                    } else {
+                        Text("Pick a playlist or album to start")
+                            .font(.system(size: 14, weight: .medium, design: .rounded))
+                            .foregroundStyle(Color.white.opacity(0.65))
+                    }
+                }
+                if let info, info.duration > 0 {
+                    VStack(spacing: 4) {
+                        GeometryReader { g in
+                            ZStack(alignment: .leading) {
+                                Capsule().fill(Color.white.opacity(0.25))
+                                Capsule().fill(Color.white)
+                                    .frame(width: g.size.width * min(max(music.elapsed / info.duration, 0), 1))
+                            }
+                        }
+                        .frame(height: 5)
+                        HStack {
+                            Text(PlayerView.format(ms: Int(music.elapsed * 1000)))
+                            Spacer()
+                            Text("-" + PlayerView.format(ms: Int(max(0, info.duration - music.elapsed) * 1000)))
+                        }
+                        .font(.system(size: 12, weight: .semibold, design: .rounded).monospacedDigit())
+                        .foregroundStyle(Color.white.opacity(0.7))
+                    }
+                    .frame(maxWidth: compact ? .infinity : artSize)
+                }
+                GlassEffectContainer(spacing: 14) {
+                    HStack(spacing: 14) {
+                        transport("backward.fill", size: 20) { music.previous() }
+                        transport(music.isPlaying ? "pause.fill" : "play.fill", size: 28) { music.togglePlayPause() }
+                        transport("forward.fill", size: 20) { music.next() }
+                    }
+                }
+            }
+        }
+        .foregroundStyle(.white)
+        .padding(.top, 6)
+    }
+
+    private func transport(_ symbol: String, size: CGFloat, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Image(systemName: symbol)
+                .font(.system(size: size, weight: .bold))
+                .frame(width: size * 1.7, height: size * 1.7)
+        }
+        .buttonStyle(.glass)
+        .buttonBorderShape(.circle)
+    }
+}
+
+private struct MusicCard: View {
+    let item: MusicShelfItem
+    let size: CGFloat
+    let focused: Bool
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            ZStack {
+                RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Color.white.opacity(0.1))
+                if let art = item.artwork {
+                    Image(uiImage: art).resizable().scaledToFill()
+                } else {
+                    Image(systemName: "music.note.list")
+                        .font(.system(size: size * 0.28, weight: .semibold))
+                        .foregroundStyle(Color.white.opacity(0.5))
+                }
+            }
+            .frame(width: size, height: size)
+            .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+            .overlay {
+                RoundedRectangle(cornerRadius: 14, style: .continuous)
+                    .strokeBorder(Color.white, lineWidth: focused ? 3 : 0)
+            }
+            .shadow(color: .black.opacity(focused ? 0.6 : 0.3), radius: focused ? 14 : 5, y: 4)
+            .scaleEffect(focused ? 1.06 : 1)
+            .animation(.spring(response: 0.25, dampingFraction: 0.75), value: focused)
+
+            Text(item.name)
+                .font(.system(size: 14, weight: .bold, design: .rounded))
+                .lineLimit(1)
+            Text(item.subtitle)
+                .font(.system(size: 12, weight: .medium, design: .rounded))
+                .foregroundStyle(Color.white.opacity(0.65))
+                .lineLimit(1)
+        }
+        .foregroundStyle(.white)
+        .frame(width: size, alignment: .leading)
+    }
+}
+
+/// Compact now-playing pill for the header. Tapping it opens the Music section.
+struct MiniPlayer: View {
+    @EnvironmentObject private var music: MusicController
+    @EnvironmentObject private var nav: NavState
+
+    var body: some View {
+        if let info = music.nowPlaying {
+            HStack(spacing: 10) {
+                Group {
+                    if let art = info.artwork {
+                        Image(uiImage: art).resizable().scaledToFill()
+                    } else {
+                        Image(systemName: "music.note").font(.system(size: 14, weight: .bold))
+                    }
+                }
+                .frame(width: 30, height: 30)
+                .clipShape(RoundedRectangle(cornerRadius: 7, style: .continuous))
+                VStack(alignment: .leading, spacing: 0) {
+                    Text(info.title)
+                        .font(.system(size: 13, weight: .bold, design: .rounded))
+                        .lineLimit(1)
+                    Text(info.artist)
+                        .font(.system(size: 11, weight: .medium, design: .rounded))
+                        .foregroundStyle(Color.white.opacity(0.7))
+                        .lineLimit(1)
+                }
+                .frame(maxWidth: 150, alignment: .leading)
+                Button {
+                    music.togglePlayPause()
+                } label: {
+                    Image(systemName: music.isPlaying ? "pause.fill" : "play.fill")
+                        .font(.system(size: 15, weight: .bold))
+                        .frame(width: 24, height: 24)
+                }
+                .buttonStyle(.plain)
+            }
+            .foregroundStyle(.white)
+            .padding(.leading, 6)
+            .padding(.trailing, 12)
+            .padding(.vertical, 5)
+            .glassEffect(.regular.interactive(), in: .capsule)
+            .onTapGesture {
+                withAnimation(.easeInOut(duration: 0.25)) { nav.section = .music }
+            }
+        }
+    }
+}

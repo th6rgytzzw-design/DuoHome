@@ -6,50 +6,65 @@ import UIKit
 // MARK: - Backdrop
 
 struct HeroBackdrop: View {
-    let item: LauncherItem?
-    let art: UIImage?
+    let backdrop: Backdrop
 
     var body: some View {
-        let accent = Color(hex: item?.accentHex ?? "#2A3150")
+        let accent = Color(hex: backdrop.accentHex)
         ZStack {
             Color.black
-            if let art {
-                Color.clear
-                    .overlay {
-                        Image(uiImage: art)
-                            .resizable()
-                            .scaledToFill()
+            Group {
+                if let image = backdrop.image {
+                    Color.clear
+                        .overlay {
+                            Image(uiImage: image)
+                                .resizable()
+                                .scaledToFill()
+                        }
+                        .clipped()
+                } else if let url = backdrop.url {
+                    Color.clear
+                        .overlay {
+                            AsyncImage(url: url) { phase in
+                                if let image = phase.image {
+                                    image.resizable().scaledToFill()
+                                } else {
+                                    LinearGradient(colors: [accent, accent.opacity(0.3), .black],
+                                                   startPoint: .topTrailing, endPoint: .bottomLeading)
+                                }
+                            }
+                        }
+                        .clipped()
+                } else {
+                    ZStack {
+                        LinearGradient(
+                            colors: [accent, accent.opacity(0.35), .black],
+                            startPoint: .topTrailing,
+                            endPoint: .bottomLeading
+                        )
+                        Color.clear.overlay(alignment: .topTrailing) {
+                            Image(systemName: backdrop.symbol)
+                                .font(.system(size: 320, weight: .bold))
+                                .foregroundStyle(Color.white.opacity(0.07))
+                                .rotationEffect(.degrees(-12))
+                                .offset(x: 60, y: 40)
+                        }
+                        .clipped()
                     }
-                    .clipped()
-                    .id(item?.id)
-                    .transition(.opacity)
-            } else {
-                LinearGradient(
-                    colors: [accent, accent.opacity(0.35), .black],
-                    startPoint: .topTrailing,
-                    endPoint: .bottomLeading
-                )
-                .id(item?.id)
-                .transition(.opacity)
-                Color.clear.overlay(alignment: .topTrailing) {
-                    Image(systemName: item?.category.symbol ?? "sparkles")
-                        .font(.system(size: 320, weight: .bold))
-                        .foregroundStyle(Color.white.opacity(0.07))
-                        .rotationEffect(.degrees(-12))
-                        .offset(x: 60, y: 40)
                 }
-                .clipped()
             }
+            .id(backdrop.id)
+            .transition(.opacity)
+
             // Scrims keep text readable on any artwork.
             LinearGradient(colors: [.black.opacity(0.9), .black.opacity(0.35), .clear],
                            startPoint: .bottom, endPoint: .center)
-            LinearGradient(colors: [.black.opacity(0.55), .clear],
+            LinearGradient(colors: [.black.opacity(0.6), .clear],
                            startPoint: .leading, endPoint: .trailing)
-            LinearGradient(colors: [.black.opacity(0.5), .clear],
-                           startPoint: .top, endPoint: UnitPoint(x: 0.5, y: 0.22))
+            LinearGradient(colors: [.black.opacity(0.55), .clear],
+                           startPoint: .top, endPoint: UnitPoint(x: 0.5, y: 0.25))
         }
         .ignoresSafeArea()
-        .animation(.easeInOut(duration: 0.45), value: item?.id)
+        .animation(.easeInOut(duration: 0.45), value: backdrop.id)
     }
 }
 
@@ -58,6 +73,7 @@ struct HeroBackdrop: View {
 struct HeaderBar: View {
     let profileName: String
     let controllerName: String?
+    let showMiniPlayer: Bool
     let onAdd: () -> Void
     let onGuide: () -> Void
 
@@ -72,6 +88,9 @@ struct HeaderBar: View {
                     .foregroundStyle(Color.white.opacity(0.65))
             }
             Spacer(minLength: 8)
+            if showMiniPlayer {
+                MiniPlayer()
+            }
             StatusCluster(controllerName: controllerName)
                 .font(.system(size: 15, weight: .semibold, design: .rounded))
                 .padding(.horizontal, 14)
@@ -98,6 +117,41 @@ struct HeaderBar: View {
         }
         .foregroundStyle(.white)
         .padding(.horizontal, 28)
+    }
+}
+
+struct SectionTabs: View {
+    let selected: AppSection
+    let showTriggerHints: Bool
+    let onSelect: (AppSection) -> Void
+
+    var body: some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            GlassEffectContainer(spacing: 8) {
+                HStack(spacing: 8) {
+                    if showTriggerHints { ButtonGlyph("L2").opacity(0.85) }
+                    ForEach(AppSection.allCases) { section in
+                        let active = section == selected
+                        Button { onSelect(section) } label: {
+                            Label(section.title, systemImage: section.symbol)
+                                .font(.system(size: 16, weight: active ? .heavy : .semibold, design: .rounded))
+                                .foregroundStyle(active ? Color.white : Color.white.opacity(0.65))
+                                .padding(.horizontal, 16)
+                                .padding(.vertical, 9)
+                        }
+                        .buttonStyle(.plain)
+                        .glassEffect(
+                            active ? Glass.regular.tint(Color.white.opacity(0.22)).interactive() : Glass.clear.interactive(),
+                            in: .capsule
+                        )
+                    }
+                    if showTriggerHints { ButtonGlyph("R2").opacity(0.85) }
+                }
+                .padding(.horizontal, 28)
+                .padding(.vertical, 2)
+            }
+        }
+        .scrollClipDisabled()
     }
 }
 

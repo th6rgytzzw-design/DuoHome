@@ -1,6 +1,7 @@
 import SwiftUI
 
 enum GuideRow: Identifiable, Equatable {
+    case section(AppSection)
     case discord
     case discordApp
     case recent(LauncherItem)
@@ -9,6 +10,7 @@ enum GuideRow: Identifiable, Equatable {
 
     var id: String {
         switch self {
+        case .section(let section): return "section-\(section.rawValue)"
         case .discord: return "discord"
         case .discordApp: return "discordApp"
         case .recent(let item): return "recent-\(item.id.uuidString)"
@@ -19,6 +21,7 @@ enum GuideRow: Identifiable, Equatable {
 
     var title: String {
         switch self {
+        case .section(let section): return section.title
         case .discord: return "Discord"
         case .discordApp: return "Open the Discord app"
         case .recent(let item): return item.name
@@ -29,6 +32,7 @@ enum GuideRow: Identifiable, Equatable {
 
     var symbol: String {
         switch self {
+        case .section(let section): return section.symbol
         case .discord: return "bubble.left.and.bubble.right.fill"
         case .discordApp: return "arrow.up.forward.app.fill"
         case .recent(let item): return item.category.symbol
@@ -37,8 +41,9 @@ enum GuideRow: Identifiable, Equatable {
         }
     }
 
-    var section: String {
+    var group: String {
         switch self {
+        case .section: return "Go to"
         case .discord, .discordApp: return "Social"
         case .recent: return "Recently played"
         case .add, .settings: return "DuoHome"
@@ -72,8 +77,8 @@ struct GuideView: View {
             ScrollView(showsIndicators: false) {
                 VStack(alignment: .leading, spacing: 4) {
                     ForEach(Array(rows.enumerated()), id: \.element.id) { index, row in
-                        if index == 0 || rows[index - 1].section != row.section {
-                            Text(row.section.uppercased())
+                        if index == 0 || rows[index - 1].group != row.group {
+                            Text(row.group.uppercased())
                                 .font(.system(size: 12, weight: .bold, design: .rounded))
                                 .foregroundStyle(Color.white.opacity(0.55))
                                 .padding(.top, index == 0 ? 0 : 12)

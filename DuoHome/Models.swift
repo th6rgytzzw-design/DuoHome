@@ -169,3 +169,42 @@ enum Haptics {
     static func bump() { UIImpactFeedbackGenerator(style: .rigid).impactOccurred(intensity: 0.4) }
     static func launch() { UIImpactFeedbackGenerator(style: .medium).impactOccurred() }
 }
+
+// MARK: - App sections
+
+enum AppSection: Int, CaseIterable, Identifiable {
+    case home, media, music
+
+    var id: Int { rawValue }
+
+    var title: String {
+        switch self {
+        case .home: return "Home"
+        case .media: return "Movies & TV"
+        case .music: return "Music"
+        }
+    }
+
+    var symbol: String {
+        switch self {
+        case .home: return "house.fill"
+        case .media: return "film.fill"
+        case .music: return "music.note"
+        }
+    }
+}
+
+/// What the full-screen background shows. Each section sets it for whatever is focused.
+struct Backdrop: Equatable {
+    var id: String
+    var image: UIImage?
+    var url: URL?
+    var accentHex: String
+    var symbol: String
+
+    static let empty = Backdrop(id: "empty", image: nil, url: nil, accentHex: "#2A3150", symbol: "sparkles")
+
+    static func == (lhs: Backdrop, rhs: Backdrop) -> Bool {
+        lhs.id == rhs.id && lhs.url == rhs.url && lhs.image === rhs.image
+    }
+}
