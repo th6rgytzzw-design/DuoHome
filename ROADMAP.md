@@ -112,7 +112,25 @@ About as big as Phases 4 and 5 together, so it can be split into 6a and 6b if ne
   - Menu opens the Guide, which is how you leave the Browser, since L2/R2 are clicks there. (Approved.)
   - Touch works as normal.
 
-## Phase 7: Offline Movies & TV (planned)
+## Phase 7: Movies & TV cleanup (planned)
+
+- **All Movies and All Shows at the top:** two entries above the rows (↑ from the first row, like Search) that open a full-screen poster grid.
+  - Sort by name, date added, release year, rating or runtime.
+  - Filter by genre, using a row of genre pills or a picker on a controller button.
+- **Rows stop after about 10 titles** and end with a **Show all** card. Show all opens that row's titles in the same full-screen grid, scrolling up and down.
+- **In the grids, a title highlighted for 5 seconds expands to show everything about it:** overview, year, runtime, rating, genres, director and top cast, without opening the page. Moving on collapses it. A still opens the full page.
+- **Collection rows ("The Lord of the Rings Collection") leave the main page.** A movie's collection can still show on its detail page.
+- **Fun genre rows alongside the regular genres,** built from data the library already has:
+  - **By length:** "Under 90 Minutes" and "Epic Length" (2h 45m+).
+  - **Watch history:** "Never Watched", "Started, Never Finished" and "Comfort Rewatches" (finished at least once).
+  - **Shows:** "Binge in a Weekend" (shows with one or two seasons).
+  - **Genre mixes:** "Late-Night Scares" (Horror), "Mind-Benders" (Sci-Fi with Mystery or Thriller), "Feel-Good" (Comedy with Romance or Family), "True Stories" (Documentary and History) and "Grown-Up Animation" (Animation rated R / TV-MA).
+  - **People rows:** "Directed by …" and "Starring …" whenever a director or actor has 3+ titles in the library.
+  - **Extra:** a "Surprise Me" pick of something random.
+  - **Odder ones** ("Time Travel", "Heists", "Twist Endings", "Based on a Video Game", "Post-Apocalyptic", "Cult Classics") need TMDB keywords. Those come with the existing details request (`append_to_response=keywords`), plus a one-time background pass for titles already in the library.
+- Rows are shuffled within each group so the main page feels different day to day, while staying put during a visit (the fixed-order rule from Phase 1 still applies).
+
+## Phase 8: Offline Movies & TV (planned)
 
 - **Downloads:**
   - A Download button on movie pages, on each episode, and for a whole season.
