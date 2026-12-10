@@ -11,8 +11,9 @@ permissions:
 
 jobs:
   build:
-    # Standard macOS runner. (The xcode-27 image never got assigned a machine.)
-    runs-on: macos-26
+    # Intel macOS runner. GitHub's Apple Silicon pool (macos-26, xcode-27) keeps hitting
+    # capacity limits; switch back to macos-26 once that clears, it's faster.
+    runs-on: macos-26-intel
     steps:
       - uses: actions/checkout@v4
 
