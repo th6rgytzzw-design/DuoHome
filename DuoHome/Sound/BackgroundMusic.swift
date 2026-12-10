@@ -21,9 +21,31 @@ final class BackgroundMusic: ObservableObject {
         }
     }
 
-    /// Reasons to stay quiet. The music plays only while there are none.
+    /// Reasons to stay quiet. The music plays only while there are none. Apple Music is detected
+    /// through iOS's "other audio is playing" signal, which is more reliable than the Music
+    /// app's own play state.
     enum Hush: Hashable {
-        case appleMusic, otherAudio, video, launch
+        case otherAudio, video, launch
+    }
+
+    /// What the music is doing, for Settings › Sound.
+    enum Status: Equatable {
+        case off, preparing, playing, otherAudio, video, game, away, muted
+        case failed(String)
+
+        var text: String {
+            switch self {
+            case .off: return "Off"
+            case .preparing: return "Getting the music ready…"
+            case .playing: return "Playing"
+            case .otherAudio: return "Paused while Apple Music or another app plays"
+            case .video: return "Paused while a video plays"
+            case .game: return "Paused while a game is open"
+            case .away: return "Paused while DuoHome is in the background"
+            case .muted: return "Volume is at zero"
+            case .failed(let message): return message
+            }
+        }
     }
 
     @Published var enabled: Bool {
@@ -50,6 +72,7 @@ final class BackgroundMusic: ObservableObject {
     /// Something for the settings screen to explain, like a track that won't play.
     @Published private(set) var problem: String? = nil
     @Published private(set) var isAudible = false
+    @Published private(set) var status: Status = .preparing
 
     private enum Keys {
         static let enabled = "bgm.enabled"
@@ -68,7 +91,7 @@ final class BackgroundMusic: ObservableObject {
     private var running = false
     private var started = false
     private var generating = false
-    private var pauseWork: DispatchWorkItem?
+    private var fadeTimer: Timer?
     private var launchWork: DispatchWorkItem?
     private var pollTimer: Timer?
     private var observers: [NSObjectProtocol] = []
@@ -192,13 +215,18 @@ final class BackgroundMusic: ObservableObject {
 
     private func reload() {
         guard started else { return }
-        pauseWork?.cancel()
+        fadeTimer?.invalidate()
+        fadeTimer = nil
         player?.stop()
         player = nil
         running = false
         isAudible = false
         problem = nil
-        guard enabled else { return }
+        guard enabled else {
+            status = .off
+            return
+        }
+        status = .preparing
 
         if source == .custom {
             if let url = customTrackURL {
@@ -252,40 +280,87 @@ final class BackgroundMusic: ObservableObject {
     }
 
     private func applyVolume() {
-        guard running, let player else { return }
-        player.setVolume(targetVolume, fadeDuration: 0.2)
+        guard running else {
+            evaluate()
+            return
+        }
+        fade(to: targetVolume, over: 0.2)
+        if targetVolume <= 0.001 { evaluate() }
+    }
+
+    /// Why the music should be quiet right now, or nil if it should play.
+    private var quietReason: Status? {
+        if !enabled { return .off }
+        if hushes.contains(.launch) { return .game }
+        if !appActive { return .away }
+        if hushes.contains(.video) { return .video }
+        if hushes.contains(.otherAudio) { return .otherAudio }
+        if targetVolume <= 0.001 { return .muted }
+        return nil
     }
 
     /// Fades in or out to match what the app is doing.
     private func evaluate() {
         guard let player else {
             isAudible = false
+            status = enabled ? .preparing : .off
             return
         }
-        let shouldPlay = enabled && appActive && hushes.isEmpty && targetVolume > 0.001
-        if shouldPlay {
-            pauseWork?.cancel()
-            pauseWork = nil
-            guard !running else { return }
-            running = true
-            AppAudio.useAmbient()
-            if !player.isPlaying { player.volume = 0 }
-            player.play()
-            player.setVolume(targetVolume, fadeDuration: 1.6)
-            isAudible = true
-        } else if running {
+        if let reason = quietReason {
+            status = reason
+            guard running else { return }
             running = false
             isAudible = false
             // Quick when leaving the app, gentler otherwise.
-            let fade: TimeInterval = (hushes.contains(.launch) || !appActive) ? 0.35 : 0.9
-            player.setVolume(0, fadeDuration: fade)
-            let work = DispatchWorkItem { [weak self] in
+            let duration: TimeInterval = (reason == .game || reason == .away) ? 0.35 : 0.9
+            fade(to: 0, over: duration) { [weak self] in
                 guard let self, !self.running else { return }
                 self.player?.pause()
             }
-            pauseWork = work
-            DispatchQueue.main.asyncAfter(deadline: .now() + fade + 0.05, execute: work)
+            return
         }
+
+        guard !running else {
+            status = .playing
+            return
+        }
+        AppAudio.useAmbient()
+        if !player.isPlaying { player.volume = 0 }
+        guard player.play() else {
+            status = .failed("iOS didn't start the music. It tries again when you come back to DuoHome.")
+            return
+        }
+        running = true
+        isAudible = true
+        status = .playing
+        fade(to: targetVolume, over: 1.6)
+    }
+
+    /// Steps the volume on a timer. (AVAudioPlayer's own fade can leave a just-started player
+    /// silent.)
+    private func fade(to target: Float, over seconds: TimeInterval, then completion: (() -> Void)? = nil) {
+        fadeTimer?.invalidate()
+        fadeTimer = nil
+        guard let player else { return }
+        let start = player.volume
+        let steps = max(Int(seconds * 30), 1)
+        var step = 0
+        let timer = Timer(timeInterval: seconds / Double(steps), repeats: true) { [weak self] timer in
+            guard let self, let player = self.player else {
+                timer.invalidate()
+                return
+            }
+            step += 1
+            let progress = Float(step) / Float(steps)
+            player.volume = start + (target - start) * progress
+            if step >= steps {
+                timer.invalidate()
+                if self.fadeTimer === timer { self.fadeTimer = nil }
+                completion?()
+            }
+        }
+        RunLoop.main.add(timer, forMode: .common)
+        fadeTimer = timer
     }
 
     // MARK: Other audio
@@ -296,6 +371,12 @@ final class BackgroundMusic: ObservableObject {
         } else {
             hushes.remove(.otherAudio)
         }
+    }
+
+    /// Looks now and again a moment later, since iOS updates the signal with a short delay.
+    func recheckOtherAudio() {
+        checkOtherAudio()
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) { [weak self] in self?.checkOtherAudio() }
     }
 
     /// Apple Music, a podcast app or anything else that isn't mixable is playing.
@@ -309,6 +390,8 @@ final class BackgroundMusic: ObservableObject {
               let type = AVAudioSession.InterruptionType(rawValue: raw) else { return }
         switch type {
         case .began:
+            fadeTimer?.invalidate()
+            fadeTimer = nil
             running = false
             isAudible = false
         case .ended:

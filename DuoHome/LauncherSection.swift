@@ -16,6 +16,8 @@ struct LauncherSection: View {
 
     private let shelves = Shelf.allShelves
     private var shelf: Shelf { shelves[shelfIndex] }
+    /// The Games shelf shows big box art and when you last played.
+    private var isGamesShelf: Bool { shelf == .category(.game) }
     private var visible: [LauncherItem] { store.items(in: shelf) }
 
     private var selectedIndex: Int? {
@@ -49,13 +51,20 @@ struct LauncherSection: View {
                 Spacer(minLength: 8)
                 HeroDetails(
                     item: selectedItem,
-                    compact: short,
+                    logo: selectedItem.flatMap { store.art(for: $0, kind: .logo) },
+                    compact: short || isGamesShelf,
                     onPlay: { if let item = selectedItem { launch(item) } },
                     onManage: { if let item = selectedItem { manage(item) } }
                 )
                 .padding(.horizontal, 28)
-                tileRow(tile: tile)
-                    .padding(.top, 10)
+                Group {
+                    if isGamesShelf {
+                        gamesRow(height: min(tile * 1.3, size.height * 0.5))
+                    } else {
+                        tileRow(tile: tile)
+                    }
+                }
+                .padding(.top, 10)
                 HintBar(controllerConnected: controller.controllerName != nil)
                     .padding(.horizontal, 28)
                     .padding(.top, 6)
@@ -78,8 +87,8 @@ struct LauncherSection: View {
             return
         }
         nav.backdrop = Backdrop(
-            id: "launcher-\(item.id.uuidString)-\(item.hasArt)",
-            image: store.art(for: item),
+            id: "launcher-\(item.id.uuidString)-\(item.hasArt)-\(item.hasHero)",
+            image: store.backdropImage(for: item),
             url: nil
         )
     }
@@ -95,7 +104,7 @@ struct LauncherSection: View {
                     ForEach(list) { item in
                         TileView(
                             item: item,
-                            art: store.art(for: item),
+                            art: store.tileImage(for: item),
                             size: tile,
                             selected: item.id == currentID,
                             launching: item.id == launchingID
@@ -115,6 +124,50 @@ struct LauncherSection: View {
             }
             .scrollClipDisabled()
             .frame(height: tile * 1.2)
+            .overlay(alignment: .leading) {
+                if list.isEmpty { EmptyShelfView().padding(.leading, 28) }
+            }
+            .onAppear { scroll(proxy, animated: false) }
+            .onChange(of: selectedID) { _, _ in scroll(proxy, animated: true) }
+            .onChange(of: shelfIndex) { _, _ in scroll(proxy, animated: false) }
+            .onChange(of: scrollTick) { _, _ in scroll(proxy, animated: true) }
+        }
+    }
+
+    // MARK: Games shelf
+
+    /// Box art cards with the console and last-played date underneath.
+    private func gamesRow(height: CGFloat) -> some View {
+        let list = visible
+        let currentID = selectedItem?.id
+        let cardHeight = max(height - 40, 120)
+        let cardWidth = cardHeight * 2 / 3
+        return ScrollViewReader { proxy in
+            ScrollView(.horizontal, showsIndicators: false) {
+                LazyHStack(alignment: .top, spacing: cardWidth * 0.14) {
+                    ForEach(list) { item in
+                        GameBoxCard(
+                            item: item,
+                            art: store.art(for: item, kind: .box) ?? store.art(for: item, kind: .tile),
+                            width: cardWidth,
+                            selected: item.id == currentID,
+                            launching: item.id == launchingID
+                        )
+                        .id(item.id)
+                        .onTapGesture { tap(item) }
+                        .contextMenu {
+                            Button { manage(item) } label: { Label("Manage", systemImage: "slider.horizontal.3") }
+                            Button(role: .destructive) { store.delete(item.id) } label: {
+                                Label("Remove", systemImage: "trash")
+                            }
+                        }
+                    }
+                }
+                .padding(.horizontal, 28)
+                .padding(.vertical, cardHeight * 0.06)
+            }
+            .scrollClipDisabled()
+            .frame(height: height)
             .overlay(alignment: .leading) {
                 if list.isEmpty { EmptyShelfView().padding(.leading, 28) }
             }
@@ -189,11 +242,13 @@ struct LauncherSection: View {
         Haptics.tick()
     }
 
+    /// Y: the Add screen (App Store, installed apps, RewindBox games), aimed at this shelf.
     private func startAdding() {
-        var item = LauncherItem.blank()
-        if case .category(let category) = shelf { item.category = category }
-        Haptics.select()
-        nav.editing = item
+        if case .category(let category) = shelf {
+            nav.openAddApps(category: category)
+        } else {
+            nav.openAddApps(category: nil)
+        }
     }
 
     private func manage(_ item: LauncherItem) {
@@ -219,5 +274,77 @@ struct LauncherSection: View {
                 nav.showToast("Couldn't open \(item.name). Press X to check how it opens.")
             }
         }
+    }
+}
+
+/// A game on the Games shelf: portrait box art (or its tile art), with its console and when you
+/// last played it.
+private struct GameBoxCard: View {
+    let item: LauncherItem
+    let art: UIImage?
+    let width: CGFloat
+    let selected: Bool
+    let launching: Bool
+
+    private var height: CGFloat { width * 1.5 }
+
+    private var caption: String {
+        var parts: [String] = []
+        if let console = item.console { parts.append(console.title) }
+        if let last = item.lastLaunched {
+            parts.append(last.formatted(.relative(presentation: .named)))
+        } else {
+            parts.append("Not played yet")
+        }
+        return parts.joined(separator: " · ")
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            ZStack {
+                if let art {
+                    Color.clear.overlay {
+                        Image(uiImage: art)
+                            .resizable()
+                            .scaledToFill()
+                    }
+                } else {
+                    Theme.tile
+                    VStack(spacing: 8) {
+                        Image(systemName: item.category.symbol)
+                            .font(.system(size: width * 0.2, weight: .regular))
+                            .foregroundStyle(Theme.text.opacity(0.5))
+                        Text(item.name)
+                            .font(.system(size: max(12, width * 0.1), weight: .semibold, design: .rounded))
+                            .foregroundStyle(Theme.text.opacity(0.9))
+                            .multilineTextAlignment(.center)
+                            .lineLimit(3)
+                            .padding(.horizontal, 8)
+                    }
+                }
+            }
+            .frame(width: width, height: height)
+            .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+            .overlay {
+                RoundedRectangle(cornerRadius: 12, style: .continuous)
+                    .strokeBorder(Theme.text.opacity(0.08), lineWidth: 1)
+            }
+            .overlay {
+                RoundedRectangle(cornerRadius: 12, style: .continuous)
+                    .strokeBorder(Theme.focus, lineWidth: selected ? 3 : 0)
+            }
+            .shadow(color: Theme.shadow.opacity(selected ? 0.4 : 0.22), radius: selected ? 16 : 6, y: selected ? 6 : 3)
+            .scaleEffect(launching ? 1.12 : (selected ? 1.05 : 1), anchor: .bottom)
+            .brightness(launching ? 0.1 : 0)
+
+            Text(caption)
+                .font(.system(size: 12, weight: .semibold, design: .rounded))
+                .foregroundStyle(Theme.text.opacity(selected ? 0.9 : 0.6))
+                .lineLimit(1)
+                .frame(width: width, alignment: .leading)
+        }
+        .opacity(selected || launching ? 1 : 0.88)
+        .animation(.spring(response: 0.28, dampingFraction: 0.72), value: selected)
+        .animation(.easeOut(duration: 0.2), value: launching)
     }
 }

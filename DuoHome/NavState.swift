@@ -30,6 +30,12 @@ final class NavState: ObservableObject {
     @Published var mediaRoute: MediaRoute?
     /// Movies & TV search, shown full screen over everything.
     @Published var showMediaSearch = false
+    /// Apple Music search, full screen.
+    @Published var showMusicSearch = false
+    /// The Add screen (App Store, installed apps, RewindBox games), full screen.
+    @Published var showAddApps = false
+    /// The shelf the Add screen files new tiles under by default.
+    var addAppsCategory: ItemCategory?
     @Published var toast: String?
     @Published var backdrop = Backdrop.empty
 
@@ -41,6 +47,15 @@ final class NavState: ObservableObject {
     private var toastTask: Task<Void, Never>?
 
     var isSheetOpen: Bool { editing != nil || showSettings || showDiscord }
+
+    /// A full-screen layer that takes every controller press.
+    var isOverlayOpen: Bool { showMediaSearch || showMusicSearch || showAddApps }
+
+    func openAddApps(category: ItemCategory?) {
+        addAppsCategory = category
+        Haptics.select()
+        withAnimation(.easeInOut(duration: 0.2)) { showAddApps = true }
+    }
 
     func showToast(_ text: String) {
         withAnimation(.spring(response: 0.35, dampingFraction: 0.85)) { toast = text }

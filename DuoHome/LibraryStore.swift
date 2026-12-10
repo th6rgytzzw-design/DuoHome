@@ -2,13 +2,14 @@ import Combine
 import SwiftUI
 import UIKit
 
-/// Keeps the library on disk: Documents/library.json plus Documents/Art/<id>.jpg for cover art.
+/// Keeps the library on disk: Documents/library.json plus Documents/Art for each tile's art
+/// (<id>.jpg tile art, <id>-box.jpg, <id>-hero.jpg and <id>-logo.png).
 final class LibraryStore: ObservableObject {
     @Published private(set) var items: [LauncherItem] = []
 
     let fileURL: URL
     private let artDirectory: URL
-    private var artCache: [UUID: UIImage] = [:]
+    private var artCache: [String: UIImage] = [:]
 
     init() {
         let docs = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
@@ -67,6 +68,19 @@ final class LibraryStore: ObservableObject {
                     return a.name.localizedCaseInsensitiveCompare(b.name) == .orderedAscending
                 }
             }
+        case .category(.game):
+            // Games: most recently played first, like a console.
+            return items
+                .filter { $0.category == .game }
+                .sorted { a, b in
+                    switch (a.lastLaunched, b.lastLaunched) {
+                    case let (x?, y?): return x > y
+                    case (.some, .none): return true
+                    case (.none, .some): return false
+                    case (.none, .none):
+                        return a.name.localizedCaseInsensitiveCompare(b.name) == .orderedAscending
+                    }
+                }
         case .category(let category):
             return items
                 .filter { $0.category == category }
@@ -87,8 +101,7 @@ final class LibraryStore: ObservableObject {
 
     func delete(_ id: UUID) {
         items.removeAll { $0.id == id }
-        try? FileManager.default.removeItem(at: artURL(for: id))
-        artCache[id] = nil
+        removeAllArt(for: id)
         save()
     }
 
@@ -100,7 +113,7 @@ final class LibraryStore: ObservableObject {
     }
 
     func resetToSamples() {
-        for item in items { try? FileManager.default.removeItem(at: artURL(for: item.id)) }
+        for item in items { removeAllArt(for: item.id) }
         artCache.removeAll()
         items = LauncherItem.samples
         save()
@@ -113,8 +126,11 @@ final class LibraryStore: ObservableObject {
         defer { if scoped { url.stopAccessingSecurityScopedResource() } }
         guard let data = try? Data(contentsOf: url),
               var decoded = try? Self.decoder.decode([LauncherItem].self, from: data) else { return false }
-        for i in decoded.indices where decoded[i].hasArt {
-            decoded[i].hasArt = FileManager.default.fileExists(atPath: artURL(for: decoded[i].id).path)
+        for i in decoded.indices {
+            for kind in ArtKind.allCases where decoded[i].has(kind) {
+                let exists = FileManager.default.fileExists(atPath: artURL(for: decoded[i].id, kind: kind).path)
+                decoded[i].setHas(kind, exists)
+            }
         }
         items = decoded
         artCache.removeAll()
@@ -122,32 +138,79 @@ final class LibraryStore: ObservableObject {
         return true
     }
 
-    // MARK: Cover art
+    // MARK: Art
 
-    private func artURL(for id: UUID) -> URL {
-        artDirectory.appendingPathComponent("\(id.uuidString).jpg")
+    private func artURL(for id: UUID, kind: ArtKind) -> URL {
+        switch kind {
+        case .tile: return artDirectory.appendingPathComponent("\(id.uuidString).jpg")
+        case .box: return artDirectory.appendingPathComponent("\(id.uuidString)-box.jpg")
+        case .hero: return artDirectory.appendingPathComponent("\(id.uuidString)-hero.jpg")
+        case .logo: return artDirectory.appendingPathComponent("\(id.uuidString)-logo.png")
+        }
     }
 
-    func art(for item: LauncherItem) -> UIImage? {
-        guard item.hasArt else { return nil }
-        if let cached = artCache[item.id] { return cached }
-        guard let image = UIImage(contentsOfFile: artURL(for: item.id).path) else { return nil }
-        artCache[item.id] = image
+    private func cacheKey(_ id: UUID, _ kind: ArtKind) -> String { "\(id.uuidString)-\(kind.rawValue)" }
+
+    private func removeAllArt(for id: UUID) {
+        for kind in ArtKind.allCases {
+            try? FileManager.default.removeItem(at: artURL(for: id, kind: kind))
+            artCache[cacheKey(id, kind)] = nil
+        }
+    }
+
+    /// One kind of art, if the tile has it.
+    func art(for item: LauncherItem, kind: ArtKind) -> UIImage? {
+        guard item.has(kind) else { return nil }
+        let key = cacheKey(item.id, kind)
+        if let cached = artCache[key] { return cached }
+        guard let image = UIImage(contentsOfFile: artURL(for: item.id, kind: kind).path) else { return nil }
+        artCache[key] = image
         return image
     }
 
-    /// Call before `upsert` so the tile redraws with the new art.
-    func setArt(_ image: UIImage?, for id: UUID) {
-        let url = artURL(for: id)
-        if let image {
-            let small = image.resized(maxSide: 768)
-            if let data = small.jpegData(compressionQuality: 0.85) {
-                try? data.write(to: url, options: .atomic)
-                artCache[id] = small
-            }
-        } else {
+    /// The tile's square art.
+    func art(for item: LauncherItem) -> UIImage? {
+        art(for: item, kind: .tile)
+    }
+
+    /// What a tile shows: its tile art, or its box art cropped to fit.
+    func tileImage(for item: LauncherItem) -> UIImage? {
+        art(for: item, kind: .tile) ?? art(for: item, kind: .box)
+    }
+
+    /// What fills the screen behind a selected tile: its banner, then its tile art.
+    func backdropImage(for item: LauncherItem) -> UIImage? {
+        art(for: item, kind: .hero) ?? art(for: item, kind: .tile)
+    }
+
+    /// Writes (or with nil, removes) one kind of art. Call before `upsert` so the tile redraws.
+    func setArt(_ image: UIImage?, for id: UUID, kind: ArtKind = .tile) {
+        let url = artURL(for: id, kind: kind)
+        let key = cacheKey(id, kind)
+        guard let image else {
             try? FileManager.default.removeItem(at: url)
-            artCache[id] = nil
+            artCache[key] = nil
+            return
         }
+        let scaled = image.resized(maxSide: kind.maxSide)
+        let data = kind.usesPNG ? scaled.pngData() : scaled.jpegData(compressionQuality: 0.86)
+        guard let data else { return }
+        try? data.write(to: url, options: .atomic)
+        artCache[key] = scaled
+    }
+
+    /// Sets art on a tile that's already in the library and saves it.
+    func updateArt(_ image: UIImage?, kind: ArtKind, itemID: UUID) {
+        guard let i = items.firstIndex(where: { $0.id == itemID }) else { return }
+        setArt(image, for: itemID, kind: kind)
+        items[i].setHas(kind, image != nil)
+        save()
+    }
+
+    /// Updates a saved tile in place (for example its SteamGridDB match).
+    func modify(_ id: UUID, _ change: (inout LauncherItem) -> Void) {
+        guard let i = items.firstIndex(where: { $0.id == id }) else { return }
+        change(&items[i])
+        save()
     }
 }

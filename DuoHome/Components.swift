@@ -252,15 +252,19 @@ struct ShelfPills: View {
 
 struct HeroDetails: View {
     let item: LauncherItem?
+    /// The game's logo (from SteamGridDB), shown instead of its name.
+    let logo: UIImage?
     let compact: Bool
     let onPlay: () -> Void
     let onManage: () -> Void
+
+    @Environment(\.colorScheme) private var colorScheme
 
     var body: some View {
         VStack(alignment: .leading, spacing: compact ? 8 : 12) {
             if let item {
                 HStack(spacing: 10) {
-                    Label(item.category.singular, systemImage: item.category.symbol)
+                    Label(item.console?.title ?? item.category.singular, systemImage: item.category.symbol)
                         .font(.system(size: 13, weight: .semibold, design: .rounded))
                         .padding(.horizontal, 11)
                         .padding(.vertical, 6)
@@ -271,10 +275,16 @@ struct HeroDetails: View {
                             .foregroundStyle(Theme.text.opacity(0.7))
                     }
                 }
-                Text(item.name)
-                    .font(.system(size: compact ? 30 : 44, weight: .heavy, design: .rounded))
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.5)
+                if let logo {
+                    logoImage(logo)
+                        .frame(maxWidth: 360, maxHeight: compact ? 56 : 92, alignment: .leading)
+                        .accessibilityLabel(item.name)
+                } else {
+                    Text(item.name)
+                        .font(.system(size: compact ? 30 : 44, weight: .heavy, design: .rounded))
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.5)
+                }
                 GlassEffectContainer(spacing: 12) {
                     HStack(spacing: 12) {
                         Button(action: onPlay) {
@@ -313,6 +323,16 @@ struct HeroDetails: View {
         .foregroundStyle(Theme.text)
         .frame(maxWidth: .infinity, alignment: .leading)
         .animation(.easeInOut(duration: 0.2), value: item?.id)
+    }
+
+    /// Same treatment as movie logos: grayscale in Dark, an ink silhouette in Light.
+    @ViewBuilder
+    private func logoImage(_ image: UIImage) -> some View {
+        if colorScheme == .dark {
+            Image(uiImage: image).resizable().scaledToFit().saturation(0)
+        } else {
+            Image(uiImage: image).renderingMode(.template).resizable().scaledToFit().foregroundStyle(Theme.text)
+        }
     }
 }
 

@@ -13,6 +13,9 @@ struct SettingsView: View {
     @State private var confirmReset = false
     @State private var importing = false
     @State private var importMessage: String?
+    @State private var steamGridKey = SteamGridDB.apiKey
+    @State private var fillingArt = false
+    @ObservedObject private var fetcher = ArtFetcher.shared
 
     private var musicStatus: String {
         switch music.authorization {
@@ -91,6 +94,33 @@ struct SettingsView: View {
                 }
 
                 Section {
+                    SecureField("SteamGridDB API key", text: Binding(
+                        get: { steamGridKey },
+                        set: { value in
+                            steamGridKey = value
+                            SteamGridDB.setAPIKey(value)
+                        }
+                    ))
+                    Button {
+                        fillingArt = true
+                        Task { @MainActor in
+                            _ = await ArtFetcher.shared.fillInAllGames(store: store)
+                            fillingArt = false
+                        }
+                    } label: {
+                        Label(fillingArt ? "Filling in…" : "Fill in missing art for games", systemImage: "sparkles")
+                    }
+                    .disabled(steamGridKey.isEmpty || fillingArt)
+                    if let message = fetcher.lastMessage {
+                        Text(message).font(.footnote).foregroundStyle(.secondary)
+                    }
+                } header: {
+                    Text("Artwork")
+                } footer: {
+                    Text("Get a free key at steamgriddb.com › Preferences › API. Games and emulators then get box art, a banner and a logo by name. To pick different images, edit a tile and tap Find art.")
+                }
+
+                Section {
                     LabeledContent("Apple Music access", value: musicStatus)
                     if music.authorization == .notDetermined {
                         Button("Allow access") { music.requestAccess() }
@@ -104,10 +134,11 @@ struct SettingsView: View {
                     LabeledContent("A", value: "Open / select")
                     LabeledContent("B", value: "Back / close")
                     LabeledContent("X", value: "Manage (Home), refresh (Movies & TV)")
-                    LabeledContent("Y", value: "Add (Home), play (Movies & TV), pause (Music)")
+                    LabeledContent("Y", value: "Add (Home), play (Movies & TV), pause (Music), subtitles (player)")
                     LabeledContent("L1 / R1", value: "Shelves, seasons, skip tracks")
                     LabeledContent("L2 / R2", value: "Home · Movies & TV · Music")
-                    LabeledContent("Right stick click", value: "Search Movies & TV")
+                    LabeledContent("Right stick click", value: "Search Movies & TV or Music")
+                    LabeledContent("X / Y in the player", value: "Audio / Subtitles list")
                     LabeledContent("↑ in the player", value: "Fit · Fill · Stretch")
                     LabeledContent("Menu (≡)", value: "Guide")
                     LabeledContent("View (⧉)", value: "Settings")

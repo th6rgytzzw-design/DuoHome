@@ -150,6 +150,23 @@ final class MusicController: ObservableObject {
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { [weak self] in self?.refresh() }
     }
 
+    /// Plays songs from Apple Music's catalog by their IDs (needs an Apple Music subscription).
+    func play(storeIDs: [String]) {
+        guard !storeIDs.isEmpty else { return }
+        player.shuffleMode = .off
+        player.setQueue(with: storeIDs)
+        player.play()
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) { [weak self] in self?.refresh() }
+    }
+
+    /// Plays songs from your library, in order.
+    func play(collection: MPMediaItemCollection) {
+        player.shuffleMode = .off
+        player.setQueue(with: collection)
+        player.play()
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { [weak self] in self?.refresh() }
+    }
+
     // MARK: Library
 
     func loadLibrary() {

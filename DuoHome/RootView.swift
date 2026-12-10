@@ -80,6 +80,21 @@ struct RootView: View {
                         .transition(.opacity)
                         .zIndex(2)
                 }
+
+                if nav.showMusicSearch {
+                    MusicSearchView(startsWithControllerKeyboard: controller.controllerName != nil)
+                        .frame(width: size.width, height: size.height)
+                        .transition(.opacity)
+                        .zIndex(2)
+                }
+
+                if nav.showAddApps {
+                    AddAppsView(startsWithControllerKeyboard: controller.controllerName != nil,
+                                defaultCategory: nav.addAppsCategory)
+                        .frame(width: size.width, height: size.height)
+                        .transition(.opacity)
+                        .zIndex(2)
+                }
             }
             .frame(width: size.width, height: size.height)
             .background { HeroBackdrop(backdrop: nav.backdrop, section: nav.section) }
@@ -137,8 +152,8 @@ struct RootView: View {
             return
         }
 
-        // Search takes every button, Menu included (it toggles caps on the keyboard).
-        if nav.showMediaSearch {
+        // Search and Add take every button, Menu included (it toggles caps on the keyboard).
+        if nav.isOverlayOpen {
             nav.overlayEvents.send(button)
             return
         }
@@ -178,8 +193,8 @@ struct RootView: View {
     }
 
     private func addTile() {
-        Haptics.select()
-        nav.editing = LauncherItem.blank()
+        let category: ItemCategory? = nav.section == .home ? nil : .media
+        nav.openAddApps(category: category)
     }
 
     // MARK: Guide
@@ -307,15 +322,15 @@ private struct AppLifecycleHooks: ViewModifier {
                 DispatchQueue.main.async { applyAppearance() }
                 UISounds.shared.prepare()
                 BackgroundMusic.shared.start()
-                BackgroundMusic.shared.setHush(.appleMusic, music.isPlaying)
             }
             .onChange(of: appearanceRaw) { _, _ in applyAppearance() }
             .onChange(of: scenePhase) { _, phase in
                 BackgroundMusic.shared.setAppActive(phase == .active)
                 if phase == .active { applyAppearance() }
             }
-            .onChange(of: music.isPlaying) { _, playing in
-                BackgroundMusic.shared.setHush(.appleMusic, playing)
+            .onChange(of: music.isPlaying) { _, _ in
+                // Apple Music started or stopped: look at iOS's "other audio" signal right away.
+                BackgroundMusic.shared.recheckOtherAudio()
             }
     }
 

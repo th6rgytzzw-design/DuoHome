@@ -56,7 +56,7 @@ enum Shelf: Hashable {
 
 enum LaunchMethod: String, Codable, CaseIterable, Identifiable {
     // Order matters: it's the order the editor lists them in, and Bundle ID is the default.
-    case bundleID, shortcut, url
+    case bundleID, shortcut, url, rewindBox
 
     var id: String { rawValue }
 
@@ -65,6 +65,7 @@ enum LaunchMethod: String, Codable, CaseIterable, Identifiable {
         case .bundleID: return "Bundle ID"
         case .shortcut: return "Shortcut"
         case .url: return "URL scheme"
+        case .rewindBox: return "RewindBox game"
         }
     }
 
@@ -76,6 +77,8 @@ enum LaunchMethod: String, Codable, CaseIterable, Identifiable {
             return "Works for any app, sideloaded ones included, but Shortcuts flashes on screen for a moment. In Shortcuts, make a shortcut with a single Open App action (for example “Open Kodi”) and type its exact name here."
         case .url:
             return "Opens the app directly with no Shortcuts hop. Only works for apps that register a URL scheme, like infuse://. For apps you build yourself, you can add one to their Info.plist."
+        case .rewindBox:
+            return "Opens this game straight in RewindBox. Type its name as RewindBox's library shows it and pick its console. This needs the DuoHome play-link patch in your RewindBox build (see the README); without it, RewindBox opens to its library instead."
         }
     }
 }
@@ -94,12 +97,44 @@ struct LauncherItem: Identifiable, Codable, Equatable {
     /// Tiles used to have their own color. They're plain now; this is kept so older libraries
     /// and backups load unchanged.
     var accentHex: String = "#5B8CFF"
+    /// Square tile art (cover art, or an App Store icon).
     var hasArt: Bool = false
+    /// Portrait box art, used on the Games shelf.
+    var hasBoxArt: Bool = false
+    /// A wide banner, used as the backdrop when the tile is selected.
+    var hasHero: Bool = false
+    /// The game's logo, shown instead of its name above the Play button.
+    var hasLogo: Bool = false
+    /// The SteamGridDB game this tile's art came from, so "pick another image" starts there.
+    var steamGridID: Int? = nil
+    /// A `GameConsole` raw value, or empty.
+    var platform: String = ""
     var lastLaunched: Date? = nil
     var launchCount: Int = 0
 
     enum CodingKeys: String, CodingKey {
-        case id, name, category, method, target, shortcutInput, fallbackShortcut, accentHex, hasArt, lastLaunched, launchCount
+        case id, name, category, method, target, shortcutInput, fallbackShortcut, accentHex, hasArt
+        case hasBoxArt, hasHero, hasLogo, steamGridID, platform, lastLaunched, launchCount
+    }
+
+    var console: GameConsole? { GameConsole(rawValue: platform) }
+
+    func has(_ kind: ArtKind) -> Bool {
+        switch kind {
+        case .tile: return hasArt
+        case .box: return hasBoxArt
+        case .hero: return hasHero
+        case .logo: return hasLogo
+        }
+    }
+
+    mutating func setHas(_ kind: ArtKind, _ value: Bool) {
+        switch kind {
+        case .tile: hasArt = value
+        case .box: hasBoxArt = value
+        case .hero: hasHero = value
+        case .logo: hasLogo = value
+        }
     }
 
     /// A blank tile for the editor. New tiles open by bundle ID, with a shortcut as the fallback.
@@ -115,12 +150,18 @@ extension LauncherItem {
         id = try c.decodeIfPresent(UUID.self, forKey: .id) ?? UUID()
         name = try c.decodeIfPresent(String.self, forKey: .name) ?? "Untitled"
         category = try c.decodeIfPresent(ItemCategory.self, forKey: .category) ?? .app
-        method = try c.decodeIfPresent(LaunchMethod.self, forKey: .method) ?? .shortcut
+        // An unknown method (from a newer version) falls back to Shortcut instead of failing.
+        method = (try? c.decodeIfPresent(LaunchMethod.self, forKey: .method)) ?? .shortcut
         target = try c.decodeIfPresent(String.self, forKey: .target) ?? ""
         shortcutInput = try c.decodeIfPresent(String.self, forKey: .shortcutInput) ?? ""
         fallbackShortcut = try c.decodeIfPresent(String.self, forKey: .fallbackShortcut) ?? ""
         accentHex = try c.decodeIfPresent(String.self, forKey: .accentHex) ?? "#5B8CFF"
         hasArt = try c.decodeIfPresent(Bool.self, forKey: .hasArt) ?? false
+        hasBoxArt = (try? c.decodeIfPresent(Bool.self, forKey: .hasBoxArt)) ?? false
+        hasHero = (try? c.decodeIfPresent(Bool.self, forKey: .hasHero)) ?? false
+        hasLogo = (try? c.decodeIfPresent(Bool.self, forKey: .hasLogo)) ?? false
+        steamGridID = (try? c.decodeIfPresent(Int.self, forKey: .steamGridID)) ?? nil
+        platform = (try? c.decodeIfPresent(String.self, forKey: .platform)) ?? ""
         lastLaunched = try c.decodeIfPresent(Date.self, forKey: .lastLaunched)
         launchCount = try c.decodeIfPresent(Int.self, forKey: .launchCount) ?? 0
     }
@@ -133,6 +174,72 @@ extension LauncherItem {
             LauncherItem(name: "CloudGear", category: .game, method: .shortcut, target: "Open CloudGear"),
             LauncherItem(name: "Discord", category: .app, method: .url, target: "discord://")
         ]
+    }
+}
+
+// MARK: - Consoles and art
+
+/// The console a game is for. These ids match RewindBox's, so they go straight into play links.
+enum GameConsole: String, CaseIterable, Identifiable {
+    case nintendoSwitch = "switch"
+    case wii, gc, ps2, ds
+    case n3ds = "3ds"
+    case ps3, psp
+
+    var id: String { rawValue }
+
+    var title: String {
+        switch self {
+        case .nintendoSwitch: return "Switch"
+        case .wii: return "Wii"
+        case .gc: return "GameCube"
+        case .ps2: return "PS2"
+        case .ds: return "DS"
+        case .n3ds: return "3DS"
+        case .ps3: return "PS3"
+        case .psp: return "PSP"
+        }
+    }
+
+    /// The consoles RewindBox runs.
+    static let rewindBox: [GameConsole] = [.gc, .wii, .ps2, .ds, .n3ds, .nintendoSwitch, .ps3, .psp]
+}
+
+/// The kinds of art a tile can have.
+enum ArtKind: String, CaseIterable, Identifiable {
+    case tile, box, hero, logo
+
+    var id: String { rawValue }
+
+    var title: String {
+        switch self {
+        case .tile: return "Tile"
+        case .box: return "Box art"
+        case .hero: return "Banner"
+        case .logo: return "Logo"
+        }
+    }
+
+    /// Logos keep their transparency.
+    var usesPNG: Bool { self == .logo }
+
+    var maxSide: CGFloat {
+        switch self {
+        case .tile: return 768
+        case .box: return 1000
+        case .hero: return 1920
+        case .logo: return 1000
+        }
+    }
+
+    /// Width / height, for placeholders and pickers.
+    var aspect: CGFloat {
+        switch self {
+        case .tile: return 1
+        case .box: return 2.0 / 3.0
+        case .hero: return 1920.0 / 620.0
+        case .logo: return 2.5
+        }
     }
 }
 

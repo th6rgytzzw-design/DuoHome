@@ -199,6 +199,12 @@ struct PlayerView: View {
     @State private var errorText: String?
     @State private var lastSavedMs = 0
     @State private var banner: String?
+    /// The Audio or Subtitles list, when it's open. Its tracks are read once when it opens, so
+    /// the list holds still while the video keeps updating.
+    @State private var trackPanel: TrackKind?
+    @State private var panelOptions: [TrackOption] = []
+    @State private var panelCurrent: Int32 = -1
+    @State private var panelFocus = 0
 
     private var fraction: Double {
         playback.lengthMs > 0 ? Double(playback.positionMs) / Double(playback.lengthMs) : 0
@@ -245,6 +251,21 @@ struct PlayerView: View {
             if showControls && errorText == nil {
                 controls
                     .transition(.opacity)
+            }
+
+            if let kind = trackPanel, errorText == nil {
+                TrackPanel(
+                    kind: kind,
+                    options: panelOptions,
+                    current: panelCurrent,
+                    focus: panelFocus,
+                    controllerConnected: controller.controllerName != nil,
+                    onSelect: { selectTrack(at: $0) },
+                    onSwitch: { openPanel($0) },
+                    onClose: { closePanel() }
+                )
+                .transition(.move(edge: .trailing).combined(with: .opacity))
+                .zIndex(2)
             }
 
             if let banner {
@@ -367,10 +388,20 @@ struct PlayerView: View {
             .glassEffect(.regular, in: .rect(cornerRadius: 22))
 
             HStack(spacing: 10) {
-                trackMenu(title: "Audio", symbol: "speaker.wave.2.fill", options: playback.audioTracks,
-                          current: playback.currentAudio, select: { playback.setAudio($0) })
-                trackMenu(title: "Subtitles", symbol: "captions.bubble.fill", options: playback.subtitleTracks,
-                          current: playback.currentSubtitle, select: { playback.setSubtitle($0) })
+                Button {
+                    openPanel(.audio)
+                } label: {
+                    Label(TrackKind.audio.title, systemImage: TrackKind.audio.symbol)
+                        .font(.system(size: 14, weight: .semibold, design: .rounded))
+                }
+                .buttonStyle(.glass)
+                Button {
+                    openPanel(.subtitles)
+                } label: {
+                    Label(TrackKind.subtitles.title, systemImage: TrackKind.subtitles.symbol)
+                        .font(.system(size: 14, weight: .semibold, design: .rounded))
+                }
+                .buttonStyle(.glass)
                 Button {
                     cycleFit()
                 } label: {
@@ -405,27 +436,53 @@ struct PlayerView: View {
         }
     }
 
-    private func trackMenu(title: String, symbol: String, options: [TrackOption], current: Int32,
-                           select: @escaping (Int32) -> Void) -> some View {
-        Menu {
-            ForEach(options) { option in
-                Button {
-                    select(option.id)
-                    poke()
-                } label: {
-                    if option.id == current {
-                        Label(option.name, systemImage: "checkmark")
-                    } else {
-                        Text(option.name)
-                    }
-                }
-            }
-        } label: {
-            Label(title, systemImage: symbol)
-                .font(.system(size: 14, weight: .semibold, design: .rounded))
+    // MARK: Track list
+
+    private func openPanel(_ kind: TrackKind) {
+        let options = kind == .audio ? playback.audioTracks : playback.subtitleTracks
+        let current = kind == .audio ? playback.currentAudio : playback.currentSubtitle
+        panelOptions = options
+        panelCurrent = current
+        panelFocus = options.firstIndex { $0.id == current } ?? 0
+        if trackPanel == nil { Haptics.select() } else { Haptics.tick() }
+        withAnimation(.spring(response: 0.3, dampingFraction: 0.88)) { trackPanel = kind }
+        poke()
+    }
+
+    private func closePanel() {
+        Haptics.back()
+        withAnimation(.easeOut(duration: 0.2)) { trackPanel = nil }
+        poke()
+    }
+
+    private func selectTrack(at index: Int) {
+        guard let kind = trackPanel, panelOptions.indices.contains(index) else { return }
+        let option = panelOptions[index]
+        if kind == .audio { playback.setAudio(option.id) } else { playback.setSubtitle(option.id) }
+        panelCurrent = option.id
+        panelFocus = index
+        Haptics.select()
+        flash("\(kind.title): \(option.name)")
+        withAnimation(.easeOut(duration: 0.2)) { trackPanel = nil }
+        poke()
+    }
+
+    private func handlePanel(_ button: PadButton) {
+        switch button {
+        case .up, .down:
+            let next = min(max(panelFocus + (button == .up ? -1 : 1), 0), max(panelOptions.count - 1, 0))
+            if next != panelFocus { panelFocus = next; Haptics.tick() } else { Haptics.bump() }
+        case .a:
+            selectTrack(at: panelFocus)
+        case .x:
+            if trackPanel != .audio { openPanel(.audio) }
+        case .y:
+            if trackPanel != .subtitles { openPanel(.subtitles) }
+        case .b:
+            closePanel()
+        default:
+            break
         }
-        .buttonStyle(.glass)
-        .disabled(options.isEmpty)
     }
 
     // MARK: Behaviour
@@ -466,7 +523,7 @@ struct PlayerView: View {
         hideTask?.cancel()
         hideTask = Task { @MainActor in
             try? await Task.sleep(nanoseconds: 4_000_000_000)
-            guard !Task.isCancelled, playback.isPlaying else { return }
+            guard !Task.isCancelled, playback.isPlaying, trackPanel == nil else { return }
             withAnimation(.easeInOut(duration: 0.3)) { showControls = false }
         }
     }
@@ -479,20 +536,13 @@ struct PlayerView: View {
         }
     }
 
-    private func cycle(_ options: [TrackOption], current: Int32, label: String, apply: (Int32) -> Void) {
-        guard !options.isEmpty else {
-            flash("No \(label.lowercased()) tracks")
-            return
-        }
-        let index = options.firstIndex { $0.id == current } ?? -1
-        let next = options[(index + 1) % options.count]
-        apply(next.id)
-        flash("\(label): \(next.name)")
-    }
-
     private func handle(_ button: PadButton) {
         if errorText != nil {
             if button == .b || button == .a { close() }
+            return
+        }
+        if trackPanel != nil {
+            handlePanel(button)
             return
         }
         switch button {
@@ -512,9 +562,9 @@ struct PlayerView: View {
             playback.jump(seconds: 30)
             poke()
         case .x:
-            cycle(playback.audioTracks, current: playback.currentAudio, label: "Audio") { playback.setAudio($0) }
+            openPanel(.audio)
         case .y:
-            cycle(playback.subtitleTracks, current: playback.currentSubtitle, label: "Subtitles") { playback.setSubtitle($0) }
+            openPanel(.subtitles)
         case .up:
             cycleFit()
         case .b:
@@ -551,5 +601,137 @@ struct PlayerView: View {
         let total = max(0, ms / 1000)
         let h = total / 3600, m = (total % 3600) / 60, s = total % 60
         return h > 0 ? String(format: "%d:%02d:%02d", h, m, s) : String(format: "%d:%02d", m, s)
+    }
+}
+
+// MARK: - Track list panel
+
+enum TrackKind: Equatable {
+    case audio, subtitles
+
+    var title: String {
+        switch self {
+        case .audio: return "Audio"
+        case .subtitles: return "Subtitles"
+        }
+    }
+
+    var symbol: String {
+        switch self {
+        case .audio: return "speaker.wave.2.fill"
+        case .subtitles: return "captions.bubble.fill"
+        }
+    }
+}
+
+/// A glass list of audio or subtitle tracks on the right of the player. Scroll and tap, or use
+/// ↑/↓ and A; X and Y switch between Audio and Subtitles; B closes.
+private struct TrackPanel: View {
+    let kind: TrackKind
+    let options: [TrackOption]
+    let current: Int32
+    let focus: Int
+    let controllerConnected: Bool
+    let onSelect: (Int) -> Void
+    let onSwitch: (TrackKind) -> Void
+    let onClose: () -> Void
+
+    var body: some View {
+        GeometryReader { geo in
+            HStack {
+                Spacer(minLength: 0)
+                VStack(alignment: .leading, spacing: 10) {
+                    HStack(spacing: 8) {
+                        ForEach([TrackKind.audio, TrackKind.subtitles], id: \.title) { tab in
+                            Button { onSwitch(tab) } label: {
+                                HStack(spacing: 6) {
+                                    Image(systemName: tab.symbol)
+                                    Text(tab.title)
+                                    if controllerConnected { ButtonGlyph(tab == .audio ? "X" : "Y") }
+                                }
+                                .font(.system(size: 14, weight: .semibold, design: .rounded))
+                                .padding(.horizontal, 12)
+                                .padding(.vertical, 7)
+                                .pill(active: tab == kind)
+                            }
+                            .buttonStyle(.plain)
+                        }
+                        Spacer(minLength: 0)
+                        Button(action: onClose) {
+                            Image(systemName: "xmark")
+                                .font(.system(size: 14, weight: .bold))
+                                .frame(width: 22, height: 22)
+                        }
+                        .buttonStyle(.glass)
+                        .buttonBorderShape(.circle)
+                    }
+
+                    if options.isEmpty {
+                        Text(kind == .audio ? "This video has no other audio tracks." : "This video has no subtitles.")
+                            .font(.system(size: 14, weight: .medium, design: .rounded))
+                            .foregroundStyle(Theme.text.opacity(0.7))
+                            .padding(.vertical, 12)
+                        Spacer(minLength: 0)
+                    } else {
+                        ScrollViewReader { proxy in
+                            ScrollView(.vertical, showsIndicators: true) {
+                                LazyVStack(alignment: .leading, spacing: 2) {
+                                    ForEach(Array(options.enumerated()), id: \.element.id) { index, option in
+                                        row(option, focused: index == focus)
+                                            .id(index)
+                                            .contentShape(Rectangle())
+                                            .onTapGesture { onSelect(index) }
+                                    }
+                                }
+                                .padding(.vertical, 4)
+                            }
+                            .onAppear { proxy.scrollTo(focus, anchor: .center) }
+                            .onChange(of: focus) { _, newValue in
+                                withAnimation(.easeInOut(duration: 0.15)) { proxy.scrollTo(newValue, anchor: .center) }
+                            }
+                        }
+                    }
+
+                    if controllerConnected {
+                        HStack(spacing: 14) {
+                            Hint(glyph: "A", text: "Choose")
+                            Hint(glyph: "B", text: "Close")
+                        }
+                        .font(.system(size: 12, weight: .semibold, design: .rounded))
+                        .foregroundStyle(Theme.text.opacity(0.8))
+                    }
+                }
+                .foregroundStyle(Theme.text)
+                .padding(16)
+                .frame(width: min(380, geo.size.width - 40))
+                .frame(maxHeight: geo.size.height - 40)
+                .glassEffect(.regular, in: .rect(cornerRadius: 26))
+                .padding(.trailing, 20)
+            }
+            .frame(width: geo.size.width, height: geo.size.height)
+        }
+    }
+
+    private func row(_ option: TrackOption, focused: Bool) -> some View {
+        HStack(spacing: 10) {
+            Image(systemName: "checkmark")
+                .font(.system(size: 13, weight: .bold))
+                .opacity(option.id == current ? 1 : 0)
+                .frame(width: 16)
+            Text(option.name)
+                .font(.system(size: 15, weight: option.id == current ? .bold : .medium, design: .rounded))
+                .lineLimit(2)
+            Spacer(minLength: 0)
+        }
+        .padding(.horizontal, 12)
+        .padding(.vertical, 10)
+        .background {
+            RoundedRectangle(cornerRadius: 12, style: .continuous)
+                .fill(Theme.text.opacity(focused ? 0.18 : 0))
+        }
+        .overlay {
+            RoundedRectangle(cornerRadius: 12, style: .continuous)
+                .strokeBorder(Theme.focus.opacity(focused && controllerConnected ? 0.7 : 0), lineWidth: 1.5)
+        }
     }
 }
