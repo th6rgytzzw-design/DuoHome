@@ -1,0 +1,7 @@
+build/
+DerivedData/
+DuoHome.xcodeproj/
+Support/Info.plist
+Payload/
+*.ipa
+.DS_Store

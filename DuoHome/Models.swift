@@ -1,0 +1,170 @@
+import SwiftUI
+import UIKit
+
+// MARK: - Categories ("shelves")
+
+enum ItemCategory: String, Codable, CaseIterable, Identifiable {
+    case game, emulator, media, app
+
+    var id: String { rawValue }
+
+    var title: String {
+        switch self {
+        case .game: return "Games"
+        case .emulator: return "Emulators"
+        case .media: return "Media"
+        case .app: return "Apps"
+        }
+    }
+
+    var singular: String {
+        switch self {
+        case .game: return "Game"
+        case .emulator: return "Emulator"
+        case .media: return "Media"
+        case .app: return "App"
+        }
+    }
+
+    var symbol: String {
+        switch self {
+        case .game: return "gamecontroller.fill"
+        case .emulator: return "arcade.stick.console.fill"
+        case .media: return "play.rectangle.fill"
+        case .app: return "square.grid.2x2.fill"
+        }
+    }
+}
+
+enum Shelf: Hashable {
+    case all
+    case category(ItemCategory)
+
+    static var allShelves: [Shelf] {
+        [.all] + ItemCategory.allCases.map { .category($0) }
+    }
+
+    var title: String {
+        switch self {
+        case .all: return "All"
+        case .category(let c): return c.title
+        }
+    }
+}
+
+// MARK: - How an item gets opened
+
+enum LaunchMethod: String, Codable, CaseIterable, Identifiable {
+    case shortcut, url, bundleID
+
+    var id: String { rawValue }
+
+    var title: String {
+        switch self {
+        case .shortcut: return "Shortcut"
+        case .url: return "URL scheme"
+        case .bundleID: return "Bundle ID (experimental)"
+        }
+    }
+
+    var help: String {
+        switch self {
+        case .shortcut:
+            return "Works for any app, sideloaded ones included. In Shortcuts, make a shortcut with a single Open App action (for example “Open Kodi”) and type its exact name here."
+        case .url:
+            return "Opens the app directly with no Shortcuts hop. Only works for apps that register a URL scheme, like infuse://. For apps you build yourself, you can add one to their Info.plist."
+        case .bundleID:
+            return "Uses a private iOS API that only sideloaded apps can call. Newer iOS versions may block it; if it doesn't open, switch to Shortcut."
+        }
+    }
+}
+
+// MARK: - Library item
+
+struct LauncherItem: Identifiable, Codable, Equatable {
+    var id: UUID = UUID()
+    var name: String
+    var category: ItemCategory
+    var method: LaunchMethod
+    var target: String
+    var shortcutInput: String = ""
+    var accentHex: String = "#5B8CFF"
+    var hasArt: Bool = false
+    var lastLaunched: Date? = nil
+    var launchCount: Int = 0
+
+    enum CodingKeys: String, CodingKey {
+        case id, name, category, method, target, shortcutInput, accentHex, hasArt, lastLaunched, launchCount
+    }
+}
+
+extension LauncherItem {
+    // Tolerant decoding so adding new fields later never wipes an existing library.
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        id = try c.decodeIfPresent(UUID.self, forKey: .id) ?? UUID()
+        name = try c.decodeIfPresent(String.self, forKey: .name) ?? "Untitled"
+        category = try c.decodeIfPresent(ItemCategory.self, forKey: .category) ?? .app
+        method = try c.decodeIfPresent(LaunchMethod.self, forKey: .method) ?? .shortcut
+        target = try c.decodeIfPresent(String.self, forKey: .target) ?? ""
+        shortcutInput = try c.decodeIfPresent(String.self, forKey: .shortcutInput) ?? ""
+        accentHex = try c.decodeIfPresent(String.self, forKey: .accentHex) ?? "#5B8CFF"
+        hasArt = try c.decodeIfPresent(Bool.self, forKey: .hasArt) ?? false
+        lastLaunched = try c.decodeIfPresent(Date.self, forKey: .lastLaunched)
+        launchCount = try c.decodeIfPresent(Int.self, forKey: .launchCount) ?? 0
+    }
+
+    static var samples: [LauncherItem] {
+        [
+            LauncherItem(name: "Infuse", category: .media, method: .url, target: "infuse://", accentHex: "#F2771A"),
+            LauncherItem(name: "Kodi", category: .media, method: .shortcut, target: "Open Kodi", accentHex: "#17A9E0"),
+            LauncherItem(name: "RewindBox", category: .emulator, method: .shortcut, target: "Open RewindBox", accentHex: "#8A5CFF"),
+            LauncherItem(name: "CloudGear", category: .game, method: .shortcut, target: "Open CloudGear", accentHex: "#22C47A")
+        ]
+    }
+}
+
+// MARK: - Helpers
+
+extension Color {
+    init(hex: String) {
+        var s = hex.trimmingCharacters(in: .whitespacesAndNewlines)
+        if s.hasPrefix("#") { s.removeFirst() }
+        guard s.count == 6, let v = UInt64(s, radix: 16) else {
+            self = Color(red: 0.36, green: 0.55, blue: 1.0)
+            return
+        }
+        self = Color(
+            red: Double((v >> 16) & 0xFF) / 255.0,
+            green: Double((v >> 8) & 0xFF) / 255.0,
+            blue: Double(v & 0xFF) / 255.0
+        )
+    }
+
+    var hexString: String {
+        var r: CGFloat = 0, g: CGFloat = 0, b: CGFloat = 0, a: CGFloat = 0
+        UIColor(self).getRed(&r, green: &g, blue: &b, alpha: &a)
+        func byte(_ x: CGFloat) -> Int { Int((min(max(x, 0), 1) * 255).rounded()) }
+        return String(format: "#%02X%02X%02X", byte(r), byte(g), byte(b))
+    }
+}
+
+extension UIImage {
+    func resized(maxSide: CGFloat) -> UIImage {
+        let longest = max(size.width, size.height)
+        guard longest > maxSide, longest > 0 else { return self }
+        let scale = maxSide / longest
+        let newSize = CGSize(width: (size.width * scale).rounded(), height: (size.height * scale).rounded())
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 1
+        return UIGraphicsImageRenderer(size: newSize, format: format).image { _ in
+            draw(in: CGRect(origin: .zero, size: newSize))
+        }
+    }
+}
+
+enum Haptics {
+    static func tick() { UISelectionFeedbackGenerator().selectionChanged() }
+    static func bump() { UIImpactFeedbackGenerator(style: .rigid).impactOccurred(intensity: 0.4) }
+    static func launch() { UIImpactFeedbackGenerator(style: .medium).impactOccurred() }
+}

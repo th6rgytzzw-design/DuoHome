@@ -1,0 +1,63 @@
+import Foundation
+import ObjectiveC
+import UIKit
+
+/// Opens another app. iOS has no public "open app by ID" call, so there are three routes.
+enum AppLauncher {
+    /// Returns true if iOS accepted the request. (For Shortcuts this means Shortcuts opened;
+    /// a misspelled shortcut name shows its own error there.)
+    @MainActor
+    static func launch(_ item: LauncherItem) async -> Bool {
+        let target = item.target.trimmingCharacters(in: .whitespacesAndNewlines)
+        switch item.method {
+        case .url:
+            guard let url = URL(string: target), url.scheme != nil else { return false }
+            return await UIApplication.shared.open(url, options: [:])
+
+        case .shortcut:
+            guard !target.isEmpty, let url = shortcutURL(name: target, input: item.shortcutInput) else { return false }
+            return await UIApplication.shared.open(url, options: [:])
+
+        case .bundleID:
+            return PrivateWorkspace.open(bundleID: target)
+        }
+    }
+
+    /// shortcuts://run-shortcut?name=Open%20Kodi[&input=text&text=...]
+    static func shortcutURL(name: String, input: String) -> URL? {
+        var string = "shortcuts://run-shortcut?name=\(encode(name))"
+        let trimmedInput = input.trimmingCharacters(in: .whitespacesAndNewlines)
+        if !trimmedInput.isEmpty {
+            string += "&input=text&text=\(encode(trimmedInput))"
+        }
+        return URL(string: string)
+    }
+
+    private static func encode(_ value: String) -> String {
+        var allowed = CharacterSet.urlQueryAllowed
+        allowed.remove(charactersIn: "&=+?#/")
+        return value.addingPercentEncoding(withAllowedCharacters: allowed) ?? value
+    }
+}
+
+/// LSApplicationWorkspace is private. Fine for a sideloaded app, never for the App Store.
+/// Called through raw method implementations so nothing crashes if Apple removes it.
+enum PrivateWorkspace {
+    private typealias DefaultWorkspaceFn = @convention(c) (AnyObject, Selector) -> UnsafeRawPointer?
+    private typealias OpenFn = @convention(c) (AnyObject, Selector, NSString) -> Bool
+
+    static func open(bundleID: String) -> Bool {
+        guard !bundleID.isEmpty, let cls: AnyClass = NSClassFromString("LSApplicationWorkspace") else { return false }
+
+        let defaultSel = NSSelectorFromString("defaultWorkspace")
+        guard let defaultMethod = class_getClassMethod(cls, defaultSel) else { return false }
+        let getDefault = unsafeBitCast(method_getImplementation(defaultMethod), to: DefaultWorkspaceFn.self)
+        guard let raw = getDefault(cls as AnyObject, defaultSel) else { return false }
+        let workspace = Unmanaged<AnyObject>.fromOpaque(raw).takeUnretainedValue()
+
+        let openSel = NSSelectorFromString("openApplicationWithBundleID:")
+        guard let openMethod = class_getInstanceMethod(cls, openSel) else { return false }
+        let openApp = unsafeBitCast(method_getImplementation(openMethod), to: OpenFn.self)
+        return openApp(workspace, openSel, bundleID as NSString)
+    }
+}
