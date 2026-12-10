@@ -16,12 +16,7 @@ A full-screen, controller-first launcher for the iPhone Duo. You get one console
 3. Open the **Actions** tab. **Build IPA** runs on every push. You can also start it with **Run workflow**. It takes about 5 minutes.
 4. On your phone, open the repo's **Releases › latest** and download `DuoHome.ipa`.
 
-iPhone Duo only fills its inner display for apps built with the iOS 27.1 SDK. The workflow tries two machines at once:
-
-- **Xcode 27 (Apple Silicon):** the real iOS 27 SDK. GitHub often runs out of these machines, so this job may get cancelled after about 15 minutes.
-- **Intel (fallback):** Xcode 26, with the app binary marked as built with the iOS 27.1 SDK so the Duo gives it the full screen.
-
-The release uses the Xcode 27 build when that job succeeds, and the Intel build otherwise. The release notes say which one you got.
+iPhone Duo only fills its inner display for apps built with the iOS 27.1 SDK. GitHub's Xcode 27 machines keep running out of capacity, so the workflow builds on an Intel machine with Xcode 26 and marks the app binary as built with the iOS 27.1 SDK. A build takes about 5 minutes.
 
 **When you have the Mac mini again:** run `brew install xcodegen`, then `xcodegen generate`, then `open DuoHome.xcodeproj`. Pick your Team under Signing & Capabilities and run it on the Duo.
 
@@ -69,6 +64,31 @@ Then switch the tile to **URL scheme** with `kodiduo://`. The app opens instantl
 - **Return to DuoHome when you close a game:** open Shortcuts › Automation › **+** › **App**. Select your games and media apps, choose **Is Closed**, and set it to **Run Immediately**. Give it one action: **Open App › DuoHome**.
 - **Quick way in:** put DuoHome in your Dock. You can also set Settings › Accessibility › Touch › **Back Tap** to run a "Open DuoHome" shortcut.
 
+## Movies & TV (TorBox + TMDB)
+
+The **Movies & TV** tab turns your TorBox files into a Netflix-style library, even though everything sits in one flat folder.
+
+1. Open Settings and fill in **Movies & TV**. Keep the server as `https://webdav.torbox.app`, use the username `torbox`, and paste your TorBox API key as the password.
+2. Paste a free **TMDB API key**. Get one at themoviedb.org › Settings › API. Either the API key or the longer Read Access Token works.
+3. Tap **Scan library now**. The first scan matches every title with TMDB, so a big library can take a few minutes. After that, the app rescans automatically every 6 hours, and you can press X in Movies & TV to refresh.
+
+**How the flat folder gets sorted:** each file name is read for patterns like `S01E02` or `1x02`, which mean an episode. A year (`Dune.Part.Two.2024…`) means a movie. Season-pack folders (`Show.S02…/E05.mkv`) are handled too. Anything that doesn't match TMDB lands in **Other Videos**, and you can still play it.
+
+**What you get:**
+
+- Rows for Continue Watching, Recently Added, Movies, TV Shows, Top Rated, movie collections, every genre and each decade.
+- Detail pages with title art, rating, runtime, genres, the full cast with photos, and the crew.
+- For shows, a season picker and episode list with stills.
+- A built-in VLC player that handles MKV, HEVC, DTS/TrueHD and embedded subtitles. It resumes where you left off and moves on to the next episode.
+
+**Player controls:** A pauses, ←/→ skip 10 seconds, L1/R1 skip 30 seconds, X changes the audio track, Y changes subtitles, and B closes the player.
+
+## Music
+
+The **Music** tab controls the Apple Music app. It shows big artwork for what's playing, along with play/pause, skip, your playlists and your recently added albums. A mini player also appears in the header. Allow access the first time you open the tab. Songs streamed from Apple Music sometimes come without artwork, so DuoHome looks the cover up in Apple's iTunes catalog when that happens.
+
+**Controls:** A plays the selected playlist or album, Y pauses, and L1/R1 skip to the previous or next track.
+
 ## Discord
 
 Press **Menu** to open the Guide, then choose **Discord**. It opens Discord's own web client in a full-screen panel. Sign in once and it stays signed in, and press **B** or **Done** to close it.
@@ -86,8 +106,8 @@ Press **Menu** to open the Guide, then choose **Discord**. It opens Discord's ow
 | X | Manage selected |
 | Y | Add |
 | L1 / R1 (or up / down) | Switch shelf: All · Games · Emulators · Media · Apps |
-| L2 / R2 | Jump 5 |
-| Menu (≡) | Guide: Discord, recently played, add, settings |
+| L2 / R2 | Switch tabs: Home · Movies & TV · Music |
+| Menu (≡) | Guide: tabs, Discord, recently played, add, settings |
 | View (⧉) | Settings |
 
 Touch works too: tap to select, tap again to open, and press and hold to manage.
