@@ -97,7 +97,7 @@ About as big as Phases 4 and 5 together, so it can be split into 6a and 6b if ne
 - **Home becomes a summary page** with three rows: recent movies and TV (Continue Watching and recently added, from `MediaLibrary`), recently played games (launcher tiles by `lastLaunched`), and recent music (recently played albums and playlists, using `MPMediaItem.lastPlayedDate`). A opens or plays the focused item in place; ↑/↓ move between rows.
 - **A new Games section** takes over today's launcher (`LauncherSection`): the shelves, the Games shelf view, the Add screen and the tile editor.
 - `AppSection` gains `games` and `browser`. L2/R2 still cycle the tabs everywhere except the Browser (see below). The Guide lists all five.
-- Open question: non-game tiles (Infuse, Kodi, Discord and other apps). They could stay as shelves in the Games section (Games · Emulators · Media · Apps), or become their own row on Home.
+- Decided: Kodi and Infuse tiles aren't needed now that Movies & TV plays everything, so drop them from the sample library (existing tiles can just be removed). Discord moves out of the tiles into the Guide (see Work in progress).
 
 **6b. Browser**
 
@@ -109,8 +109,25 @@ About as big as Phases 4 and 5 together, so it can be split into 6a and 6b if ne
 - **Address bar:** type a web address or a search with the controller keyboard (the same one as the other search screens). It also has bookmarks and a home page.
 - **Buttons in the Browser:**
   - L1/R1 go back and forward. B also goes back, and closes the panel when there's no page history.
-  - Menu opens the Guide, which is how you leave the Browser, since L2/R2 are clicks there.
+  - Menu opens the Guide, which is how you leave the Browser, since L2/R2 are clicks there. (Approved.)
   - Touch works as normal.
+
+## Phase 7: Offline Movies & TV (planned)
+
+- **Downloads:**
+  - A Download button on movie pages, on each episode, and for a whole season.
+  - It saves the original file from TorBox with a background download, which keeps going when you switch apps or lock the phone and resumes after a dropped connection.
+  - Plays in the same VLC player with no connection.
+- **A Downloads row** in Movies & TV, with progress, and delete from the detail page.
+- **Settings:** storage used and free space, Wi-Fi only, and a choice of version when a title has more than one (a smaller file saves space).
+- **Offline metadata:** posters, backdrops, logos and episode stills for downloaded titles are saved alongside them, so pages look right offline. (Watch progress is already stored on the phone.)
+- **Limits:**
+  - Files download at full size, since nothing re-encodes them: a 1080p episode is roughly 1–4 GB and a 4K remux can be 40–80 GB.
+  - Reinstalling DuoHome under a different bundle ID would lose downloads, like the rest of its data.
+
+## Work in progress
+
+- **Discord in the Guide:** a more seamless integration when you press Menu, rather than a separate tile or full-screen panel. Ideas to explore: a Discord row in the Guide with unread counts and your voice channel, and the web client as a side panel next to the current tab. Details to be decided.
 
 ## Test results (Dec 10, 2026)
 
