@@ -9,6 +9,16 @@ Ordered by how easy and certain each item is. Each phase fits in one session.
 - **Fit / Fill / Stretch in the video player.** VLC supports this directly: Fit is the default, Fill crops to the screen, and Stretch sets the aspect ratio to the screen's. It gets a button in the player controls plus a controller shortcut.
 - **Pick a song inside a playlist or album.** Tapping a playlist or album opens a floating glass window with its track list. You can play from any song or shuffle.
 
+- **Search Movies & TV.** Search by title, actor, director, genre or year, with results updating live as you type in a poster grid. Open it from a Search button at the top of Movies & TV (press up from the first row) or by clicking the right stick.
+- **Controller keyboard.** An on-screen glass keyboard you can drive with a controller:
+  - The d-pad or stick moves between keys.
+  - A types, B deletes (and closes the keyboard when the text is empty), X adds a space, and Y searches.
+  - L1/R1 move the cursor, and Menu toggles caps and symbols.
+  - Touch and the normal iOS keyboard still work.
+  - It's built once and reused later for Apple Music search and App Store search in Phase 4.
+
+_(Search and the keyboard bring Phase 1 to about 1.5–2 units. If usage is tight, split them into their own session.)_
+
 ## Phase 2: Look and feel
 
 - **Minimalist, less colorful look.** Monochrome graphite and white, neutral glass with no tints, plain tiles instead of colored gradients, and toned-down background art.
