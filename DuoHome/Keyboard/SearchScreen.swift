@@ -28,8 +28,9 @@ struct SearchScreen<Card: View>: View {
     let onTapResult: (Int) -> Void
     @ViewBuilder let card: (_ index: Int, _ width: CGFloat, _ focused: Bool) -> Card
 
-    private static let gridSpacing: CGFloat = 14
-    private static let side: CGFloat = 28
+    // Computed, since generic types can't have static stored properties.
+    private static var gridSpacing: CGFloat { 14 }
+    private static var side: CGFloat { 28 }
 
     var body: some View {
         GeometryReader { geo in
