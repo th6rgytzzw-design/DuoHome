@@ -143,6 +143,34 @@ About as big as Phases 4 and 5 together, so it can be split into 6a and 6b if ne
   - Files download at full size, since nothing re-encodes them: a 1080p episode is roughly 1–4 GB and a 4K remux can be 40–80 GB.
   - Reinstalling DuoHome under a different bundle ID would lose downloads, like the rest of its data.
 
+## Phase 9: Live TV (Xtream Codes) (planned)
+
+Movies & TV becomes **Watch**, with pills along the top: For You (today's rows) · Live TV · Guide · All Movies · All Shows. (Other names considered: "TV", "Theater".)
+
+- **Your provider:**
+  - Add the provider's server address, username and password in Settings. The password goes in the Keychain.
+  - DuoHome reads it through the standard Xtream Codes API (`player_api.php`):
+    - `get_live_categories` and `get_live_streams` for channels
+    - `get_short_epg` for now and next
+    - `xmltv.php` for the full guide
+  - Streams play from `/live/<user>/<pass>/<id>.m3u8` (or `.ts`) in the same VLC player.
+  - Most Xtream servers are plain `http`, so the app needs an App Transport Security exception for its API calls. That's fine for a sideloaded app.
+- **Live TV (categories):** a grid of the provider's categories. Each opens a channel list with logos and what's on now, plus a progress bar for the current show. Favorites and Recently Watched sit at the top.
+- **Guide:** a scrolling grid with channels down the side and half-hour columns across.
+  - ←/→ move through time, ↑/↓ change channel and A tunes in.
+  - Show titles and descriptions come base64-encoded from the API, so they're decoded.
+  - The XMLTV guide can be large, so it's parsed in the background, cached, and refreshed a few times a day. `get_short_epg` covers channels it misses.
+- **Corner preview:** while you move through channels or the guide, a small live window in the corner plays the highlighted channel after a short pause, so fast scrolling doesn't thrash. A makes it full screen.
+  - Many providers allow only one stream at a time, so the preview and full screen use the same player and connection; full screen just enlarges the preview.
+- **Full-screen live player:**
+  - ↑/↓ or L1/R1 change channel, and a banner shows now and next.
+  - Y jumps back to the last channel and X opens the channel list over the video.
+  - Audio and Subtitles use the Phase 4 track list.
+- **Later:**
+  - Catch-up for channels that have it (`tv_archive`).
+  - The provider's own movies and series, folded into All Movies and All Shows.
+  - A Recent Channels row on Home.
+
 ## Work in progress
 
 - **Discord in the Guide:** a more seamless integration when you press Menu, rather than a separate tile or full-screen panel. Ideas to explore: a Discord row in the Guide with unread counts and your voice channel, and the web client as a side panel next to the current tab. Details to be decided.
