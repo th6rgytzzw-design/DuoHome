@@ -30,7 +30,25 @@ enum AppLauncher {
             // Instant, no Shortcuts flash. The fallback shortcut covers a wrong or changed bundle ID.
             if PrivateWorkspace.open(bundleID: target) { return true }
             return await runShortcut(named: item.fallbackShortcut, input: item.shortcutInput)
+
+        case .rewindBox:
+            guard let url = rewindBoxURL(title: target, console: item.platform) else { return false }
+            return await UIApplication.shared.open(url, options: [:])
         }
+    }
+
+    /// RewindBox's scheme is still `neostation` (its bundle ID is com.neogamelab.neostation).
+    /// With the DuoHome play-link patch it opens the game; without it, RewindBox just opens.
+    static let rewindBoxBundleID = "com.neogamelab.neostation"
+
+    static func rewindBoxURL(title: String, console: String) -> URL? {
+        var components = URLComponents()
+        components.scheme = "neostation"
+        components.host = "play"
+        var query = [URLQueryItem(name: "title", value: title)]
+        if !console.isEmpty { query.append(URLQueryItem(name: "system", value: console)) }
+        components.queryItems = query
+        return components.url
     }
 
     @MainActor

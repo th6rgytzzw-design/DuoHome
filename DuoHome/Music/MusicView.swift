@@ -48,6 +48,21 @@ struct MusicView: View {
             }
             .frame(width: size.width, height: size.height, alignment: .topLeading)
         }
+        .overlay(alignment: .topTrailing) {
+            if music.isAuthorized {
+                Button { openSearch() } label: {
+                    HStack(spacing: 8) {
+                        Image(systemName: "magnifyingglass")
+                        Text("Search")
+                        if controller.controllerName != nil { ButtonGlyph("R3") }
+                    }
+                    .font(.system(size: 15, weight: .bold, design: .rounded))
+                    .foregroundStyle(Theme.text)
+                }
+                .buttonStyle(.glass)
+                .padding(.trailing, 28)
+            }
+        }
         .overlay {
             if let openItem {
                 TrackListWindow(
@@ -238,9 +253,18 @@ struct MusicView: View {
 
     // MARK: Input
 
+    private func openSearch() {
+        withAnimation(.easeInOut(duration: 0.2)) { nav.showMusicSearch = true }
+        Haptics.select()
+    }
+
     private func handle(_ button: PadButton) {
         if openItem != nil {
             handleTracks(button)
+            return
+        }
+        if button == .r3 && music.isAuthorized {
+            openSearch()
             return
         }
         let shelves = self.shelves

@@ -51,6 +51,7 @@ targets:
           - discord
           - infuse
           - shortcuts
+          - neostation
         ITSAppUsesNonExemptEncryption: false
         # Needed for voice and video in the built-in Discord panel.
         NSMicrophoneUsageDescription: "Discord voice chat in DuoHome uses the microphone."

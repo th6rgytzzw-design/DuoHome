@@ -32,6 +32,7 @@ struct SoundSettingsView: View {
             Section {
                 Toggle("Background music", isOn: $music.enabled)
                 if music.enabled {
+                    LabeledContent("Now", value: music.status.text)
                     Picker("Play", selection: $music.source) {
                         ForEach(BackgroundMusic.Source.allCases) { source in
                             Text(source.title).tag(source)

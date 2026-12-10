@@ -15,6 +15,7 @@ struct EditorView: View {
     @State private var photo: PhotosPickerItem?
     @State private var confirmDelete = false
     @State private var testMessage: String?
+    @ObservedObject private var fetcher = ArtFetcher.shared
 
     init(item: LauncherItem, isNew: Bool, initialArt: UIImage?) {
         self.isNew = isNew
@@ -24,6 +25,10 @@ struct EditorView: View {
 
     private var canSave: Bool {
         !item.name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+    }
+
+    private var isGameLike: Bool {
+        item.category == .game || item.category == .emulator || item.method == .rewindBox
     }
 
     private var hasLaunchTarget: Bool {
@@ -50,15 +55,38 @@ struct EditorView: View {
                             Label(category.singular, systemImage: category.symbol).tag(category)
                         }
                     }
+                    if isGameLike {
+                        Picker("Console", selection: $item.platform) {
+                            Text("None").tag("")
+                            ForEach(GameConsole.allCases) { console in
+                                Text(console.title).tag(console.rawValue)
+                            }
+                        }
+                    }
+                }
+
+                Section {
+                    artStrip
+                    NavigationLink {
+                        ArtworkPickerView(item: $item, tileArt: $art, tileArtChanged: $artChanged)
+                    } label: {
+                        Label("Find art on SteamGridDB", systemImage: "sparkle.magnifyingglass")
+                    }
                     PhotosPicker(selection: $photo, matching: .images) {
-                        Label(art == nil ? "Add cover art" : "Change cover art", systemImage: "photo.on.rectangle")
+                        Label(art == nil ? "Tile art from Photos" : "Change tile art from Photos", systemImage: "photo.on.rectangle")
                     }
                     if art != nil {
-                        Button("Remove cover art", role: .destructive) {
+                        Button("Remove tile art", role: .destructive) {
                             art = nil
                             artChanged = true
                         }
                     }
+                } header: {
+                    Text("Artwork")
+                } footer: {
+                    Text(SteamGridDB.isConfigured
+                         ? "New games get box art, a banner and a logo from SteamGridDB automatically. Tap Find art to pick different images."
+                         : "Add a free SteamGridDB API key in Settings › Artwork to fill in box art, banners and logos automatically.")
                 }
 
                 Section {
@@ -68,6 +96,15 @@ struct EditorView: View {
                         }
                     }
                     switch item.method {
+                    case .rewindBox:
+                        TextField("Game name, as RewindBox shows it", text: $item.target)
+                            .autocorrectionDisabled()
+                        Picker("Console", selection: $item.platform) {
+                            Text("Any").tag("")
+                            ForEach(GameConsole.rewindBox) { console in
+                                Text(console.title).tag(console.rawValue)
+                            }
+                        }
                     case .bundleID:
                         TextField("Bundle ID, e.g. com.firecore.infuse", text: $item.target)
                             .keyboardType(.URL)
@@ -147,6 +184,11 @@ struct EditorView: View {
     /// Switching a shortcut tile to Bundle ID keeps its shortcut as the fallback, and back again.
     private func carryTarget(from oldMethod: LaunchMethod, to newMethod: LaunchMethod) {
         switch (oldMethod, newMethod) {
+        case (_, .rewindBox):
+            item.target = item.name
+            item.category = .game
+        case (.rewindBox, _):
+            item.target = ""
         case (.shortcut, .bundleID):
             if item.fallbackShortcut.isEmpty { item.fallbackShortcut = item.target }
             item.target = ""
@@ -172,7 +214,52 @@ struct EditorView: View {
             saved.hasArt = art != nil
         }
         store.upsert(saved)
+        // New games get their box art, banner and logo filled in from SteamGridDB.
+        let gameLike = saved.category == .game || saved.category == .emulator
+        if isNew && gameLike && SteamGridDB.isConfigured {
+            let id = saved.id
+            let store = self.store
+            Task { @MainActor in await ArtFetcher.shared.fillIn(id, store: store) }
+        }
         dismiss()
+    }
+
+    /// The tile's four kinds of art, side by side.
+    private var artStrip: some View {
+        HStack(alignment: .bottom, spacing: 10) {
+            ForEach(ArtKind.allCases) { kind in
+                VStack(spacing: 4) {
+                    ZStack {
+                        RoundedRectangle(cornerRadius: 8, style: .continuous)
+                            .fill(kind == .logo ? Theme.tileDeep : Theme.tile)
+                        if let image = image(for: kind) {
+                            Image(uiImage: image)
+                                .resizable()
+                                .aspectRatio(contentMode: kind == .logo ? .fit : .fill)
+                                .padding(kind == .logo ? 4 : 0)
+                        } else {
+                            Image(systemName: "photo")
+                                .foregroundStyle(Theme.text.opacity(0.35))
+                        }
+                    }
+                    .frame(width: kind == .hero ? 96 : 52, height: kind == .box ? 66 : 44)
+                    .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+                    Text(kind.title)
+                        .font(.caption2)
+                        .foregroundStyle(.secondary)
+                }
+            }
+            Spacer(minLength: 0)
+            if fetcher.working.contains(item.id) {
+                ProgressView()
+            }
+        }
+        .padding(.vertical, 4)
+    }
+
+    private func image(for kind: ArtKind) -> UIImage? {
+        if kind == .tile { return art }
+        return item.has(kind) ? store.art(for: item, kind: kind) : nil
     }
 
     private func test() {
@@ -188,6 +275,8 @@ struct EditorView: View {
                 testMessage = "Couldn't reach Shortcuts."
             case (false, .bundleID):
                 testMessage = "Couldn't open that bundle ID. Check it in your sideloading app, or add a fallback shortcut."
+            case (false, .rewindBox):
+                testMessage = "Couldn't open RewindBox. Check that it's installed."
             }
         }
     }
