@@ -27,8 +27,8 @@ final class DiscordWeb: NSObject, ObservableObject, WKNavigationDelegate, WKUIDe
         webView.uiDelegate = self
         webView.allowsBackForwardNavigationGestures = true
         webView.isOpaque = false
-        webView.backgroundColor = .black
-        webView.scrollView.backgroundColor = .black
+        webView.backgroundColor = .systemBackground
+        webView.scrollView.backgroundColor = .systemBackground
     }
 
     func loadIfNeeded() {
@@ -140,7 +140,6 @@ struct DiscordPanel: View {
                     }
                 }
         }
-        .preferredColorScheme(.dark)
         .onAppear { discord.loadIfNeeded() }
     }
 }

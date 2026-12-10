@@ -37,14 +37,12 @@ struct MediaSearchView: View {
 
     private var backdrop: Backdrop {
         guard let title = (focusedResult ?? results.first)?.title else {
-            return Backdrop(id: "search-empty", image: nil, url: nil, accentHex: "#1C2440", symbol: "magnifyingglass")
+            return Backdrop(id: "search-empty", image: nil, url: nil)
         }
         return Backdrop(
             id: "search-\(title.id)",
             image: nil,
-            url: TMDBImage.url(title.backdropPath, size: "w1280"),
-            accentHex: "#1C2440",
-            symbol: title.kind == .show ? "tv.fill" : "film.fill"
+            url: TMDBImage.url(title.backdropPath, size: "w1280")
         )
     }
 
@@ -59,7 +57,7 @@ struct MediaSearchView: View {
             let columns = Self.columns(for: gridWidth, landscape: landscape)
 
             ZStack {
-                HeroBackdrop(backdrop: backdrop)
+                HeroBackdrop(backdrop: backdrop, section: .media)
 
                 VStack(alignment: .leading, spacing: 14) {
                     topBar
@@ -84,7 +82,7 @@ struct MediaSearchView: View {
             }
             .onChange(of: columns, initial: true) { _, newValue in gridColumns = newValue }
         }
-        .foregroundStyle(.white)
+        .foregroundStyle(Theme.text)
         .onReceive(nav.overlayEvents) { handle($0) }
         .onChange(of: keyboard.text, initial: true) { _, _ in refreshResults() }
         .onChange(of: media.titles.count) { _, _ in refreshResults() }
@@ -167,7 +165,7 @@ struct MediaSearchView: View {
             if !query.isEmpty && results.isEmpty {
                 Text("Try a title, an actor or director, a genre like “comedy”, or a year like 1999 or “90s”.")
                     .font(.system(size: 14, weight: .medium, design: .rounded))
-                    .foregroundStyle(Color.white.opacity(0.75))
+                    .foregroundStyle(Theme.text.opacity(0.75))
                     .padding(.horizontal, 6)
             }
             ScrollViewReader { proxy in
@@ -213,7 +211,7 @@ struct MediaSearchView: View {
                 }
             }
             .font(.system(size: 12, weight: .semibold, design: .rounded))
-            .foregroundStyle(Color.white.opacity(0.85))
+            .foregroundStyle(Theme.text.opacity(0.85))
             .padding(.horizontal, 14)
             .padding(.vertical, 8)
             .glassEffect(.regular, in: .capsule)
@@ -251,10 +249,12 @@ struct MediaSearchView: View {
 
     private func close() {
         systemEditing = false
+        Haptics.back()
         withAnimation(.easeInOut(duration: 0.2)) { nav.showMediaSearch = false }
     }
 
     private func open(_ result: MediaSearchResult) {
+        Haptics.select()
         nav.mediaRoute = MediaRoute(titleID: result.title.id, autoplay: nil)
     }
 
@@ -263,6 +263,7 @@ struct MediaSearchView: View {
             open(result)
             return
         }
+        Haptics.launch()
         nav.mediaRoute = MediaRoute(titleID: result.title.id, autoplay: media.request(for: target, in: result.title))
     }
 
@@ -352,7 +353,7 @@ private struct SearchResultCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 5) {
             ZStack {
-                Color.white.opacity(0.08)
+                Theme.text.opacity(0.08)
                 if let url = TMDBImage.url(result.title.posterPath, size: "w342") {
                     AsyncImage(url: url) { phase in
                         if let image = phase.image {
@@ -369,9 +370,9 @@ private struct SearchResultCard: View {
             .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
             .overlay {
                 RoundedRectangle(cornerRadius: 12, style: .continuous)
-                    .strokeBorder(Color.white, lineWidth: focused ? 3 : 0)
+                    .strokeBorder(Theme.focus, lineWidth: focused ? 3 : 0)
             }
-            .shadow(color: .black.opacity(focused ? 0.6 : 0.3), radius: focused ? 14 : 5, y: 4)
+            .shadow(color: Theme.shadow.opacity(focused ? 0.45 : 0.22), radius: focused ? 14 : 5, y: 4)
             .scaleEffect(focused ? 1.06 : 1)
 
             Text(result.title.title)
@@ -379,7 +380,7 @@ private struct SearchResultCard: View {
                 .lineLimit(1)
             Text(subtitle)
                 .font(.system(size: 12, weight: .medium, design: .rounded))
-                .foregroundStyle(Color.white.opacity(0.7))
+                .foregroundStyle(Theme.text.opacity(0.7))
                 .lineLimit(1)
         }
         .frame(width: width, alignment: .leading)
@@ -390,7 +391,7 @@ private struct SearchResultCard: View {
 
     private var placeholder: some View {
         ZStack {
-            LinearGradient(colors: [Color(hex: "#2B3558"), Color(hex: "#11152A")], startPoint: .top, endPoint: .bottom)
+            LinearGradient(colors: [Theme.tile, Theme.tileDeep], startPoint: .top, endPoint: .bottom)
             Text(result.title.title)
                 .font(.system(size: 13, weight: .bold, design: .rounded))
                 .multilineTextAlignment(.center)

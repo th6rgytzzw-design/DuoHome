@@ -12,7 +12,6 @@ struct EditorView: View {
     @State private var item: LauncherItem
     @State private var art: UIImage?
     @State private var artChanged = false
-    @State private var accent: Color
     @State private var photo: PhotosPickerItem?
     @State private var confirmDelete = false
     @State private var testMessage: String?
@@ -21,13 +20,6 @@ struct EditorView: View {
         self.isNew = isNew
         _item = State(initialValue: item)
         _art = State(initialValue: initialArt)
-        _accent = State(initialValue: Color(hex: item.accentHex))
-    }
-
-    private var preview: LauncherItem {
-        var p = item
-        p.accentHex = accent.hexString
-        return p
     }
 
     private var canSave: Bool {
@@ -44,7 +36,7 @@ struct EditorView: View {
         NavigationStack {
             Form {
                 Section {
-                    TileView(item: preview, art: art, size: 132)
+                    TileView(item: item, art: art, size: 132)
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 8)
                 }
@@ -58,7 +50,6 @@ struct EditorView: View {
                             Label(category.singular, systemImage: category.symbol).tag(category)
                         }
                     }
-                    ColorPicker("Tile color", selection: $accent, supportsOpacity: false)
                     PhotosPicker(selection: $photo, matching: .images) {
                         Label(art == nil ? "Add cover art" : "Change cover art", systemImage: "photo.on.rectangle")
                     }
@@ -176,7 +167,6 @@ struct EditorView: View {
         saved.name = saved.name.trimmingCharacters(in: .whitespacesAndNewlines)
         saved.target = saved.target.trimmingCharacters(in: .whitespacesAndNewlines)
         saved.fallbackShortcut = saved.fallbackShortcut.trimmingCharacters(in: .whitespacesAndNewlines)
-        saved.accentHex = accent.hexString
         if artChanged {
             store.setArt(art, for: saved.id)
             saved.hasArt = art != nil
