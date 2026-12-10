@@ -1,6 +1,6 @@
 # DuoHome roadmap
 
-Ordered by how easy and certain each item is. Each phase fits in one session.
+Phases 1–5 were ordered by how easy and certain each item is. From Phase 6 on, phases are in the order the user chose (Dec 10, 2026): sections and browser, Watch cleanup, Cloud, Live TV, offline, Smart Home. Each phase fits in one session.
 
 ## Phase 1: Quick wins ✅ Done (tested on the Duo, Dec 10, 2026)
 
@@ -92,7 +92,7 @@ Built-in emulators are dropped. The user mostly plays GameCube/Wii, PS2, DS, 3DS
 
 About as big as Phases 4 and 5 together, so it can be split into 6a and 6b if needed. Best started in a fresh session, which carries less history and so costs less per step.
 
-**6a. Sections: Home · Games · Movies & TV · Music · Browser**
+**6a. Sections: Home · Games · Watch · Music · Browser** (Movies & TV is renamed Watch here.)
 
 - **Home becomes a summary page** with three rows: recent movies and TV (Continue Watching and recently added, from `MediaLibrary`), recently played games (launcher tiles by `lastLaunched`), and recent music (recently played albums and playlists, using `MPMediaItem.lastPlayedDate`). A opens or plays the focused item in place; ↑/↓ move between rows.
 - **A new Games section** takes over today's launcher (`LauncherSection`): the shelves, the Games shelf view, the Add screen and the tile editor.
@@ -112,7 +112,7 @@ About as big as Phases 4 and 5 together, so it can be split into 6a and 6b if ne
   - Menu opens the Guide, which is how you leave the Browser, since L2/R2 are clicks there. (Approved.)
   - Touch works as normal.
 
-## Phase 7: Movies & TV cleanup (planned)
+## Phase 7: Watch cleanup (planned)
 
 - **All Movies and All Shows at the top:** two entries above the rows (↑ from the first row, like Search) that open a full-screen poster grid.
   - Sort by name, date added, release year, rating or runtime.
@@ -130,22 +130,24 @@ About as big as Phases 4 and 5 together, so it can be split into 6a and 6b if ne
   - **Odder ones** ("Time Travel", "Heists", "Twist Endings", "Based on a Video Game", "Post-Apocalyptic", "Cult Classics") need TMDB keywords. Those come with the existing details request (`append_to_response=keywords`), plus a one-time background pass for titles already in the library.
 - Rows are shuffled within each group so the main page feels different day to day, while staying put during a visit (the fixed-order rule from Phase 1 still applies).
 
-## Phase 8: Offline Movies & TV (planned)
+## Phase 8: Cloud (planned)
 
-- **Downloads:**
-  - A Download button on movie pages, on each episode, and for a whole season.
-  - It saves the original file from TorBox with a background download, which keeps going when you switch apps or lock the phone and resumes after a dropped connection.
-  - Plays in the same VLC player with no connection.
-- **A Downloads row** in Movies & TV, with progress, and delete from the detail page.
-- **Settings:** storage used and free space, Wi-Fi only, and a choice of version when a title has more than one (a smaller file saves space).
-- **Offline metadata:** posters, backdrops, logos and episode stills for downloaded titles are saved alongside them, so pages look right offline. (Watch progress is already stored on the phone.)
-- **Limits:**
-  - Files download at full size, since nothing re-encodes them: a 1080p episode is roughly 1–4 GB and a 4K remux can be 40–80 GB.
-  - Reinstalling DuoHome under a different bundle ID would lose downloads, like the rest of its data.
+A **Cloud** tab for GeForce NOW games played through CloudGear (the user plays GeForce NOW Ultimate in CloudGear for its maximum quality: 5K/120, AV1, HDR, 7.1).
+
+- **One tile per game,** with box art, banner and logo from SteamGridDB, on a grid like the Games shelf (last played, most recent first). A Recent Cloud Games row joins Home.
+- **Adding games:** an Add › Cloud tab that searches by name.
+  - It could use NVIDIA's public supported-games list, so only GeForce NOW titles show up. That needs checking: it's an unofficial JSON file.
+  - You can also type any name.
+- **Launching:** CloudGear has **Quick Launch bookmarks**, made from a game's page (Share › Save quick launch) or during play, that go straight into a game. Its Home Screen widgets launch them from outside the app.
+  - Its documentation names no URL scheme or Shortcuts action for other apps, but the widgets show the app can be opened straight into a bookmark.
+  - **Step 1 (quick test):** find how. DuoHome can list the URL schemes an installed app registers through the same private API as Add › Installed, or ask CloudGear's developer (Bitwise Solutions) for a launch link or a Shortcuts "Open bookmark" action.
+  - **If there's a link:** each tile goes straight into its game in one press.
+  - **Fallback that works today:** the tile opens CloudGear by bundle ID, with the background music faded and the game marked as played. You pick the matching Quick Launch bookmark there (one extra press).
+- Playing in DuoHome's own browser isn't the goal: CloudGear is what unlocks GeForce NOW's top quality on iPhone.
 
 ## Phase 9: Live TV (Xtream Codes) (planned)
 
-Movies & TV becomes **Watch**, with pills along the top: For You (today's rows) · Live TV · Guide · All Movies · All Shows. (Other names considered: "TV", "Theater".)
+Watch gains two more pills along the top, so it reads: For You (today's rows) · Live TV · Guide · All Movies · All Shows.
 
 - **Your provider:**
   - Add the provider's server address, username and password in Settings. The password goes in the Keychain.
@@ -171,20 +173,18 @@ Movies & TV becomes **Watch**, with pills along the top: For You (today's rows) 
   - The provider's own movies and series, folded into All Movies and All Shows.
   - A Recent Channels row on Home.
 
-## Phase 10: Cloud (planned)
+## Phase 10: Offline movies and shows (planned)
 
-A **Cloud** tab for GeForce NOW games played through CloudGear (the user plays GeForce NOW Ultimate in CloudGear for its maximum quality: 5K/120, AV1, HDR, 7.1).
-
-- **One tile per game,** with box art, banner and logo from SteamGridDB, on a grid like the Games shelf (last played, most recent first). A Recent Cloud Games row joins Home.
-- **Adding games:** an Add › Cloud tab that searches by name.
-  - It could use NVIDIA's public supported-games list, so only GeForce NOW titles show up. That needs checking: it's an unofficial JSON file.
-  - You can also type any name.
-- **Launching:** CloudGear has **Quick Launch bookmarks**, made from a game's page (Share › Save quick launch) or during play, that go straight into a game. Its Home Screen widgets launch them from outside the app.
-  - Its documentation names no URL scheme or Shortcuts action for other apps, but the widgets show the app can be opened straight into a bookmark.
-  - **Step 1 (quick test):** find how. DuoHome can list the URL schemes an installed app registers through the same private API as Add › Installed, or ask CloudGear's developer (Bitwise Solutions) for a launch link or a Shortcuts "Open bookmark" action.
-  - **If there's a link:** each tile goes straight into its game in one press.
-  - **Fallback that works today:** the tile opens CloudGear by bundle ID, with the background music faded and the game marked as played. You pick the matching Quick Launch bookmark there (one extra press).
-- Playing in DuoHome's own browser isn't the goal: CloudGear is what unlocks GeForce NOW's top quality on iPhone.
+- **Downloads:**
+  - A Download button on movie pages, on each episode, and for a whole season.
+  - It saves the original file from TorBox with a background download, which keeps going when you switch apps or lock the phone and resumes after a dropped connection.
+  - Plays in the same VLC player with no connection.
+- **A Downloads row** in Movies & TV, with progress, and delete from the detail page.
+- **Settings:** storage used and free space, Wi-Fi only, and a choice of version when a title has more than one (a smaller file saves space).
+- **Offline metadata:** posters, backdrops, logos and episode stills for downloaded titles are saved alongside them, so pages look right offline. (Watch progress is already stored on the phone.)
+- **Limits:**
+  - Files download at full size, since nothing re-encodes them: a 1080p episode is roughly 1–4 GB and a 4K remux can be 40–80 GB.
+  - Reinstalling DuoHome under a different bundle ID would lose downloads, like the rest of its data.
 
 ## Phase 11: Smart Home (planned; needs a quick test first)
 
