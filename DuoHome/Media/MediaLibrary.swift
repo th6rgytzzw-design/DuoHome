@@ -16,7 +16,9 @@ enum ScanState: Equatable {
 
 /// Your TorBox movies and shows: scanning, TMDB matching, caching, watch progress and the browse rows.
 final class MediaLibrary: ObservableObject {
-    @Published private(set) var titles: [MediaTitle] = []
+    @Published private(set) var titles: [MediaTitle] = [] {
+        didSet { cachedSearchIndex = nil }
+    }
     @Published private(set) var scanState: ScanState = .idle
     @Published private(set) var progress: [String: WatchProgress] = [:]
     @Published private(set) var lastScan: Date?
@@ -28,6 +30,7 @@ final class MediaLibrary: ObservableObject {
     @Published private(set) var tmdbKey: String = ""
 
     private var matchCache: [String: MatchRef] = [:]
+    private var cachedSearchIndex: MediaSearchIndex?
     private let libraryURL: URL
     private let progressURL: URL
     private var progressSaveTask: Task<Void, Never>?
@@ -78,6 +81,14 @@ final class MediaLibrary: ObservableObject {
 
     func title(withID id: String) -> MediaTitle? {
         titles.first { $0.id == id }
+    }
+
+    /// Built once per library change, so searching as you type stays fast.
+    var searchIndex: MediaSearchIndex {
+        if let cachedSearchIndex { return cachedSearchIndex }
+        let index = MediaSearchIndex(titles: titles)
+        cachedSearchIndex = index
+        return index
     }
 
     // MARK: Persistence
@@ -280,7 +291,11 @@ final class MediaLibrary: ObservableObject {
 
         // Collections like "The Lord of the Rings Collection", oldest first.
         let collections = Dictionary(grouping: movies.filter { $0.collection != nil }) { $0.collection ?? "" }
-        for (name, list) in collections.sorted(by: { $0.value.count > $1.value.count }) where list.count >= 2 {
+        // Ties are broken by name so the rows never swap places between redraws.
+        let collectionOrder = collections.sorted {
+            $0.value.count != $1.value.count ? $0.value.count > $1.value.count : $0.key < $1.key
+        }
+        for (name, list) in collectionOrder where list.count >= 2 {
             let ordered = list.sorted { ($0.year ?? 0) < ($1.year ?? 0) }
             rows.append(MediaRow(id: "collection-\(name)", title: name, style: .poster, items: items(ordered, row: "collection-\(name)")))
         }

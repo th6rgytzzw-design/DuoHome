@@ -2,7 +2,7 @@
 
 Ordered by how easy and certain each item is. Each phase fits in one session.
 
-## Phase 1: Quick wins (straightforward)
+## Phase 1: Quick wins ✅ Done (tested on the Duo, Dec 10, 2026)
 
 - **Fix the Movies & TV scrolling.** As reported: when scrolling down through the categories they don't stay in one spot, and the categories themselves jump around. Likely cause: lazy rows of different heights get re-measured while the focused card scales up, and `scrollTo` fights that. Fix: fixed row heights, the focused card's scale effect drawn as an overlay instead of affecting layout, and iOS 17 `scrollPosition(id:)` with `scrollTargetLayout` so each row snaps into one spot under the hero.
 - **Launch by Bundle ID by default (tested: works).** This drops the Shortcuts flash for apps whose bundle ID we know, and Shortcut stays as the fallback.
@@ -19,18 +19,28 @@ Ordered by how easy and certain each item is. Each phase fits in one session.
 
 _(Search and the keyboard bring Phase 1 to about 1.5–2 units. If usage is tight, split them into their own session.)_
 
-## Phase 2: Look and feel
+## Phase 2: Look and feel ✅ Done (tested on the Duo, Dec 10, 2026)
 
 - **Minimalist, less colorful look.** Monochrome graphite and white, neutral glass with no tints, plain tiles instead of colored gradients, and toned-down background art.
 - **Light / Dark / Match System.** A theme setting with all colors moved into one theme file. Liquid Glass adapts on its own.
 - **Wallpapers.** Pick one from Photos or use a built-in abstract set, with blur and dim sliders. It shows behind Home whenever a tile has no art, and you can set it per tab or once for everything.
 
-## Phase 3: Sound
+## Phase 3: Sound ✅ UI sounds done · background music doesn't work yet (fix moved to Phase 4)
 
 - **UI sounds.** Original short clicks and whooshes for moving, selecting, going back, launching and switching tabs, with an on/off and volume setting. They mix with other audio and follow the silent switch.
 - **Background music while Apple Music is idle.** Loops your own track from Files, or a built-in original ambient loop. Copyrighted console menu music can't be bundled, but you can import your own. It fades out when Apple Music starts, a video plays or a game launches, and fades back in on return.
 
 ## Phase 4: Smarter library (needs a quick test first)
+
+**Fix first (found in testing, Dec 10, 2026):**
+
+- **Background music doesn't play.** UI sounds work, so the audio session itself is fine. Check, in order:
+  1. Whether the built-in loop gets generated and the player starts (add a status line in Settings › Sound).
+  2. Whether something keeps it hushed: `secondaryAudioShouldBeSilencedHint`, Apple Music's playing state, or the launch/video flags not clearing.
+  3. The fade-in from volume 0 with `setVolume(_:fadeDuration:)`.
+
+  Once it plays, re-check the fades: Apple Music starting and pausing, a video, a game launch, importing your own track, and the silent switch.
+- **Audio and Subtitles menus in the video player can't be used.** The list opens, but you can't scroll it or select anything. Likely the player's full-screen tap gesture and the controls hiding after 4 seconds are fighting the menu. Plan: replace the system menu with a glass track list that pauses the auto-hide and works with the controller too.
 
 - **Apple Music search.** Apple's official MusicKit search probably won't work in a sideloaded app. The plan is to search Apple's public iTunes catalog for songs, albums and artists, then play results through the Music app by their catalog IDs. Your own library can be searched directly.
 - **One-tap adding of apps to Home.** Since Bundle ID launching works:
@@ -53,3 +63,6 @@ Built-in emulators are dropped. The user mostly plays GameCube/Wii, PS2, DS, 3DS
 - Bundle ID launch (`com.apple.mobilesafari`): **works** on the user's iPhone Duo.
 - Universal "DuoHome Open" shortcut with Shortcut Input: **fails**. "Open app failed because no app was specified."
 - Movies & TV playback and the TMDB library: working.
+- Phase 1 (steady rows, Bundle ID launch, Fit/Fill/Stretch, song picker, search, controller keyboard): working.
+- Phase 2 (monochrome look, Light/Dark/Match System, wallpapers): working.
+- Phase 3 UI sounds: working. Background music: **doesn't play**. Player Audio/Subtitles menus: **can't scroll or select**. Both moved to Phase 4.

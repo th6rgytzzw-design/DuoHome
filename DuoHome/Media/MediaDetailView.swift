@@ -34,10 +34,8 @@ struct MediaDetailView: View {
                 HeroBackdrop(backdrop: Backdrop(
                     id: "detail-\(title.id)",
                     image: nil,
-                    url: TMDBImage.url(title.backdropPath, size: "w1280"),
-                    accentHex: "#1C2440",
-                    symbol: title.kind == .show ? "tv.fill" : "film.fill"
-                ))
+                    url: TMDBImage.url(title.backdropPath, size: "w1280")
+                ), section: .media)
 
                 ScrollViewReader { proxy in
                     ScrollView(.vertical, showsIndicators: false) {
@@ -66,7 +64,7 @@ struct MediaDetailView: View {
                     }
                 }
 
-                Button(action: onClose) {
+                Button(action: close) {
                     Image(systemName: "xmark")
                         .font(.system(size: 17, weight: .bold))
                         .frame(width: 26, height: 26)
@@ -76,7 +74,7 @@ struct MediaDetailView: View {
                 .padding(20)
             }
         }
-        .foregroundStyle(.white)
+        .foregroundStyle(Theme.text)
         .onReceive(controller.events) { button in
             if isActive { handle(button) }
         }
@@ -90,7 +88,7 @@ struct MediaDetailView: View {
             if !title.metaLine.isEmpty {
                 Text(title.metaLine)
                     .font(.system(size: 15, weight: .semibold, design: .rounded))
-                    .foregroundStyle(Color.white.opacity(0.85))
+                    .foregroundStyle(Theme.text.opacity(0.85))
             }
             if !title.genres.isEmpty {
                 GlassEffectContainer(spacing: 6) {
@@ -114,13 +112,16 @@ struct MediaDetailView: View {
                             ButtonGlyph("A")
                         }
                         .font(.system(size: 17, weight: .bold, design: .rounded))
+                        .foregroundStyle(Theme.onProminent)
                         .padding(.horizontal, 6)
                     }
-                    .buttonStyle(.glassProminent)
-                    .tint(.white.opacity(0.25))
+                    .prominentGlassButton()
                     .controlSize(.large)
                     .overlay {
-                        Capsule().strokeBorder(Color.white, lineWidth: focus == -1 && controller.controllerName != nil ? 2 : 0)
+                        // A ring just outside the button, since the button itself is text-colored.
+                        Capsule()
+                            .strokeBorder(Theme.focus, lineWidth: focus == -1 && controller.controllerName != nil ? 2 : 0)
+                            .padding(-5)
                     }
 
                     if let resume, resume.fraction > 0 {
@@ -143,12 +144,12 @@ struct MediaDetailView: View {
                 Text(tagline)
                     .font(.system(size: 15, weight: .semibold, design: .rounded))
                     .italic()
-                    .foregroundStyle(Color.white.opacity(0.8))
+                    .foregroundStyle(Theme.text.opacity(0.8))
             }
             if let overview = title.overview, !overview.isEmpty {
                 Text(overview)
                     .font(.system(size: 16, weight: .regular, design: .rounded))
-                    .foregroundStyle(Color.white.opacity(0.9))
+                    .foregroundStyle(Theme.text.opacity(0.9))
                     .frame(maxWidth: 640, alignment: .leading)
             }
             crewLines
@@ -165,7 +166,7 @@ struct MediaDetailView: View {
         VStack(alignment: .leading, spacing: 4) {
             ForEach(order.filter { grouped[$0] != nil }, id: \.self) { role in
                 let names = (grouped[role] ?? []).prefix(4).map(\.name).joined(separator: ", ")
-                (Text("\(labels[role] ?? role): ").foregroundStyle(Color.white.opacity(0.6)) + Text(names))
+                (Text("\(labels[role] ?? role): ").foregroundStyle(Theme.text.opacity(0.6)) + Text(names))
                     .font(.system(size: 14, weight: .medium, design: .rounded))
             }
         }
@@ -176,7 +177,7 @@ struct MediaDetailView: View {
         return ScrollView(.horizontal, showsIndicators: false) {
             GlassEffectContainer(spacing: 8) {
                 HStack(spacing: 8) {
-                    if controller.controllerName != nil && seasons.count > 1 { ButtonGlyph("L1").opacity(0.85) }
+                    if controller.controllerName != nil && seasons.count > 1 { ButtonGlyph("L1").foregroundStyle(Theme.text.opacity(0.6)) }
                     ForEach(seasons, id: \.self) { number in
                         let active = number == season
                         Button {
@@ -185,15 +186,13 @@ struct MediaDetailView: View {
                         } label: {
                             Text("Season \(number)")
                                 .font(.system(size: 15, weight: active ? .bold : .medium, design: .rounded))
-                                .foregroundStyle(active ? Color.white : Color.white.opacity(0.7))
                                 .padding(.horizontal, 14)
                                 .padding(.vertical, 8)
+                                .pill(active: active)
                         }
                         .buttonStyle(.plain)
-                        .glassEffect(active ? Glass.regular.tint(Color.white.opacity(0.22)).interactive() : Glass.regular.interactive(),
-                                     in: .capsule)
                     }
-                    if controller.controllerName != nil && seasons.count > 1 { ButtonGlyph("R1").opacity(0.85) }
+                    if controller.controllerName != nil && seasons.count > 1 { ButtonGlyph("R1").foregroundStyle(Theme.text.opacity(0.6)) }
                 }
                 .padding(.vertical, 4)
             }
@@ -229,7 +228,7 @@ struct MediaDetailView: View {
                     ForEach(title.cast) { person in
                         VStack(spacing: 6) {
                             ZStack {
-                                Circle().fill(Color.white.opacity(0.12))
+                                Circle().fill(Theme.text.opacity(0.12))
                                 if let url = TMDBImage.url(person.profilePath, size: "w185") {
                                     AsyncImage(url: url) { phase in
                                         if let image = phase.image {
@@ -251,7 +250,7 @@ struct MediaDetailView: View {
                             if !person.role.isEmpty {
                                 Text(person.role)
                                     .font(.system(size: 12, weight: .regular, design: .rounded))
-                                    .foregroundStyle(Color.white.opacity(0.65))
+                                    .foregroundStyle(Theme.text.opacity(0.65))
                                     .lineLimit(2)
                                     .multilineTextAlignment(.center)
                             }
@@ -278,7 +277,7 @@ struct MediaDetailView: View {
                         Text(file.name).lineLimit(1)
                         Spacer()
                         Text(ByteCountFormatter.string(fromByteCount: file.size, countStyle: .file))
-                            .foregroundStyle(Color.white.opacity(0.6))
+                            .foregroundStyle(Theme.text.opacity(0.6))
                     }
                     .font(.system(size: 13, weight: .medium, design: .rounded))
                     .padding(.horizontal, 12)
@@ -294,11 +293,19 @@ struct MediaDetailView: View {
 
     private func playResume() {
         guard let target = resume else { return }
+        Haptics.launch()
         onPlay(media.request(for: target, in: title))
     }
 
     private func play(_ episode: EpisodeInfo) {
-        if let request = media.request(for: episode, in: title) { onPlay(request) }
+        guard let request = media.request(for: episode, in: title) else { return }
+        Haptics.launch()
+        onPlay(request)
+    }
+
+    private func close() {
+        Haptics.back()
+        onClose()
     }
 
     private func handle(_ button: PadButton) {
@@ -306,7 +313,7 @@ struct MediaDetailView: View {
         let seasons = title.seasonNumbers
         switch button {
         case .b:
-            onClose()
+            close()
         case .a:
             if focus >= 0, episodes.indices.contains(focus) { play(episodes[focus]) } else { playResume() }
         case .up:
@@ -339,10 +346,10 @@ private struct EpisodeRow: View {
     var body: some View {
         HStack(alignment: .top, spacing: 14) {
             ZStack(alignment: .bottomLeading) {
-                Color.white.opacity(0.08)
+                Theme.text.opacity(0.08)
                 if let url = TMDBImage.url(episode.stillPath, size: "w300") {
                     AsyncImage(url: url) { phase in
-                        if let image = phase.image { image.resizable().scaledToFill() } else { Color.white.opacity(0.08) }
+                        if let image = phase.image { image.resizable().scaledToFill() } else { Theme.text.opacity(0.08) }
                     }
                 }
                 Image(systemName: "play.fill")
@@ -369,13 +376,13 @@ private struct EpisodeRow: View {
                     if let runtime = episode.runtime, runtime > 0 {
                         Text(MediaTitle.formatRuntime(runtime))
                             .font(.system(size: 13, weight: .medium, design: .rounded))
-                            .foregroundStyle(Color.white.opacity(0.65))
+                            .foregroundStyle(Theme.text.opacity(0.65))
                     }
                 }
                 if let overview = episode.overview, !overview.isEmpty {
                     Text(overview)
                         .font(.system(size: 13, weight: .regular, design: .rounded))
-                        .foregroundStyle(Color.white.opacity(0.75))
+                        .foregroundStyle(Theme.text.opacity(0.75))
                         .lineLimit(3)
                 }
             }
@@ -383,11 +390,11 @@ private struct EpisodeRow: View {
         .padding(10)
         .background {
             RoundedRectangle(cornerRadius: 16, style: .continuous)
-                .fill(Color.white.opacity(focused ? 0.16 : 0))
+                .fill(Theme.text.opacity(focused ? 0.16 : 0))
         }
         .overlay {
             RoundedRectangle(cornerRadius: 16, style: .continuous)
-                .strokeBorder(Color.white.opacity(focused ? 0.7 : 0), lineWidth: 2)
+                .strokeBorder(Theme.text.opacity(focused ? 0.7 : 0), lineWidth: 2)
         }
         .contentShape(Rectangle())
         .animation(.easeInOut(duration: 0.15), value: focused)
@@ -400,8 +407,8 @@ struct ProgressBar: View {
     var body: some View {
         GeometryReader { g in
             ZStack(alignment: .leading) {
-                Capsule().fill(Color.white.opacity(0.3))
-                Capsule().fill(Color.red).frame(width: g.size.width * min(max(fraction, 0), 1))
+                Capsule().fill(Theme.progressTrack)
+                Capsule().fill(Theme.progress).frame(width: g.size.width * min(max(fraction, 0), 1))
             }
         }
     }

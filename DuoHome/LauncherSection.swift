@@ -30,8 +30,6 @@ struct LauncherSection: View {
         return visible[i]
     }
 
-    private var accent: Color { Color(hex: selectedItem?.accentHex ?? "#5B8CFF") }
-
     var body: some View {
         GeometryReader { geo in
             let size = geo.size
@@ -45,17 +43,15 @@ struct LauncherSection: View {
                 ShelfPills(
                     shelves: shelves,
                     selected: shelfIndex,
-                    accent: accent,
                     showShoulderHints: controller.controllerName != nil,
                     onSelect: { switchShelf(to: $0) }
                 )
                 Spacer(minLength: 8)
                 HeroDetails(
                     item: selectedItem,
-                    accent: accent,
                     compact: short,
                     onPlay: { if let item = selectedItem { launch(item) } },
-                    onManage: { if let item = selectedItem { nav.editing = item } }
+                    onManage: { if let item = selectedItem { manage(item) } }
                 )
                 .padding(.horizontal, 28)
                 tileRow(tile: tile)
@@ -82,11 +78,9 @@ struct LauncherSection: View {
             return
         }
         nav.backdrop = Backdrop(
-            id: "launcher-\(item.id.uuidString)-\(item.hasArt)-\(item.accentHex)",
+            id: "launcher-\(item.id.uuidString)-\(item.hasArt)",
             image: store.art(for: item),
-            url: nil,
-            accentHex: item.accentHex,
-            symbol: item.category.symbol
+            url: nil
         )
     }
 
@@ -109,7 +103,7 @@ struct LauncherSection: View {
                         .id(item.id)
                         .onTapGesture { tap(item) }
                         .contextMenu {
-                            Button { nav.editing = item } label: { Label("Manage", systemImage: "slider.horizontal.3") }
+                            Button { manage(item) } label: { Label("Manage", systemImage: "slider.horizontal.3") }
                             Button(role: .destructive) { store.delete(item.id) } label: {
                                 Label("Remove", systemImage: "trash")
                             }
@@ -152,7 +146,7 @@ struct LauncherSection: View {
         case .up, .l1: switchShelf(by: -1)
         case .down, .r1: switchShelf(by: 1)
         case .a: if let item = selectedItem { launch(item) }
-        case .x: if let item = selectedItem { nav.editing = item }
+        case .x: if let item = selectedItem { manage(item) }
         case .y: startAdding()
         default: break
         }
@@ -196,8 +190,14 @@ struct LauncherSection: View {
     }
 
     private func startAdding() {
-        var item = LauncherItem(name: "", category: .game, method: .shortcut, target: "")
+        var item = LauncherItem.blank()
         if case .category(let category) = shelf { item.category = category }
+        Haptics.select()
+        nav.editing = item
+    }
+
+    private func manage(_ item: LauncherItem) {
+        Haptics.select()
         nav.editing = item
     }
 

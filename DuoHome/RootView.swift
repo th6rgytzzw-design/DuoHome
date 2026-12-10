@@ -59,7 +59,7 @@ struct RootView: View {
                 .frame(width: size.width, height: size.height, alignment: .topLeading)
 
                 if nav.showGuide {
-                    Color.black.opacity(0.35)
+                    Theme.veil.opacity(0.35)
                         .ignoresSafeArea()
                         .onTapGesture { closeGuide() }
                         .transition(.opacity)
@@ -73,9 +73,16 @@ struct RootView: View {
                     .padding(14)
                     .transition(.move(edge: .leading).combined(with: .opacity))
                 }
+
+                if nav.showMediaSearch {
+                    MediaSearchView(startsWithControllerKeyboard: controller.controllerName != nil)
+                        .frame(width: size.width, height: size.height)
+                        .transition(.opacity)
+                        .zIndex(2)
+                }
             }
             .frame(width: size.width, height: size.height)
-            .background { HeroBackdrop(backdrop: nav.backdrop) }
+            .background { HeroBackdrop(backdrop: nav.backdrop, section: nav.section) }
             .overlay(alignment: .top) {
                 if let toast = nav.toast {
                     ToastView(text: toast)
@@ -85,6 +92,7 @@ struct RootView: View {
             }
         }
         .onReceive(controller.events) { route($0) }
+        .modifier(AppLifecycleHooks())
         .sheet(item: $nav.editing) { item in
             EditorView(item: item, isNew: !store.contains(item.id), initialArt: store.art(for: item))
                 .environmentObject(store)
@@ -121,10 +129,17 @@ struct RootView: View {
 
         if nav.isSheetOpen {
             if button == .b {
+                Haptics.back()
                 nav.editing = nil
                 nav.showSettings = false
                 nav.showDiscord = false
             }
+            return
+        }
+
+        // Search takes every button, Menu included (it toggles caps on the keyboard).
+        if nav.showMediaSearch {
+            nav.overlayEvents.send(button)
             return
         }
 
@@ -143,7 +158,9 @@ struct RootView: View {
         case .l2: switchSection(by: -1)
         case .r2: switchSection(by: 1)
         case .menu: openGuide()
-        case .options: nav.showSettings = true
+        case .options:
+            Haptics.select()
+            nav.showSettings = true
         default: nav.sectionEvents.send(button)
         }
     }
@@ -157,11 +174,12 @@ struct RootView: View {
     private func switchSection(to section: AppSection) {
         guard section != nav.section else { return }
         withAnimation(.easeInOut(duration: 0.25)) { nav.section = section }
-        Haptics.tick()
+        Haptics.tab()
     }
 
     private func addTile() {
-        nav.editing = LauncherItem(name: "", category: .game, method: .shortcut, target: "")
+        Haptics.select()
+        nav.editing = LauncherItem.blank()
     }
 
     // MARK: Guide
@@ -169,10 +187,11 @@ struct RootView: View {
     private func openGuide() {
         guideIndex = 0
         withAnimation(.spring(response: 0.38, dampingFraction: 0.86)) { nav.showGuide = true }
-        Haptics.tick()
+        Haptics.select()
     }
 
-    private func closeGuide() {
+    private func closeGuide(sound: Bool = true) {
+        if sound { Haptics.back() }
         withAnimation(.spring(response: 0.32, dampingFraction: 0.9)) { nav.showGuide = false }
     }
 
@@ -192,11 +211,12 @@ struct RootView: View {
         let rows = guideRows
         guard rows.indices.contains(index) else { return }
         let row = rows[index]
-        closeGuide()
+        closeGuide(sound: false)
         switch row {
         case .section(let section):
             switchSection(to: section)
         case .discord:
+            Haptics.select()
             nav.showDiscord = true
         case .discordApp:
             if let url = URL(string: "discord://") {
@@ -207,6 +227,7 @@ struct RootView: View {
                 }
             }
         case .recent(let item):
+            Haptics.launch()
             Task { @MainActor in
                 if await AppLauncher.launch(item) {
                     store.markLaunched(item.id)
@@ -217,6 +238,7 @@ struct RootView: View {
         case .add:
             addTile()
         case .settings:
+            Haptics.select()
             nav.showSettings = true
         }
     }
@@ -240,18 +262,19 @@ struct MediaRouteView: View {
                     onClose: { nav.mediaRoute = nil }
                 )
             } else {
-                Color.black.ignoresSafeArea()
+                Theme.background.ignoresSafeArea()
                 Button("Close") { nav.mediaRoute = nil }
                     .buttonStyle(.glass)
             }
             if let request = playback {
+                // Video is always dark, whatever the theme.
                 PlayerView(request: request, onClose: { closePlayer() })
+                    .environment(\.colorScheme, .dark)
                     .id(request.id)
                     .transition(.opacity)
                     .zIndex(1)
             }
         }
-        .preferredColorScheme(.dark)
         .onAppear {
             if !started, let auto = route.autoplay {
                 started = true
@@ -266,5 +289,37 @@ struct MediaRouteView: View {
         } else {
             withAnimation(.easeOut(duration: 0.2)) { playback = nil }
         }
+    }
+}
+
+/// App-wide hooks: applies the theme, and tells UI sounds and background music what the app is
+/// doing (in the foreground or not, Apple Music playing or not).
+private struct AppLifecycleHooks: ViewModifier {
+    @EnvironmentObject private var music: MusicController
+    @Environment(\.scenePhase) private var scenePhase
+    @AppStorage(AppearanceMode.storageKey) private var appearanceRaw = AppearanceMode.dark.rawValue
+
+    func body(content: Content) -> some View {
+        content
+            .onAppear {
+                applyAppearance()
+                // The window may only just be attached; apply once more on the next pass.
+                DispatchQueue.main.async { applyAppearance() }
+                UISounds.shared.prepare()
+                BackgroundMusic.shared.start()
+                BackgroundMusic.shared.setHush(.appleMusic, music.isPlaying)
+            }
+            .onChange(of: appearanceRaw) { _, _ in applyAppearance() }
+            .onChange(of: scenePhase) { _, phase in
+                BackgroundMusic.shared.setAppActive(phase == .active)
+                if phase == .active { applyAppearance() }
+            }
+            .onChange(of: music.isPlaying) { _, playing in
+                BackgroundMusic.shared.setHush(.appleMusic, playing)
+            }
+    }
+
+    private func applyAppearance() {
+        AppearanceApplier.apply(AppearanceMode(stored: appearanceRaw))
     }
 }

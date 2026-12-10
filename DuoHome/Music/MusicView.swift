@@ -9,6 +9,10 @@ struct MusicView: View {
 
     @State private var rowIndex = 0
     @State private var columns: [Int: Int] = [:]
+    /// The playlist or album whose songs are showing in the floating window.
+    @State private var openItem: MusicShelfItem?
+    @State private var windowTracks: [MPMediaItem] = []
+    @State private var trackFocus = 0
 
     private var shelves: [(title: String, items: [MusicShelfItem])] {
         var result: [(title: String, items: [MusicShelfItem])] = []
@@ -44,6 +48,22 @@ struct MusicView: View {
             }
             .frame(width: size.width, height: size.height, alignment: .topLeading)
         }
+        .overlay {
+            if let openItem {
+                TrackListWindow(
+                    item: openItem,
+                    tracks: windowTracks,
+                    focus: trackFocus,
+                    nowPlayingID: music.nowPlayingItemID,
+                    isPlaying: music.isPlaying,
+                    controllerConnected: controller.controllerName != nil,
+                    onPlay: { playTrack(at: $0) },
+                    onShuffle: { shuffleOpenItem() },
+                    onClose: { closeTracks() }
+                )
+                .transition(.scale(scale: 0.94).combined(with: .opacity))
+            }
+        }
         .onReceive(nav.sectionEvents) { handle($0) }
         .onAppear {
             music.refresh()
@@ -57,9 +77,7 @@ struct MusicView: View {
         nav.backdrop = Backdrop(
             id: "music-\(music.nowPlaying?.id ?? "none")-\(music.nowPlaying?.artwork != nil)",
             image: music.nowPlaying?.artwork,
-            url: nil,
-            accentHex: "#FA2D48",
-            symbol: "music.note"
+            url: nil
         )
     }
 
@@ -73,25 +91,27 @@ struct MusicView: View {
                  ? "Access is turned off. Turn on Media & Apple Music for DuoHome in the Settings app."
                  : "Let DuoHome see what's playing and control the Music app with your controller.")
                 .font(.system(size: 15, weight: .medium, design: .rounded))
-                .foregroundStyle(Color.white.opacity(0.8))
+                .foregroundStyle(Theme.text.opacity(0.8))
                 .frame(maxWidth: 520, alignment: .leading)
             if music.authorization == .denied {
-                Button("Open Settings") {
+                Button {
                     if let url = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(url) }
+                } label: {
+                    Text("Open Settings").foregroundStyle(Theme.onProminent)
                 }
-                .buttonStyle(.glassProminent)
+                .prominentGlassButton()
             } else {
                 Button {
                     music.requestAccess()
                 } label: {
                     Label("Allow access", systemImage: "checkmark.circle.fill")
                         .font(.system(size: 16, weight: .bold, design: .rounded))
+                        .foregroundStyle(Theme.onProminent)
                 }
-                .buttonStyle(.glassProminent)
-                .tint(Color(hex: "#FA2D48"))
+                .prominentGlassButton()
             }
         }
-        .foregroundStyle(.white)
+        .foregroundStyle(Theme.text)
         .padding(24)
         .frame(maxWidth: 600, alignment: .leading)
         .glassEffect(.regular, in: .rect(cornerRadius: 28))
@@ -105,14 +125,14 @@ struct MusicView: View {
                 if shelves.isEmpty {
                     Text("Your playlists and albums will show up here.")
                         .font(.system(size: 15, weight: .medium, design: .rounded))
-                        .foregroundStyle(Color.white.opacity(0.75))
+                        .foregroundStyle(Theme.text.opacity(0.75))
                         .padding(.horizontal, 28)
                 }
                 ForEach(Array(shelves.enumerated()), id: \.offset) { index, shelf in
                     VStack(alignment: .leading, spacing: 8) {
                         Text(shelf.title)
                             .font(.system(size: 18, weight: .bold, design: .rounded))
-                            .foregroundStyle(index == rowIndex ? Color.white : Color.white.opacity(0.75))
+                            .foregroundStyle(index == rowIndex ? Theme.text : Theme.text.opacity(0.75))
                             .padding(.horizontal, 4)
                         ScrollViewReader { proxy in
                             ScrollView(.horizontal, showsIndicators: false) {
@@ -121,7 +141,11 @@ struct MusicView: View {
                                         MusicCard(item: item, size: cardSize,
                                                   focused: index == rowIndex && itemIndex == (columns[index] ?? 0))
                                             .id(item.id)
-                                            .onTapGesture { music.play(item) }
+                                            .onTapGesture {
+                                                rowIndex = index
+                                                columns[index] = itemIndex
+                                                openTracks(for: item)
+                                            }
                                     }
                                 }
                                 .padding(.vertical, 10)
@@ -140,13 +164,13 @@ struct MusicView: View {
                 }
                 if controller.controllerName != nil {
                     HStack(spacing: 16) {
-                        Hint(glyph: "A", text: "Play")
+                        Hint(glyph: "A", text: "Songs")
                         Hint(glyph: "Y", text: "Pause")
                         Hint(glyph: "L1", text: "Previous")
                         Hint(glyph: "R1", text: "Next")
                     }
                     .font(.system(size: 13, weight: .semibold, design: .rounded))
-                    .foregroundStyle(Color.white.opacity(0.85))
+                    .foregroundStyle(Theme.text.opacity(0.85))
                     .padding(.horizontal, 16)
                     .padding(.vertical, 9)
                     .glassEffect(.regular, in: .capsule)
@@ -156,7 +180,69 @@ struct MusicView: View {
         }
     }
 
+    // MARK: Track list window
+
+    private func openTracks(for item: MusicShelfItem) {
+        let tracks = item.collection.items
+        guard !tracks.isEmpty else {
+            nav.showToast("\(item.name) has no songs on this iPhone.")
+            return
+        }
+        windowTracks = tracks
+        // Start on the song that's playing if it's in here, otherwise the first song.
+        trackFocus = tracks.firstIndex { $0.persistentID == music.nowPlayingItemID } ?? 0
+        withAnimation(.spring(response: 0.32, dampingFraction: 0.86)) { openItem = item }
+        Haptics.select()
+    }
+
+    private func closeTracks() {
+        Haptics.back()
+        withAnimation(.easeOut(duration: 0.2)) { openItem = nil }
+    }
+
+    private func playTrack(at index: Int) {
+        guard let item = openItem, windowTracks.indices.contains(index) else { return }
+        trackFocus = index
+        music.play(item, from: windowTracks[index])
+        Haptics.select()
+    }
+
+    private func shuffleOpenItem() {
+        guard let item = openItem else { return }
+        music.play(item, shuffled: true)
+        nav.showToast("Shuffling \(item.name)")
+        Haptics.select()
+    }
+
+    private func handleTracks(_ button: PadButton) {
+        switch button {
+        case .up, .down:
+            let next = min(max(trackFocus + (button == .up ? -1 : 1), 0), max(windowTracks.count - 1, 0))
+            if next != trackFocus { trackFocus = next; Haptics.tick() } else { Haptics.bump() }
+        case .a:
+            playTrack(at: trackFocus)
+        case .x:
+            shuffleOpenItem()
+        case .y:
+            music.togglePlayPause()
+        case .l1:
+            music.previous()
+        case .r1:
+            music.next()
+        case .b:
+            closeTracks()
+        default:
+            break
+        }
+    }
+
+    // MARK: Input
+
     private func handle(_ button: PadButton) {
+        if openItem != nil {
+            handleTracks(button)
+            return
+        }
         let shelves = self.shelves
         switch button {
         case .y:
@@ -187,10 +273,7 @@ struct MusicView: View {
             let next = min(max(col + (button == .left ? -1 : 1), 0), items.count - 1)
             if next != col { columns[row] = next; Haptics.tick() } else { Haptics.bump() }
         case .a:
-            if items.indices.contains(col) {
-                music.play(items[col])
-                nav.showToast("Playing \(items[col].name)")
-            }
+            if items.indices.contains(col) { openTracks(for: items[col]) }
         default:
             break
         }
@@ -208,18 +291,18 @@ struct NowPlayingCard: View {
         let layout = compact ? AnyLayout(HStackLayout(alignment: .center, spacing: 18)) : AnyLayout(VStackLayout(alignment: .leading, spacing: 14))
         layout {
             ZStack {
-                RoundedRectangle(cornerRadius: 18, style: .continuous).fill(Color.white.opacity(0.1))
+                RoundedRectangle(cornerRadius: 18, style: .continuous).fill(Theme.text.opacity(0.1))
                 if let art = info?.artwork {
                     Image(uiImage: art).resizable().scaledToFill()
                 } else {
                     Image(systemName: "music.note")
                         .font(.system(size: artSize * 0.3, weight: .semibold))
-                        .foregroundStyle(Color.white.opacity(0.5))
+                        .foregroundStyle(Theme.text.opacity(0.5))
                 }
             }
             .frame(width: artSize, height: artSize)
             .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
-            .shadow(color: .black.opacity(0.5), radius: 20, y: 8)
+            .shadow(color: Theme.shadow.opacity(0.35), radius: 20, y: 8)
 
             VStack(alignment: .leading, spacing: 10) {
                 VStack(alignment: .leading, spacing: 3) {
@@ -229,26 +312,26 @@ struct NowPlayingCard: View {
                     if let info {
                         Text(info.artist)
                             .font(.system(size: 16, weight: .semibold, design: .rounded))
-                            .foregroundStyle(Color.white.opacity(0.8))
+                            .foregroundStyle(Theme.text.opacity(0.8))
                             .lineLimit(1)
                         if !info.album.isEmpty {
                             Text(info.album)
                                 .font(.system(size: 14, weight: .medium, design: .rounded))
-                                .foregroundStyle(Color.white.opacity(0.6))
+                                .foregroundStyle(Theme.text.opacity(0.6))
                                 .lineLimit(1)
                         }
                     } else {
                         Text("Pick a playlist or album to start")
                             .font(.system(size: 14, weight: .medium, design: .rounded))
-                            .foregroundStyle(Color.white.opacity(0.65))
+                            .foregroundStyle(Theme.text.opacity(0.65))
                     }
                 }
                 if let info, info.duration > 0 {
                     VStack(spacing: 4) {
                         GeometryReader { g in
                             ZStack(alignment: .leading) {
-                                Capsule().fill(Color.white.opacity(0.25))
-                                Capsule().fill(Color.white)
+                                Capsule().fill(Theme.text.opacity(0.25))
+                                Capsule().fill(Theme.text)
                                     .frame(width: g.size.width * min(max(music.elapsed / info.duration, 0), 1))
                             }
                         }
@@ -259,7 +342,7 @@ struct NowPlayingCard: View {
                             Text("-" + PlayerView.format(ms: Int(max(0, info.duration - music.elapsed) * 1000)))
                         }
                         .font(.system(size: 12, weight: .semibold, design: .rounded).monospacedDigit())
-                        .foregroundStyle(Color.white.opacity(0.7))
+                        .foregroundStyle(Theme.text.opacity(0.7))
                     }
                     .frame(maxWidth: compact ? .infinity : artSize)
                 }
@@ -272,7 +355,7 @@ struct NowPlayingCard: View {
                 }
             }
         }
-        .foregroundStyle(.white)
+        .foregroundStyle(Theme.text)
         .padding(.top, 6)
     }
 
@@ -295,22 +378,22 @@ private struct MusicCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             ZStack {
-                RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Color.white.opacity(0.1))
+                RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Theme.text.opacity(0.1))
                 if let art = item.artwork {
                     Image(uiImage: art).resizable().scaledToFill()
                 } else {
                     Image(systemName: "music.note.list")
                         .font(.system(size: size * 0.28, weight: .semibold))
-                        .foregroundStyle(Color.white.opacity(0.5))
+                        .foregroundStyle(Theme.text.opacity(0.5))
                 }
             }
             .frame(width: size, height: size)
             .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
             .overlay {
                 RoundedRectangle(cornerRadius: 14, style: .continuous)
-                    .strokeBorder(Color.white, lineWidth: focused ? 3 : 0)
+                    .strokeBorder(Theme.focus, lineWidth: focused ? 3 : 0)
             }
-            .shadow(color: .black.opacity(focused ? 0.6 : 0.3), radius: focused ? 14 : 5, y: 4)
+            .shadow(color: Theme.shadow.opacity(focused ? 0.45 : 0.22), radius: focused ? 14 : 5, y: 4)
             .scaleEffect(focused ? 1.06 : 1)
             .animation(.spring(response: 0.25, dampingFraction: 0.75), value: focused)
 
@@ -319,10 +402,10 @@ private struct MusicCard: View {
                 .lineLimit(1)
             Text(item.subtitle)
                 .font(.system(size: 12, weight: .medium, design: .rounded))
-                .foregroundStyle(Color.white.opacity(0.65))
+                .foregroundStyle(Theme.text.opacity(0.65))
                 .lineLimit(1)
         }
-        .foregroundStyle(.white)
+        .foregroundStyle(Theme.text)
         .frame(width: size, alignment: .leading)
     }
 }
@@ -350,7 +433,7 @@ struct MiniPlayer: View {
                         .lineLimit(1)
                     Text(info.artist)
                         .font(.system(size: 11, weight: .medium, design: .rounded))
-                        .foregroundStyle(Color.white.opacity(0.7))
+                        .foregroundStyle(Theme.text.opacity(0.7))
                         .lineLimit(1)
                 }
                 .frame(maxWidth: 150, alignment: .leading)
@@ -363,7 +446,7 @@ struct MiniPlayer: View {
                 }
                 .buttonStyle(.plain)
             }
-            .foregroundStyle(.white)
+            .foregroundStyle(Theme.text)
             .padding(.leading, 6)
             .padding(.trailing, 12)
             .padding(.vertical, 5)

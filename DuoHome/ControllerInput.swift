@@ -6,6 +6,7 @@ enum PadButton: Equatable {
     case up, down, left, right
     case a, b, x, y
     case l1, r1, l2, r2
+    case l3, r3          // clicking the left / right stick
     case menu, options
 }
 
@@ -76,6 +77,12 @@ final class ControllerInput: ObservableObject {
         bind(pad.buttonMenu, to: .menu)
         if let options = pad.buttonOptions {
             bind(options, to: .options)
+        }
+        if let leftStick = pad.leftThumbstickButton {
+            bind(leftStick, to: .l3)
+        }
+        if let rightStick = pad.rightThumbstickButton {
+            bind(rightStick, to: .r3)
         }
         refresh()
     }

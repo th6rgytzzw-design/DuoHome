@@ -9,6 +9,41 @@ struct TrackOption: Identifiable, Hashable {
     let name: String
 }
 
+/// How the picture fills the screen.
+enum VideoFit: String, CaseIterable {
+    case fit, fill, stretch
+
+    var title: String {
+        switch self {
+        case .fit: return "Fit"
+        case .fill: return "Fill"
+        case .stretch: return "Stretch"
+        }
+    }
+
+    var symbol: String {
+        switch self {
+        case .fit: return "rectangle.arrowtriangle.2.inward"
+        case .fill: return "rectangle.arrowtriangle.2.outward"
+        case .stretch: return "arrow.left.and.right.square"
+        }
+    }
+
+    var detail: String {
+        switch self {
+        case .fit: return "Whole picture"
+        case .fill: return "Crop to the screen"
+        case .stretch: return "Stretch to the screen"
+        }
+    }
+
+    var next: VideoFit {
+        let all = Self.allCases
+        let index = all.firstIndex(of: self) ?? 0
+        return all[(index + 1) % all.count]
+    }
+}
+
 /// Wraps VLC's player (MKV, HEVC, DTS, TrueHD, embedded subtitles all work) and polls its state.
 final class VLCPlayback: ObservableObject {
     let player = VLCMediaPlayer()
@@ -105,10 +140,36 @@ final class VLCPlayback: ObservableObject {
     func setAudio(_ id: Int32) { player.currentAudioTrackIndex = id }
     func setSubtitle(_ id: Int32) { player.currentVideoSubTitleIndex = id }
 
+    /// Fit shows the whole picture, Fill crops it to the screen's shape, Stretch squeezes it to the
+    /// screen's shape. VLC copies the strings, so temporary C strings are fine here.
+    func apply(_ fit: VideoFit, screen: CGSize) {
+        guard screen.width > 1, screen.height > 1 else { return }
+        let ratio = Self.ratioString(for: screen)
+        switch fit {
+        case .fit:
+            player.videoCropGeometry = nil
+            player.videoAspectRatio = nil
+        case .fill:
+            player.videoAspectRatio = nil
+            ratio.withCString { player.videoCropGeometry = UnsafeMutablePointer(mutating: $0) }
+        case .stretch:
+            player.videoCropGeometry = nil
+            ratio.withCString { player.videoAspectRatio = UnsafeMutablePointer(mutating: $0) }
+        }
+        player.scaleFactor = 0   // 0 = scale to the view
+    }
+
+    /// The screen's shape as "W:H" in whole points, e.g. "874:402".
+    private static func ratioString(for size: CGSize) -> String {
+        "\(Int(size.width.rounded())):\(Int(size.height.rounded()))"
+    }
+
     func stop() {
         timer?.invalidate()
         timer = nil
         player.stop()
+        // Back to the mixable session UI sounds and background music use.
+        AppAudio.useAmbient()
     }
 }
 
@@ -120,7 +181,7 @@ struct VLCVideoSurface: UIViewRepresentable {
 }
 
 /// Full-screen player with glass controls. Controller: A pause, ←/→ 10s, L1/R1 30s,
-/// X audio, Y subtitles, B close.
+/// X audio, Y subtitles, ↑ Fit / Fill / Stretch, B close.
 struct PlayerView: View {
     let request: PlaybackRequest
     let onClose: () -> Void
@@ -128,7 +189,9 @@ struct PlayerView: View {
     @EnvironmentObject private var media: MediaLibrary
     @EnvironmentObject private var controller: ControllerInput
     @StateObject private var playback = VLCPlayback()
+    @AppStorage("player.videoFit") private var fitRaw = VideoFit.fit.rawValue
 
+    @State private var surfaceSize: CGSize = .zero
     @State private var showControls = true
     @State private var hideTask: Task<Void, Never>?
     @State private var scrub: Double?
@@ -141,16 +204,23 @@ struct PlayerView: View {
         playback.lengthMs > 0 ? Double(playback.positionMs) / Double(playback.lengthMs) : 0
     }
 
+    private var fit: VideoFit { VideoFit(rawValue: fitRaw) ?? .fit }
+
     var body: some View {
         ZStack {
-            Color.black.ignoresSafeArea()
+            Theme.imageShade.ignoresSafeArea()
             VLCVideoSurface(view: playback.videoView)
                 .ignoresSafeArea()
+                .onGeometryChange(for: CGSize.self) { proxy in
+                    proxy.size
+                } action: { newSize in
+                    surfaceSize = newSize
+                }
 
             if (preparing || playback.isBuffering) && errorText == nil {
                 ProgressView()
                     .controlSize(.large)
-                    .tint(.white)
+                    .tint(Theme.text)
                     .padding(22)
                     .glassEffect(.regular, in: .circle)
             }
@@ -161,9 +231,12 @@ struct PlayerView: View {
                     Text(errorText)
                         .font(.system(size: 16, weight: .semibold, design: .rounded))
                         .multilineTextAlignment(.center)
-                    Button("Close", action: close).buttonStyle(.glassProminent)
+                    Button(action: close) {
+                        Text("Close").foregroundStyle(Theme.onProminent)
+                    }
+                    .prominentGlassButton()
                 }
-                .foregroundStyle(.white)
+                .foregroundStyle(Theme.text)
                 .padding(28)
                 .frame(maxWidth: 460)
                 .glassEffect(.regular, in: .rect(cornerRadius: 28))
@@ -177,7 +250,7 @@ struct PlayerView: View {
             if let banner {
                 Text(banner)
                     .font(.system(size: 15, weight: .semibold, design: .rounded))
-                    .foregroundStyle(.white)
+                    .foregroundStyle(Theme.text)
                     .padding(.horizontal, 16)
                     .padding(.vertical, 10)
                     .glassEffect(.regular, in: .capsule)
@@ -191,6 +264,7 @@ struct PlayerView: View {
         .statusBarHidden(true)
         .persistentSystemOverlays(.hidden)
         .task { await begin() }
+        .onAppear { BackgroundMusic.shared.setHush(.video, true) }
         .onReceive(controller.events) { handle($0) }
         .onChange(of: playback.positionMs) { _, newValue in
             if abs(newValue - lastSavedMs) >= 5000 { saveProgress() }
@@ -201,10 +275,17 @@ struct PlayerView: View {
         .onChange(of: playback.failed) { _, failed in
             if failed { errorText = "This video couldn't be played. Check your TorBox login in Settings, or try another version." }
         }
+        // Re-apply the picture mode once video is up, and whenever the screen changes shape
+        // (rotating, or moving between the Duo's displays).
+        .onChange(of: playback.isBuffering) { _, buffering in
+            if !buffering { applyFit() }
+        }
+        .onChange(of: surfaceSize) { _, _ in applyFit() }
         .onDisappear {
             saveProgress()
             playback.stop()
             hideTask?.cancel()
+            BackgroundMusic.shared.setHush(.video, false)
         }
     }
 
@@ -272,7 +353,7 @@ struct PlayerView: View {
                         }
                     }
                 )
-                .tint(.white)
+                .tint(Theme.text)
                 HStack {
                     Text(Self.format(ms: Int((scrub ?? fraction) * Double(playback.lengthMs))))
                     Spacer()
@@ -290,12 +371,20 @@ struct PlayerView: View {
                           current: playback.currentAudio, select: { playback.setAudio($0) })
                 trackMenu(title: "Subtitles", symbol: "captions.bubble.fill", options: playback.subtitleTracks,
                           current: playback.currentSubtitle, select: { playback.setSubtitle($0) })
+                Button {
+                    cycleFit()
+                } label: {
+                    Label(fit.title, systemImage: fit.symbol)
+                        .font(.system(size: 14, weight: .semibold, design: .rounded))
+                }
+                .buttonStyle(.glass)
                 Spacer()
                 if controller.controllerName != nil {
                     HStack(spacing: 14) {
                         Hint(glyph: "A", text: "Pause")
                         Hint(glyph: "X", text: "Audio")
                         Hint(glyph: "Y", text: "Subs")
+                        Hint(glyph: "↑", text: fit.title)
                         Hint(glyph: "B", text: "Close")
                     }
                     .font(.system(size: 12, weight: .semibold, design: .rounded))
@@ -306,10 +395,10 @@ struct PlayerView: View {
             }
             .padding(.top, 10)
         }
-        .foregroundStyle(.white)
+        .foregroundStyle(Theme.text)
         .padding(28)
         .background {
-            LinearGradient(colors: [.black.opacity(0.6), .clear, .clear, .black.opacity(0.7)],
+            LinearGradient(colors: [Theme.imageShade.opacity(0.6), .clear, .clear, Theme.imageShade.opacity(0.7)],
                            startPoint: .top, endPoint: .bottom)
                 .ignoresSafeArea()
                 .allowsHitTesting(false)
@@ -347,8 +436,22 @@ struct PlayerView: View {
             return
         }
         playback.start(url: url, startAt: request.startAt)
+        applyFit()
         lastSavedMs = Int(request.startAt * 1000)
         preparing = false
+        poke()
+    }
+
+    private func applyFit() {
+        let size = surfaceSize == .zero ? playback.videoView.bounds.size : surfaceSize
+        playback.apply(fit, screen: size)
+    }
+
+    private func cycleFit() {
+        let next = fit.next
+        fitRaw = next.rawValue
+        playback.apply(next, screen: surfaceSize == .zero ? playback.videoView.bounds.size : surfaceSize)
+        flash("\(next.title): \(next.detail)")
         poke()
     }
 
@@ -412,6 +515,8 @@ struct PlayerView: View {
             cycle(playback.audioTracks, current: playback.currentAudio, label: "Audio") { playback.setAudio($0) }
         case .y:
             cycle(playback.subtitleTracks, current: playback.currentSubtitle, label: "Subtitles") { playback.setSubtitle($0) }
+        case .up:
+            cycleFit()
         case .b:
             close()
         default:
@@ -436,6 +541,7 @@ struct PlayerView: View {
     }
 
     private func close() {
+        Haptics.back()
         saveProgress()
         playback.stop()
         onClose()

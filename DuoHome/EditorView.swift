@@ -12,7 +12,6 @@ struct EditorView: View {
     @State private var item: LauncherItem
     @State private var art: UIImage?
     @State private var artChanged = false
-    @State private var accent: Color
     @State private var photo: PhotosPickerItem?
     @State private var confirmDelete = false
     @State private var testMessage: String?
@@ -21,24 +20,23 @@ struct EditorView: View {
         self.isNew = isNew
         _item = State(initialValue: item)
         _art = State(initialValue: initialArt)
-        _accent = State(initialValue: Color(hex: item.accentHex))
-    }
-
-    private var preview: LauncherItem {
-        var p = item
-        p.accentHex = accent.hexString
-        return p
     }
 
     private var canSave: Bool {
         !item.name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
     }
 
+    private var hasLaunchTarget: Bool {
+        let target = item.target.trimmingCharacters(in: .whitespacesAndNewlines)
+        let fallback = item.fallbackShortcut.trimmingCharacters(in: .whitespacesAndNewlines)
+        return !target.isEmpty || (item.method == .bundleID && !fallback.isEmpty)
+    }
+
     var body: some View {
         NavigationStack {
             Form {
                 Section {
-                    TileView(item: preview, art: art, size: 132)
+                    TileView(item: item, art: art, size: 132)
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 8)
                 }
@@ -52,7 +50,6 @@ struct EditorView: View {
                             Label(category.singular, systemImage: category.symbol).tag(category)
                         }
                     }
-                    ColorPicker("Tile color", selection: $accent, supportsOpacity: false)
                     PhotosPicker(selection: $photo, matching: .images) {
                         Label(art == nil ? "Add cover art" : "Change cover art", systemImage: "photo.on.rectangle")
                     }
@@ -71,6 +68,13 @@ struct EditorView: View {
                         }
                     }
                     switch item.method {
+                    case .bundleID:
+                        TextField("Bundle ID, e.g. com.firecore.infuse", text: $item.target)
+                            .keyboardType(.URL)
+                            .textInputAutocapitalization(.never)
+                            .autocorrectionDisabled()
+                        TextField("Fallback shortcut (optional), e.g. Open Kodi", text: $item.fallbackShortcut)
+                            .autocorrectionDisabled()
                     case .shortcut:
                         TextField("Shortcut name, e.g. Open Kodi", text: $item.target)
                             .autocorrectionDisabled()
@@ -81,17 +85,13 @@ struct EditorView: View {
                             .keyboardType(.URL)
                             .textInputAutocapitalization(.never)
                             .autocorrectionDisabled()
-                    case .bundleID:
-                        TextField("e.g. com.example.app", text: $item.target)
-                            .textInputAutocapitalization(.never)
-                            .autocorrectionDisabled()
                     }
                     Button {
                         test()
                     } label: {
                         Label("Test it", systemImage: "play.fill")
                     }
-                    .disabled(item.target.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                    .disabled(!hasLaunchTarget)
                     if let testMessage {
                         Text(testMessage)
                             .font(.footnote)
@@ -120,6 +120,9 @@ struct EditorView: View {
                         .disabled(!canSave)
                 }
             }
+            .onChange(of: item.method) { oldMethod, newMethod in
+                carryTarget(from: oldMethod, to: newMethod)
+            }
             .onChange(of: photo) { _, newValue in
                 guard let newValue else { return }
                 Task { @MainActor in
@@ -141,11 +144,29 @@ struct EditorView: View {
         }
     }
 
+    /// Switching a shortcut tile to Bundle ID keeps its shortcut as the fallback, and back again.
+    private func carryTarget(from oldMethod: LaunchMethod, to newMethod: LaunchMethod) {
+        switch (oldMethod, newMethod) {
+        case (.shortcut, .bundleID):
+            if item.fallbackShortcut.isEmpty { item.fallbackShortcut = item.target }
+            item.target = ""
+        case (.bundleID, .shortcut):
+            item.target = item.fallbackShortcut
+        case (_, .url) where !item.target.contains("://"):
+            item.target = ""
+        case (.url, _):
+            item.target = ""
+        default:
+            break
+        }
+        testMessage = nil
+    }
+
     private func save() {
         var saved = item
         saved.name = saved.name.trimmingCharacters(in: .whitespacesAndNewlines)
         saved.target = saved.target.trimmingCharacters(in: .whitespacesAndNewlines)
-        saved.accentHex = accent.hexString
+        saved.fallbackShortcut = saved.fallbackShortcut.trimmingCharacters(in: .whitespacesAndNewlines)
         if artChanged {
             store.setArt(art, for: saved.id)
             saved.hasArt = art != nil
@@ -166,7 +187,7 @@ struct EditorView: View {
             case (false, .shortcut):
                 testMessage = "Couldn't reach Shortcuts."
             case (false, .bundleID):
-                testMessage = "This iOS version blocked it, or the bundle ID is wrong. Try a Shortcut instead."
+                testMessage = "Couldn't open that bundle ID. Check it in your sideloading app, or add a fallback shortcut."
             }
         }
     }

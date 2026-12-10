@@ -28,11 +28,15 @@ final class NavState: ObservableObject {
     @Published var showDiscord = false
     @Published var showGuide = false
     @Published var mediaRoute: MediaRoute?
+    /// Movies & TV search, shown full screen over everything.
+    @Published var showMediaSearch = false
     @Published var toast: String?
     @Published var backdrop = Backdrop.empty
 
     /// Controller presses meant for the visible section (the root keeps L2/R2, Menu and View).
     let sectionEvents = PassthroughSubject<PadButton, Never>()
+    /// Every controller press while a full-screen overlay (like search) is open, Menu included.
+    let overlayEvents = PassthroughSubject<PadButton, Never>()
 
     private var toastTask: Task<Void, Never>?
 

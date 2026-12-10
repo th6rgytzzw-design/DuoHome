@@ -26,15 +26,17 @@ Sideload `DuoHome.ipa` the same way you install your other apps (Sideloadly, Sid
 
 ## 3. Hook up your apps
 
-Each tile opens its app in one of three ways. You choose the way when you add the tile (Y button, or **+**) or edit it (X button, or press and hold the tile).
+Each tile opens its app in one of three ways. You choose the way when you add the tile (Y button, or **+**) or edit it (X button, or press and hold the tile). New tiles start on **Bundle ID**.
 
 | Method | How it works | Use it for |
 |---|---|---|
+| **Bundle ID** *(default)* | Opens the app instantly with no Shortcuts flash. If it ever fails, the tile's optional **fallback shortcut** runs instead | Any app whose bundle ID you know (your sideloading app shows it) |
 | **Shortcut** | Runs a Shortcut that opens the app. Shortcuts shows up for a split second. | Anything, sideloaded apps included |
 | **URL scheme** | Opens the app directly, e.g. `infuse://` | Apps that register a scheme |
-| **Bundle ID** *(experimental)* | Private iOS API that only sideloaded apps can call | Try it with the **Test it** button. If iOS 27 blocks it, use Shortcut |
 
-**Setting up the Shortcut method (about 10 seconds per app):** open Shortcuts and tap **+**. Add an **Open App** action, pick the app, and name the shortcut exactly what's typed on the tile.
+**Finding a bundle ID:** Sideloadly, SideStore and AltStore show each app's bundle ID. Sideloading can change it (for example adding your team ID), so copy it from there rather than guessing. App Store apps keep their usual ID, like `com.firecore.infuse`. Switching an existing Shortcut tile to Bundle ID keeps its shortcut as the fallback.
+
+**Setting up a Shortcut (about 10 seconds per app):** open Shortcuts and tap **+**. Add an **Open App** action, pick the app, and name the shortcut exactly what's typed on the tile.
 
 The sample tiles are already set up this way:
 
@@ -81,13 +83,35 @@ The **Movies & TV** tab turns your TorBox files into a Netflix-style library, ev
 - For shows, a season picker and episode list with stills.
 - A built-in VLC player that handles MKV, HEVC, DTS/TrueHD and embedded subtitles. It resumes where you left off and moves on to the next episode.
 
-**Player controls:** A pauses, ←/→ skip 10 seconds, L1/R1 skip 30 seconds, X changes the audio track, Y changes subtitles, and B closes the player.
+**Search:** press the **Search** button at the top of Movies & TV (press up from the first row), or click the right stick. Search by title, actor, director, genre or year (`1999`, `90s`), and the poster grid updates as you type. With a controller you type on a glass on-screen keyboard: the d-pad or stick moves between keys, A types, B deletes (and hides the keyboard when the text is empty), X adds a space, Y jumps to the results, L1/R1 move the cursor, and Menu switches between lowercase, caps and symbols. Tap the search field to use the normal iOS keyboard instead.
+
+**Player controls:** A pauses, ←/→ skip 10 seconds, L1/R1 skip 30 seconds, X changes the audio track, Y changes subtitles, ↑ switches between **Fit**, **Fill** (crop to the screen) and **Stretch**, and B closes the player. Your Fit / Fill / Stretch choice is remembered.
 
 ## Music
 
 The **Music** tab controls the Apple Music app. It shows big artwork for what's playing, along with play/pause, skip, your playlists and your recently added albums. A mini player also appears in the header. Allow access the first time you open the tab. Songs streamed from Apple Music sometimes come without artwork, so DuoHome looks the cover up in Apple's iTunes catalog when that happens.
 
-**Controls:** A plays the selected playlist or album, Y pauses, and L1/R1 skip to the previous or next track.
+Tap a playlist or album (or press A) to open its songs in a floating window. Pick any song to play from there, or shuffle the whole thing.
+
+**Controls:** A opens the selected playlist or album, Y pauses, and L1/R1 skip to the previous or next track. In the song window, ↑/↓ move, A plays from the selected song, X shuffles and B closes it.
+
+## Look and feel
+
+DuoHome is monochrome: graphite and white in Dark, paper and ink in Light, with neutral Liquid Glass and plain tiles. Cover art, posters and album art keep their color; the big backdrop art behind each tab is toned down so it doesn't compete with the interface.
+
+**Settings › Appearance and wallpaper:**
+
+- **Theme:** Light, Dark or Match System. Videos always play on black.
+- **Wallpaper:** pick one of six built-in abstract wallpapers (Graphite, Silk, Contours, Dunes, Dots, Rays) or a photo from Photos, then set **Blur** and **Dim**. Use one wallpaper for everything, or one per tab. It shows behind Home when a tile has no cover art, behind Music when nothing is playing, and behind Movies & TV until a title's art loads.
+
+## Sound
+
+**Settings › Sound:**
+
+- **UI sounds:** short original clicks and whooshes for moving, hitting the end of a row, selecting, going back, switching tabs and launching. Turn them off or set the volume there.
+- **Background music:** plays while Apple Music is idle. Choose the built-in ambient loop, or import your own track from Files (MP3, M4A, WAV or AIFF). Copyrighted console menu music can't come with the app, but you can import your own copy. It fades out when Apple Music or another app starts playing, when a video plays or when you launch a game, and fades back in when you come back.
+
+Both mix with your other audio and follow the silent switch, so with the switch on you won't hear either.
 
 ## Discord
 
@@ -107,6 +131,7 @@ Press **Menu** to open the Guide, then choose **Discord**. It opens Discord's ow
 | Y | Add |
 | L1 / R1 (or up / down) | Switch shelf: All · Games · Emulators · Media · Apps |
 | L2 / R2 | Switch tabs: Home · Movies & TV · Music |
+| Right stick click | Search Movies & TV |
 | Menu (≡) | Guide: tabs, Discord, recently played, add, settings |
 | View (⧉) | Settings |
 
@@ -124,8 +149,16 @@ project.yml                  XcodeGen spec (bundle ID, Info.plist, icon)
 scripts/ci-build.sh          Build script the workflow runs
 DuoHome/
   DuoHomeApp.swift           App entry, hides status bar + home indicator
-  HomeView.swift             The console home: layout, input handling, Guide, launching
+  RootView.swift             Header, section tabs, Guide, search layer and controller routing
+  LauncherSection.swift      The Home section: shelves, tiles and launching
   Components.swift           Liquid Glass header, shelves, hero details, tiles, hints, backdrop
+  Theme.swift                Every color, Light / Dark / Match System, pill and button styles
+  Wallpaper.swift            Wallpaper settings, built-in abstract wallpapers, blur and dim
+  AppearanceSettingsView.swift  Settings › Appearance and wallpaper
+  Sound/                     Synthesized UI sounds, background music, Settings › Sound
+  Keyboard/                  Reusable controller keyboard and search field
+  Media/                     Movies & TV: TorBox, TMDB, browse rows, search, detail pages, VLC player
+  Music/                     Apple Music control, playlists and albums, song window
   GuideView.swift            Slide-out Guide panel (Menu button)
   Discord.swift              Built-in Discord web client panel
   EditorView.swift           Add / edit a tile
@@ -133,13 +166,12 @@ DuoHome/
   ControllerInput.swift      GameController → button events with key repeat
   AppLauncher.swift          Shortcut / URL / bundle-ID launching
   LibraryStore.swift         Saves library.json + cover art in Documents
-  Models.swift               Data model, colors, haptics
+  Models.swift               Data model, haptics (each paired with a UI sound)
 ```
 
 ## Ideas to vibe-code next
 
 - Fetch cover art automatically (for example from SteamGridDB, with your own API key)
-- UI sounds and optional background music
 - A grid view for big libraries, plus favorites and folders
 - A different layout for the outer display than for the inner display
 - Show each tile's controller layout before you launch it

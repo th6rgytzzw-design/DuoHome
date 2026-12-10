@@ -38,6 +38,19 @@ struct SettingsView: View {
                         .textInputAutocapitalization(.words)
                 }
 
+                Section("Look and sound") {
+                    NavigationLink {
+                        AppearanceSettingsView()
+                    } label: {
+                        Label("Appearance and wallpaper", systemImage: "paintbrush")
+                    }
+                    NavigationLink {
+                        SoundSettingsView()
+                    } label: {
+                        Label("Sound", systemImage: "speaker.wave.2")
+                    }
+                }
+
                 Section {
                     LabeledContent("Controller", value: controller.controllerName ?? "Not connected")
                     LabeledContent("Library", value: "\(store.items.count) items")
@@ -94,6 +107,8 @@ struct SettingsView: View {
                     LabeledContent("Y", value: "Add (Home), play (Movies & TV), pause (Music)")
                     LabeledContent("L1 / R1", value: "Shelves, seasons, skip tracks")
                     LabeledContent("L2 / R2", value: "Home · Movies & TV · Music")
+                    LabeledContent("Right stick click", value: "Search Movies & TV")
+                    LabeledContent("↑ in the player", value: "Fit · Fill · Stretch")
                     LabeledContent("Menu (≡)", value: "Guide")
                     LabeledContent("View (⧉)", value: "Settings")
                 }
