@@ -25,12 +25,12 @@ _(Search and the keyboard bring Phase 1 to about 1.5–2 units. If usage is tigh
 - **Light / Dark / Match System.** A theme setting with all colors moved into one theme file. Liquid Glass adapts on its own.
 - **Wallpapers.** Pick one from Photos or use a built-in abstract set, with blur and dim sliders. It shows behind Home whenever a tile has no art, and you can set it per tab or once for everything.
 
-## Phase 3: Sound ✅ UI sounds done · background music fixed in Phase 4 (needs testing)
+## Phase 3: Sound ✅ Done (background music fixed in Phase 4)
 
 - **UI sounds.** Original short clicks and whooshes for moving, selecting, going back, launching and switching tabs, with an on/off and volume setting. They mix with other audio and follow the silent switch.
 - **Background music while Apple Music is idle.** Loops your own track from Files, or a built-in original ambient loop. Copyrighted console menu music can't be bundled, but you can import your own. It fades out when Apple Music starts, a video plays or a game launches, and fades back in on return.
 
-## Phase 4: Smarter library ✅ Built Dec 10, 2026 (needs testing on the Duo)
+## Phase 4: Smarter library ✅ Done (tested on the Duo, Dec 10, 2026)
 
 **Fix first (found in testing, Dec 10, 2026):** ✅ both fixed in this build.
 
@@ -67,7 +67,7 @@ _(Search and the keyboard bring Phase 1 to about 1.5–2 units. If usage is tigh
 - Settings › Artwork: add a SteamGridDB key, add a game, and see box art, a banner and a logo arrive. Edit the tile › Find art and pick different images.
 - Music › Search: find a song in Apple Music and play it, then an album and an artist. Try Your library.
 
-## Phase 5: Game tiles for the apps you already use ✅ Built Dec 10, 2026 (needs testing on the Duo)
+## Phase 5: Game tiles for the apps you already use ✅ Done (tested Dec 10, 2026; nx2apple tiles not tested yet)
 
 Built-in emulators are dropped. The user mostly plays GameCube/Wii, PS2, DS, 3DS and Switch, which need JIT or are too heavy to build in. (DS alone could run without JIT someday, but it isn't worth it for now.)
 
@@ -88,6 +88,30 @@ Built-in emulators are dropped. The user mostly plays GameCube/Wii, PS2, DS, 3DS
 - Add an nx2apple game from Installed and launch it.
 - Add a RewindBox game: before the patch it opens RewindBox. After building RewindBox with the patch, it should open the game.
 
+## Phase 6: New sections and a controller web browser (planned)
+
+About as big as Phases 4 and 5 together, so it can be split into 6a and 6b if needed. Best started in a fresh session, which carries less history and so costs less per step.
+
+**6a. Sections: Home · Games · Movies & TV · Music · Browser**
+
+- **Home becomes a summary page** with three rows: recent movies and TV (Continue Watching and recently added, from `MediaLibrary`), recently played games (launcher tiles by `lastLaunched`), and recent music (recently played albums and playlists, using `MPMediaItem.lastPlayedDate`). A opens or plays the focused item in place; ↑/↓ move between rows.
+- **A new Games section** takes over today's launcher (`LauncherSection`): the shelves, the Games shelf view, the Add screen and the tile editor.
+- `AppSection` gains `games` and `browser`. L2/R2 still cycle the tabs everywhere except the Browser (see below). The Guide lists all five.
+- Open question: non-game tiles (Infuse, Kodi, Discord and other apps). They could stay as shelves in the Games section (Games · Emulators · Media · Apps), or become their own row on Home.
+
+**6b. Browser**
+
+- A `WKWebView` tab, kept alive like the Discord panel. Mobile pages by default, with a desktop-site toggle.
+- **Cursor:** the left stick moves an opaque dot, faster the further it's pushed. The dot changes shape when it's over something clickable. That's checked through JavaScript at the dot's position: `elementFromPoint`, then the closest link, button, input or `[role=button]`, or `cursor: pointer`.
+  - `ControllerInput` needs a continuous analog stream for this (stick values every frame) alongside today's direction presses.
+- **Clicks:** L2 is a left click: the page gets mouse and pointer events at the dot, then `click()`. Clicking a text field opens the controller keyboard and types into the field. R2 is a right click: the page gets a `contextmenu` event, and DuoHome shows its own small menu (open in new tab, copy link).
+- **Right stick scrolls** the page, smoothly. The d-pad could scroll by a screen at a time.
+- **Address bar:** type a web address or a search with the controller keyboard (the same one as the other search screens). It also has bookmarks and a home page.
+- **Buttons in the Browser:**
+  - L1/R1 go back and forward. B also goes back, and closes the panel when there's no page history.
+  - Menu opens the Guide, which is how you leave the Browser, since L2/R2 are clicks there.
+  - Touch works as normal.
+
 ## Test results (Dec 10, 2026)
 
 - Bundle ID launch (`com.apple.mobilesafari`): **works** on the user's iPhone Duo.
@@ -96,3 +120,4 @@ Built-in emulators are dropped. The user mostly plays GameCube/Wii, PS2, DS, 3DS
 - Phase 1 (steady rows, Bundle ID launch, Fit/Fill/Stretch, song picker, search, controller keyboard): working.
 - Phase 2 (monochrome look, Light/Dark/Match System, wallpapers): working.
 - Phase 3 UI sounds: working. Background music: **doesn't play**. Player Audio/Subtitles menus: **can't scroll or select**. Both moved to Phase 4.
+- Phases 4 and 5: working, including the background music and track-list fixes. nx2apple game tiles are untested (no nx2apple games on hand yet).
