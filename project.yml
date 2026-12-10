@@ -4,13 +4,13 @@ name: DuoHome
 options:
   bundleIdPrefix: com.duohome
   deploymentTarget:
-    iOS: "17.0"
+    iOS: "26.0"
   createIntermediateGroups: true
 
 settings:
   base:
     SWIFT_VERSION: "5.0"
-    MARKETING_VERSION: "0.1.0"
+    MARKETING_VERSION: "0.2.0"
     CURRENT_PROJECT_VERSION: "1"
 
 targets:
@@ -42,6 +42,9 @@ targets:
             CFBundleURLSchemes:
               - duohome
         ITSAppUsesNonExemptEncryption: false
+        # Needed for voice and video in the built-in Discord panel.
+        NSMicrophoneUsageDescription: "Discord voice chat in DuoHome uses the microphone."
+        NSCameraUsageDescription: "Discord video calls in DuoHome use the camera."
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.duohome.app

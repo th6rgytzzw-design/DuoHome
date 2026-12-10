@@ -7,6 +7,7 @@ struct SettingsView: View {
     @EnvironmentObject private var controller: ControllerInput
     @Environment(\.dismiss) private var dismiss
 
+    @AppStorage("profileName") private var profileName = "Player 1"
     @State private var confirmReset = false
     @State private var importing = false
     @State private var importMessage: String?
@@ -20,6 +21,11 @@ struct SettingsView: View {
     var body: some View {
         NavigationStack {
             Form {
+                Section("Profile") {
+                    TextField("Your name", text: $profileName)
+                        .textInputAutocapitalization(.words)
+                }
+
                 Section {
                     LabeledContent("Controller", value: controller.controllerName ?? "Not connected")
                     LabeledContent("Library", value: "\(store.items.count) items")
@@ -29,11 +35,12 @@ struct SettingsView: View {
                     LabeledContent("D-pad / left stick", value: "Move")
                     LabeledContent("A", value: "Open")
                     LabeledContent("B", value: "Close menus")
-                    LabeledContent("X", value: "Edit selected")
+                    LabeledContent("X", value: "Manage selected")
                     LabeledContent("Y", value: "Add")
                     LabeledContent("L1 / R1, up / down", value: "Switch shelf")
                     LabeledContent("L2 / R2", value: "Jump 5")
-                    LabeledContent("Menu", value: "Settings")
+                    LabeledContent("Menu (≡)", value: "Guide: Discord, recent, settings")
+                    LabeledContent("View (⧉)", value: "Settings")
                 }
 
                 Section {

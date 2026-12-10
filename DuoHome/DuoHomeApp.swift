@@ -5,6 +5,7 @@ import UIKit
 struct DuoHomeApp: App {
     @StateObject private var store = LibraryStore()
     @StateObject private var controller = ControllerInput()
+    @StateObject private var discord = DiscordWeb()
 
     init() {
         UIDevice.current.isBatteryMonitoringEnabled = true
@@ -15,6 +16,7 @@ struct DuoHomeApp: App {
             HomeView()
                 .environmentObject(store)
                 .environmentObject(controller)
+                .environmentObject(discord)
                 .preferredColorScheme(.dark)
                 .statusBarHidden(true)
                 .persistentSystemOverlays(.hidden)

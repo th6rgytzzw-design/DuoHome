@@ -1,109 +1,122 @@
 import SwiftUI
 import UIKit
 
-// MARK: - Tile
+// Console-dashboard look: full-bleed art behind everything, Liquid Glass for every control.
 
-struct TileView: View {
-    let item: LauncherItem
+// MARK: - Backdrop
+
+struct HeroBackdrop: View {
+    let item: LauncherItem?
     let art: UIImage?
-    let size: CGFloat
-    var selected: Bool = false
-    var launching: Bool = false
-
-    private var accent: Color { Color(hex: item.accentHex) }
-    private var corner: CGFloat { size * 0.12 }
 
     var body: some View {
+        let accent = Color(hex: item?.accentHex ?? "#2A3150")
         ZStack {
+            Color.black
             if let art {
-                Color.clear.overlay {
-                    Image(uiImage: art)
-                        .resizable()
-                        .scaledToFill()
-                }
+                Color.clear
+                    .overlay {
+                        Image(uiImage: art)
+                            .resizable()
+                            .scaledToFill()
+                    }
+                    .clipped()
+                    .id(item?.id)
+                    .transition(.opacity)
             } else {
                 LinearGradient(
-                    colors: [accent, accent.opacity(0.55)],
-                    startPoint: .topLeading,
-                    endPoint: .bottomTrailing
+                    colors: [accent, accent.opacity(0.35), .black],
+                    startPoint: .topTrailing,
+                    endPoint: .bottomLeading
                 )
-                VStack(spacing: size * 0.06) {
-                    Image(systemName: item.category.symbol)
-                        .font(.system(size: size * 0.26, weight: .semibold))
-                    Text(item.name.isEmpty ? "New" : item.name)
-                        .font(.system(size: max(12, size * 0.11), weight: .bold, design: .rounded))
-                        .multilineTextAlignment(.center)
-                        .lineLimit(2)
-                        .minimumScaleFactor(0.7)
-                        .padding(.horizontal, size * 0.08)
+                .id(item?.id)
+                .transition(.opacity)
+                Color.clear.overlay(alignment: .topTrailing) {
+                    Image(systemName: item?.category.symbol ?? "sparkles")
+                        .font(.system(size: 320, weight: .bold))
+                        .foregroundStyle(Color.white.opacity(0.07))
+                        .rotationEffect(.degrees(-12))
+                        .offset(x: 60, y: 40)
                 }
-                .foregroundStyle(.white)
+                .clipped()
             }
+            // Scrims keep text readable on any artwork.
+            LinearGradient(colors: [.black.opacity(0.9), .black.opacity(0.35), .clear],
+                           startPoint: .bottom, endPoint: .center)
+            LinearGradient(colors: [.black.opacity(0.55), .clear],
+                           startPoint: .leading, endPoint: .trailing)
+            LinearGradient(colors: [.black.opacity(0.5), .clear],
+                           startPoint: .top, endPoint: UnitPoint(x: 0.5, y: 0.22))
         }
-        .frame(width: size, height: size)
-        .clipShape(RoundedRectangle(cornerRadius: corner, style: .continuous))
-        .overlay {
-            RoundedRectangle(cornerRadius: corner, style: .continuous)
-                .strokeBorder(Color.white, lineWidth: selected ? 4 : 0)
-        }
-        .shadow(color: selected ? accent.opacity(0.85) : .black.opacity(0.45), radius: selected ? 20 : 6)
-        .scaleEffect(launching ? 1.2 : (selected ? 1.1 : 0.94))
-        .brightness(launching ? 0.15 : 0)
-        .animation(.spring(response: 0.28, dampingFraction: 0.72), value: selected)
-        .animation(.easeOut(duration: 0.2), value: launching)
+        .ignoresSafeArea()
+        .animation(.easeInOut(duration: 0.45), value: item?.id)
     }
 }
 
-// MARK: - Top bar
+// MARK: - Header
 
-struct TopBar: View {
-    let shelves: [Shelf]
-    let shelfIndex: Int
+struct HeaderBar: View {
+    let profileName: String
     let controllerName: String?
-    let onSelectShelf: (Int) -> Void
     let onAdd: () -> Void
-    let onSettings: () -> Void
+    let onGuide: () -> Void
 
     var body: some View {
-        VStack(spacing: 12) {
-            HStack(spacing: 16) {
-                Text("DuoHome")
-                    .font(.system(size: 22, weight: .heavy, design: .rounded))
-                Spacer()
-                StatusCluster(controllerName: controllerName)
-                Button(action: onAdd) { Image(systemName: "plus.circle.fill") }
-                Button(action: onSettings) { Image(systemName: "gearshape.fill") }
+        HStack(spacing: 12) {
+            AvatarView(name: profileName, size: 40)
+            VStack(alignment: .leading, spacing: 1) {
+                Text(profileName)
+                    .font(.system(size: 17, weight: .bold, design: .rounded))
+                Text(controllerName ?? "No controller")
+                    .font(.system(size: 12, weight: .medium, design: .rounded))
+                    .foregroundStyle(Color.white.opacity(0.65))
             }
-            .font(.system(size: 17, weight: .semibold, design: .rounded))
-            .buttonStyle(.plain)
-            .padding(.horizontal, 24)
-
-            ViewThatFits(in: .horizontal) {
-                shelfRow
-                ScrollView(.horizontal, showsIndicators: false) { shelfRow }
+            Spacer(minLength: 8)
+            StatusCluster(controllerName: controllerName)
+                .font(.system(size: 15, weight: .semibold, design: .rounded))
+                .padding(.horizontal, 14)
+                .padding(.vertical, 9)
+                .glassEffect(.regular, in: .capsule)
+            GlassEffectContainer(spacing: 10) {
+                HStack(spacing: 10) {
+                    Button(action: onAdd) {
+                        Image(systemName: "plus")
+                            .font(.system(size: 17, weight: .bold))
+                            .frame(width: 24, height: 24)
+                    }
+                    .buttonStyle(.glass)
+                    .buttonBorderShape(.circle)
+                    Button(action: onGuide) {
+                        Image(systemName: "line.3.horizontal")
+                            .font(.system(size: 17, weight: .bold))
+                            .frame(width: 24, height: 24)
+                    }
+                    .buttonStyle(.glass)
+                    .buttonBorderShape(.circle)
+                }
             }
         }
         .foregroundStyle(.white)
+        .padding(.horizontal, 28)
+    }
+}
+
+struct AvatarView: View {
+    let name: String
+    var size: CGFloat = 40
+
+    private var initials: String {
+        let letters = name.split(separator: " ").prefix(2).compactMap { $0.first }.map { String($0) }
+        let joined = letters.joined()
+        return joined.isEmpty ? "P" : joined.uppercased()
     }
 
-    private var shelfRow: some View {
-        HStack(spacing: 6) {
-            if controllerName != nil { ButtonGlyph("L1").opacity(0.8) }
-            ForEach(shelves.indices, id: \.self) { i in
-                let active = i == shelfIndex
-                Button { onSelectShelf(i) } label: {
-                    Text(shelves[i].title)
-                        .font(.system(size: 16, weight: active ? .bold : .medium, design: .rounded))
-                        .foregroundStyle(active ? Color.white : Color.white.opacity(0.55))
-                        .padding(.vertical, 7)
-                        .padding(.horizontal, 14)
-                        .background(Capsule().fill(Color.white.opacity(active ? 0.18 : 0)))
-                }
-                .buttonStyle(.plain)
-            }
-            if controllerName != nil { ButtonGlyph("R1").opacity(0.8) }
-        }
-        .padding(.horizontal, 24)
+    var body: some View {
+        Text(initials)
+            .font(.system(size: size * 0.38, weight: .heavy, design: .rounded))
+            .foregroundStyle(.white)
+            .frame(width: size, height: size)
+            .glassEffect(Glass.regular.tint(Color(hex: "#5B8CFF").opacity(0.55)), in: .circle)
     }
 }
 
@@ -112,9 +125,9 @@ struct StatusCluster: View {
 
     var body: some View {
         TimelineView(.everyMinute) { context in
-            HStack(spacing: 14) {
+            HStack(spacing: 12) {
                 Image(systemName: controllerName == nil ? "gamecontroller" : "gamecontroller.fill")
-                    .foregroundStyle(controllerName == nil ? Color.white.opacity(0.4) : Color.green)
+                    .foregroundStyle(controllerName == nil ? Color.white.opacity(0.45) : Color.green)
                 BatteryLabel(tick: context.date)
                 Text(context.date, style: .time)
                     .monospacedDigit()
@@ -147,63 +160,166 @@ struct BatteryLabel: View {
     }
 }
 
-// MARK: - Selected item info
+// MARK: - Shelves
 
-struct HeroInfo: View {
-    let item: LauncherItem?
+struct ShelfPills: View {
+    let shelves: [Shelf]
+    let selected: Int
+    let accent: Color
+    let showShoulderHints: Bool
+    let onSelect: (Int) -> Void
 
     var body: some View {
-        VStack(spacing: 6) {
-            Text(item?.name ?? "Nothing here yet")
-                .font(.system(size: 34, weight: .heavy, design: .rounded))
-                .lineLimit(1)
-                .minimumScaleFactor(0.6)
-            if let item {
+        ScrollView(.horizontal, showsIndicators: false) {
+            GlassEffectContainer(spacing: 8) {
                 HStack(spacing: 8) {
+                    if showShoulderHints { ButtonGlyph("L1").opacity(0.85) }
+                    ForEach(shelves.indices, id: \.self) { i in
+                        let active = i == selected
+                        Button { onSelect(i) } label: {
+                            Text(shelves[i].title)
+                                .font(.system(size: 15, weight: active ? .bold : .medium, design: .rounded))
+                                .foregroundStyle(active ? Color.white : Color.white.opacity(0.7))
+                                .padding(.horizontal, 16)
+                                .padding(.vertical, 9)
+                        }
+                        .buttonStyle(.plain)
+                        .glassEffect(
+                            active ? Glass.regular.tint(accent.opacity(0.6)).interactive() : Glass.regular.interactive(),
+                            in: .capsule
+                        )
+                    }
+                    if showShoulderHints { ButtonGlyph("R1").opacity(0.85) }
+                }
+                .padding(.horizontal, 28)
+                .padding(.vertical, 4)
+            }
+        }
+        .scrollClipDisabled()
+    }
+}
+
+// MARK: - Selected item details
+
+struct HeroDetails: View {
+    let item: LauncherItem?
+    let accent: Color
+    let compact: Bool
+    let onPlay: () -> Void
+    let onManage: () -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: compact ? 8 : 12) {
+            if let item {
+                HStack(spacing: 10) {
                     Label(item.category.singular, systemImage: item.category.symbol)
+                        .font(.system(size: 13, weight: .semibold, design: .rounded))
+                        .padding(.horizontal, 11)
+                        .padding(.vertical, 6)
+                        .glassEffect(.regular, in: .capsule)
                     if let last = item.lastLaunched {
-                        Text("·")
                         Text("Played \(last, format: .relative(presentation: .named))")
+                            .font(.system(size: 14, weight: .medium, design: .rounded))
+                            .foregroundStyle(Color.white.opacity(0.78))
                     }
                 }
-                .font(.system(size: 15, weight: .medium, design: .rounded))
-                .foregroundStyle(Color.white.opacity(0.7))
+                Text(item.name)
+                    .font(.system(size: compact ? 30 : 44, weight: .heavy, design: .rounded))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.5)
+                    .shadow(color: .black.opacity(0.45), radius: 8, y: 2)
+                GlassEffectContainer(spacing: 12) {
+                    HStack(spacing: 12) {
+                        Button(action: onPlay) {
+                            HStack(spacing: 8) {
+                                ButtonGlyph("A")
+                                Text(item.category == .game || item.category == .emulator ? "Play" : "Open")
+                            }
+                            .font(.system(size: 17, weight: .bold, design: .rounded))
+                            .padding(.horizontal, 6)
+                        }
+                        .buttonStyle(.glassProminent)
+                        .tint(accent)
+                        .controlSize(.large)
+
+                        Button(action: onManage) {
+                            HStack(spacing: 8) {
+                                ButtonGlyph("X")
+                                Text("Manage")
+                            }
+                            .font(.system(size: 17, weight: .semibold, design: .rounded))
+                            .padding(.horizontal, 6)
+                        }
+                        .buttonStyle(.glass)
+                        .controlSize(.large)
+                    }
+                }
+            } else {
+                Text("Nothing here yet")
+                    .font(.system(size: compact ? 28 : 40, weight: .heavy, design: .rounded))
+                Text("Press Y or tap + to add a game or app")
+                    .font(.system(size: 15, weight: .medium, design: .rounded))
+                    .foregroundStyle(Color.white.opacity(0.75))
             }
         }
         .foregroundStyle(.white)
-        .frame(maxWidth: .infinity)
+        .frame(maxWidth: .infinity, alignment: .leading)
         .animation(.easeInOut(duration: 0.2), value: item?.id)
     }
 }
 
-// MARK: - Background
+// MARK: - Tile
 
-struct BackdropView: View {
-    let item: LauncherItem?
+struct TileView: View {
+    let item: LauncherItem
     let art: UIImage?
+    let size: CGFloat
+    var selected: Bool = false
+    var launching: Bool = false
+
+    private var accent: Color { Color(hex: item.accentHex) }
+    private var corner: CGFloat { size * 0.1 }
 
     var body: some View {
-        let accent = Color(hex: item?.accentHex ?? "#3A3F55")
         ZStack {
-            Color.black
-            LinearGradient(
-                colors: [accent.opacity(0.7), accent.opacity(0.18), .black],
-                startPoint: .topLeading,
-                endPoint: .bottomTrailing
-            )
             if let art {
                 Color.clear.overlay {
                     Image(uiImage: art)
                         .resizable()
                         .scaledToFill()
-                        .blur(radius: 50)
-                        .opacity(0.35)
                 }
-                .clipped()
+            } else {
+                LinearGradient(
+                    colors: [accent, accent.opacity(0.55)],
+                    startPoint: .topLeading,
+                    endPoint: .bottomTrailing
+                )
+                VStack(spacing: size * 0.06) {
+                    Image(systemName: item.category.symbol)
+                        .font(.system(size: size * 0.26, weight: .semibold))
+                    Text(item.name.isEmpty ? "New" : item.name)
+                        .font(.system(size: max(12, size * 0.11), weight: .bold, design: .rounded))
+                        .multilineTextAlignment(.center)
+                        .lineLimit(2)
+                        .minimumScaleFactor(0.7)
+                        .padding(.horizontal, size * 0.08)
+                }
+                .foregroundStyle(.white)
             }
         }
-        .ignoresSafeArea()
-        .animation(.easeInOut(duration: 0.4), value: item?.id)
+        .frame(width: size, height: size)
+        .clipShape(RoundedRectangle(cornerRadius: corner, style: .continuous))
+        .overlay {
+            RoundedRectangle(cornerRadius: corner, style: .continuous)
+                .strokeBorder(Color.white, lineWidth: selected ? 3 : 0)
+        }
+        .shadow(color: selected ? accent.opacity(0.9) : .black.opacity(0.5),
+                radius: selected ? 22 : 8, y: selected ? 0 : 4)
+        .scaleEffect(launching ? 1.16 : (selected ? 1.08 : 1.0))
+        .opacity(selected || launching ? 1 : 0.85)
+        .brightness(launching ? 0.15 : 0)
+        .animation(.spring(response: 0.28, dampingFraction: 0.72), value: selected)
+        .animation(.easeOut(duration: 0.2), value: launching)
     }
 }
 
@@ -213,23 +329,21 @@ struct HintBar: View {
     let controllerConnected: Bool
 
     var body: some View {
-        Group {
+        HStack(spacing: 18) {
             if controllerConnected {
-                HStack(spacing: 22) {
-                    Hint(glyph: "A", text: "Open")
-                    Hint(glyph: "X", text: "Edit")
-                    Hint(glyph: "Y", text: "Add")
-                    Hint(glyph: "≡", text: "Settings")
-                }
+                Hint(glyph: "A", text: "Open")
+                Hint(glyph: "X", text: "Manage")
+                Hint(glyph: "Y", text: "Add")
+                Hint(glyph: "≡", text: "Guide")
             } else {
-                Text("Tap to select · tap again to open · press and hold to edit")
-                    .multilineTextAlignment(.center)
+                Text("Tap to select · tap again to open · hold to manage")
             }
         }
-        .font(.system(size: 14, weight: .semibold, design: .rounded))
-        .foregroundStyle(Color.white.opacity(0.75))
-        .frame(maxWidth: .infinity)
-        .padding(.horizontal, 24)
+        .font(.system(size: 13, weight: .semibold, design: .rounded))
+        .foregroundStyle(Color.white.opacity(0.85))
+        .padding(.horizontal, 16)
+        .padding(.vertical, 9)
+        .glassEffect(.regular, in: .capsule)
     }
 }
 
@@ -255,7 +369,7 @@ struct ButtonGlyph: View {
             .foregroundStyle(.black)
             .padding(.horizontal, label.count > 1 ? 7 : 0)
             .frame(minWidth: 22, minHeight: 22)
-            .background(Capsule().fill(Color.white.opacity(0.9)))
+            .background(Capsule().fill(Color.white.opacity(0.92)))
     }
 }
 
@@ -263,16 +377,16 @@ struct ButtonGlyph: View {
 
 struct EmptyShelfView: View {
     var body: some View {
-        VStack(spacing: 8) {
+        HStack(spacing: 12) {
             Image(systemName: "tray")
-                .font(.system(size: 34, weight: .semibold))
+                .font(.system(size: 26, weight: .semibold))
             Text("Nothing on this shelf yet")
-                .font(.system(size: 17, weight: .bold, design: .rounded))
-            Text("Press Y or tap + to add a game or app")
-                .font(.system(size: 14, weight: .medium, design: .rounded))
-                .opacity(0.7)
+                .font(.system(size: 16, weight: .bold, design: .rounded))
         }
         .foregroundStyle(.white)
+        .padding(.horizontal, 18)
+        .padding(.vertical, 14)
+        .glassEffect(.regular, in: .rect(cornerRadius: 20))
     }
 }
 
@@ -286,7 +400,7 @@ struct ToastView: View {
             .multilineTextAlignment(.center)
             .padding(.horizontal, 18)
             .padding(.vertical, 12)
-            .background(.ultraThinMaterial, in: Capsule())
+            .glassEffect(.regular, in: .capsule)
             .padding(.horizontal, 24)
     }
 }

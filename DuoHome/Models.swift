@@ -119,7 +119,8 @@ extension LauncherItem {
             LauncherItem(name: "Infuse", category: .media, method: .url, target: "infuse://", accentHex: "#F2771A"),
             LauncherItem(name: "Kodi", category: .media, method: .shortcut, target: "Open Kodi", accentHex: "#17A9E0"),
             LauncherItem(name: "RewindBox", category: .emulator, method: .shortcut, target: "Open RewindBox", accentHex: "#8A5CFF"),
-            LauncherItem(name: "CloudGear", category: .game, method: .shortcut, target: "Open CloudGear", accentHex: "#22C47A")
+            LauncherItem(name: "CloudGear", category: .game, method: .shortcut, target: "Open CloudGear", accentHex: "#22C47A"),
+            LauncherItem(name: "Discord", category: .app, method: .url, target: "discord://", accentHex: "#5865F2")
         ]
     }
 }
