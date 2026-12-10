@@ -27,16 +27,31 @@ _(Search and the keyboard bring Phase 1 to about 1.5–2 units. If usage is tigh
 - Music: open a playlist and an album, play from the middle, and try Shuffle.
 - Search: right-stick click from Movies & TV, type an actor's name, a genre and a year, then press Y and open a result.
 
-## Phase 2: Look and feel
+## Phase 2: Look and feel ✅ Built Dec 10, 2026 (needs testing on the Duo)
 
 - **Minimalist, less colorful look.** Monochrome graphite and white, neutral glass with no tints, plain tiles instead of colored gradients, and toned-down background art.
 - **Light / Dark / Match System.** A theme setting with all colors moved into one theme file. Liquid Glass adapts on its own.
 - **Wallpapers.** Pick one from Photos or use a built-in abstract set, with blur and dim sliders. It shows behind Home whenever a tile has no art, and you can set it per tab or once for everything.
 
-## Phase 3: Sound
+**What to check on the Duo:**
+
+- Settings › Appearance and wallpaper: switch Light, Dark and Match System. With Match System, change the iPhone's appearance in Control Center and come back.
+- In Light, check the Home hero text, Movies & TV title logos (they turn into dark silhouettes) and the Guide.
+- Pick a built-in wallpaper, then a photo, and drag Blur and Dim. Turn on "One per tab" and give Music a different one. Select a Home tile with no cover art: the wallpaper should show and stay put as you move between art-less tiles.
+
+## Phase 3: Sound ✅ Built Dec 10, 2026 (needs testing on the Duo)
 
 - **UI sounds.** Original short clicks and whooshes for moving, selecting, going back, launching and switching tabs, with an on/off and volume setting. They mix with other audio and follow the silent switch.
 - **Background music while Apple Music is idle.** Loops your own track from Files, or a built-in original ambient loop. Copyrighted console menu music can't be bundled, but you can import your own. It fades out when Apple Music starts, a video plays or a game launches, and fades back in on return.
+
+**What to check on the Duo:**
+
+- Settings › Sound › Play the sounds. Move around Home holding the d-pad: the ticks shouldn't stack up or crackle.
+- Background music starts on its own (built-in loop). Start Apple Music: it fades out within a couple of seconds. Pause Apple Music: it fades back in.
+- Play a video: it fades out, and comes back after you close the player.
+- Launch a game: it fades out at once and comes back when you return to DuoHome.
+- Import an MP3 or M4A from Files as your own track.
+- Flip the silent switch on: both UI sounds and the music go quiet.
 
 ## Phase 4: Smarter library (needs a quick test first)
 
