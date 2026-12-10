@@ -11,13 +11,17 @@ permissions:
 
 jobs:
   build:
-    # GitHub's Xcode 27 image, so the app is built with the iOS 27 SDK the Duo needs.
-    runs-on: xcode-27
+    # Standard macOS runner. (The xcode-27 image never got assigned a machine.)
+    runs-on: macos-26
     steps:
       - uses: actions/checkout@v4
 
-      - name: Show toolchain
+      - name: Use the newest Xcode on the runner
         run: |
+          ls -d /Applications/Xcode*.app
+          XCODE=$(ls -d /Applications/Xcode_*.app | grep -iv beta | sort -V | tail -1)
+          echo "Using $XCODE"
+          sudo xcode-select -s "$XCODE"
           xcodebuild -version
           xcodebuild -showsdks | grep -i iphoneos
 
