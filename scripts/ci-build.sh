@@ -10,7 +10,7 @@ set -euo pipefail
 XCODE=$(ls -d /Applications/Xcode_*.app | grep -iv beta | sort -V | tail -1)
 echo "Using $XCODE"
 sudo xcode-select -s "$XCODE"
-XCODE_VER=$(xcodebuild -version | head -1 | awk '{print $2}')
+XCODE_VER=$(xcodebuild -version | awk 'NR==1 {print $2}')
 SDK_VER=$(xcrun --sdk iphoneos --show-sdk-version)
 echo "Xcode $XCODE_VER, iOS SDK $SDK_VER"
 
