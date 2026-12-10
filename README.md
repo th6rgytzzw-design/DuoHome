@@ -24,15 +24,24 @@ iPhone Duo only fills its inner display for apps built with the iOS 27.1 SDK. Gi
 
 Sideload `DuoHome.ipa` the same way you install your other apps (Sideloadly, SideStore, AltStore, and so on).
 
-## 3. Hook up your apps
+## 3. Add your apps and games
 
-Each tile opens its app in one of three ways. You choose the way when you add the tile (Y button, or **+**) or edit it (X button, or press and hold the tile). New tiles start on **Bundle ID**.
+Press **Y** on Home (or tap **+**, or Guide › Add to library) to open the **Add** screen. Type with the controller keyboard or tap the search field for the iOS keyboard, and switch tabs with **L2/R2**:
+
+- **App Store:** search the store and press **A** to add an app. It's added with its real icon and its bundle ID, so it opens instantly with no shortcut. Games go to the Games shelf and get box art automatically (see Artwork).
+- **Installed:** every app on your iPhone, sideloaded ones included, like your nx2apple Switch games. Apps that aren't from the App Store go to **Games** unless DuoHome recognizes them (Kodi goes to Media, RewindBox to Emulators). If iOS won't let DuoHome list your apps, this tab says so; use App Store search or add a tile by hand.
+- **RewindBox game:** type a game's name as RewindBox shows it, then pick its console. See "RewindBox games" below.
+
+Press **Y** on a result to change which shelf it goes on (or press and hold it), and **View (⧉)** or the pencil button to add a tile by hand.
+
+Each tile opens its app one of four ways. Change it by editing the tile (X button, or press and hold the tile).
 
 | Method | How it works | Use it for |
 |---|---|---|
 | **Bundle ID** *(default)* | Opens the app instantly with no Shortcuts flash. If it ever fails, the tile's optional **fallback shortcut** runs instead | Any app whose bundle ID you know (your sideloading app shows it) |
 | **Shortcut** | Runs a Shortcut that opens the app. Shortcuts shows up for a split second. | Anything, sideloaded apps included |
 | **URL scheme** | Opens the app directly, e.g. `infuse://` | Apps that register a scheme |
+| **RewindBox game** | Opens one game straight in RewindBox | Your RewindBox library (needs the patch below) |
 
 **Finding a bundle ID:** Sideloadly, SideStore and AltStore show each app's bundle ID. Sideloading can change it (for example adding your team ID), so copy it from there rather than guessing. App Store apps keep their usual ID, like `com.firecore.infuse`. Switching an existing Shortcut tile to Bundle ID keeps its shortcut as the fallback.
 
@@ -45,7 +54,9 @@ The sample tiles are already set up this way:
 - **RewindBox** uses a shortcut named "Open RewindBox"
 - **CloudGear** uses a shortcut named "Open CloudGear"
 
-**Switch games built with nx2apple:** each game is its own app, so add one tile per game, each with its own "Open …" shortcut.
+**Switch games built with nx2apple:** each game is its own app, so add each one from **Add › Installed**. It opens by bundle ID and gets box art, a banner and a logo from SteamGridDB. Set its **Console** to Switch in the editor if you like; it shows on the Games shelf.
+
+**RewindBox games:** RewindBox can't open a specific game from a link on its own, so `Extras/RewindBox` has a small patch that adds `neostation://play?title=…&system=…` links, with instructions. Apply it when you build RewindBox from source on your Mac. Until then, RewindBox game tiles open RewindBox to its library.
 
 **Apps you build yourself (Kodi, RewindBox):** add a URL scheme to their Info.plist, for example:
 
@@ -59,7 +70,9 @@ The sample tiles are already set up this way:
 
 Then switch the tile to **URL scheme** with `kodiduo://`. The app opens instantly without the Shortcuts flash.
 
-**Cover art:** edit a tile, then tap **Add cover art** and pick any image from Photos.
+**Artwork:** tiles can have four kinds of art: square tile art, portrait **box art** (on the Games shelf), a wide **banner** (behind the tile when it's selected) and a **logo** (shown instead of the name above Play). Add a free SteamGridDB API key in **Settings › Artwork** (get it at steamgriddb.com › Preferences › API), and new games and emulators get all four by name automatically. **Fill in missing art for games** there does your existing tiles. To pick different images, edit a tile and tap **Find art on SteamGridDB**; you can also use a photo for the tile art.
+
+**Games shelf:** big box art with each game's console and when you last played it, most recent first.
 
 ## 4. Make it feel like a console
 
@@ -85,7 +98,7 @@ The **Movies & TV** tab turns your TorBox files into a Netflix-style library, ev
 
 **Search:** press the **Search** button at the top of Movies & TV (press up from the first row), or click the right stick. Search by title, actor, director, genre or year (`1999`, `90s`), and the poster grid updates as you type. With a controller you type on a glass on-screen keyboard: the d-pad or stick moves between keys, A types, B deletes (and hides the keyboard when the text is empty), X adds a space, Y jumps to the results, L1/R1 move the cursor, and Menu switches between lowercase, caps and symbols. Tap the search field to use the normal iOS keyboard instead.
 
-**Player controls:** A pauses, ←/→ skip 10 seconds, L1/R1 skip 30 seconds, X changes the audio track, Y changes subtitles, ↑ switches between **Fit**, **Fill** (crop to the screen) and **Stretch**, and B closes the player. Your Fit / Fill / Stretch choice is remembered.
+**Player controls:** A pauses, ←/→ skip 10 seconds, L1/R1 skip 30 seconds, X opens the **Audio** list, Y opens **Subtitles**, ↑ switches between **Fit**, **Fill** (crop to the screen) and **Stretch**, and B closes the player. In the Audio or Subtitles list, ↑/↓ move, A chooses, X/Y switch lists and B closes it; you can also scroll and tap. Your Fit / Fill / Stretch choice is remembered.
 
 ## Music
 
@@ -94,6 +107,8 @@ The **Music** tab controls the Apple Music app. It shows big artwork for what's 
 Tap a playlist or album (or press A) to open its songs in a floating window. Pick any song to play from there, or shuffle the whole thing.
 
 **Controls:** A opens the selected playlist or album, Y pauses, and L1/R1 skip to the previous or next track. In the song window, ↑/↓ move, A plays from the selected song, X shuffles and B closes it.
+
+**Search:** tap **Search** in the Music tab or click the right stick. The **Apple Music** tab searches Apple's catalog for songs, albums and artists and plays them through the Music app (this needs an Apple Music subscription; albums play in order and artists play their best-known songs). The **Your library** tab searches your playlists, albums, artists and songs. A plays, Y pauses, L2/R2 switch tabs.
 
 ## Look and feel
 
@@ -109,7 +124,7 @@ DuoHome is monochrome: graphite and white in Dark, paper and ink in Light, with 
 **Settings › Sound:**
 
 - **UI sounds:** short original clicks and whooshes for moving, hitting the end of a row, selecting, going back, switching tabs and launching. Turn them off or set the volume there.
-- **Background music:** plays while Apple Music is idle. Choose the built-in ambient loop, or import your own track from Files (MP3, M4A, WAV or AIFF). Copyrighted console menu music can't come with the app, but you can import your own copy. It fades out when Apple Music or another app starts playing, when a video plays or when you launch a game, and fades back in when you come back.
+- **Background music:** plays while Apple Music is idle. Settings › Sound shows what it's doing right now (playing, or why it's paused). Choose the built-in ambient loop, or import your own track from Files (MP3, M4A, WAV or AIFF). Copyrighted console menu music can't come with the app, but you can import your own copy. It fades out when Apple Music or another app starts playing, when a video plays or when you launch a game, and fades back in when you come back.
 
 Both mix with your other audio and follow the silent switch, so with the switch on you won't hear either.
 
@@ -128,10 +143,10 @@ Press **Menu** to open the Guide, then choose **Discord**. It opens Discord's ow
 | A | Open |
 | B | Close menus |
 | X | Manage selected |
-| Y | Add |
+| Y | Add (App Store, installed apps, RewindBox games) |
 | L1 / R1 (or up / down) | Switch shelf: All · Games · Emulators · Media · Apps |
 | L2 / R2 | Switch tabs: Home · Movies & TV · Music |
-| Right stick click | Search Movies & TV |
+| Right stick click | Search Movies & TV or Music |
 | Menu (≡) | Guide: tabs, Discord, recently played, add, settings |
 | View (⧉) | Settings |
 
@@ -156,7 +171,10 @@ DuoHome/
   Wallpaper.swift            Wallpaper settings, built-in abstract wallpapers, blur and dim
   AppearanceSettingsView.swift  Settings › Appearance and wallpaper
   Sound/                     Synthesized UI sounds, background music, Settings › Sound
-  Keyboard/                  Reusable controller keyboard and search field
+  Apps/                      Add screen: App Store search, installed apps, RewindBox games
+  Art/                       SteamGridDB client, art auto-fill and the artwork picker
+Extras/RewindBox/            Patch that adds play links to RewindBox, with instructions
+  Keyboard/                  Reusable controller keyboard, search field and full-screen search layout
   Media/                     Movies & TV: TorBox, TMDB, browse rows, search, detail pages, VLC player
   Music/                     Apple Music control, playlists and albums, song window
   GuideView.swift            Slide-out Guide panel (Menu button)
@@ -171,7 +189,6 @@ DuoHome/
 
 ## Ideas to vibe-code next
 
-- Fetch cover art automatically (for example from SteamGridDB, with your own API key)
 - A grid view for big libraries, plus favorites and folders
 - A different layout for the outer display than for the inner display
 - Show each tile's controller layout before you launch it

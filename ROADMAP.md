@@ -25,14 +25,14 @@ _(Search and the keyboard bring Phase 1 to about 1.5–2 units. If usage is tigh
 - **Light / Dark / Match System.** A theme setting with all colors moved into one theme file. Liquid Glass adapts on its own.
 - **Wallpapers.** Pick one from Photos or use a built-in abstract set, with blur and dim sliders. It shows behind Home whenever a tile has no art, and you can set it per tab or once for everything.
 
-## Phase 3: Sound ✅ UI sounds done · background music doesn't work yet (fix moved to Phase 4)
+## Phase 3: Sound ✅ UI sounds done · background music fixed in Phase 4 (needs testing)
 
 - **UI sounds.** Original short clicks and whooshes for moving, selecting, going back, launching and switching tabs, with an on/off and volume setting. They mix with other audio and follow the silent switch.
 - **Background music while Apple Music is idle.** Loops your own track from Files, or a built-in original ambient loop. Copyrighted console menu music can't be bundled, but you can import your own. It fades out when Apple Music starts, a video plays or a game launches, and fades back in on return.
 
-## Phase 4: Smarter library (needs a quick test first)
+## Phase 4: Smarter library ✅ Built Dec 10, 2026 (needs testing on the Duo)
 
-**Fix first (found in testing, Dec 10, 2026):**
+**Fix first (found in testing, Dec 10, 2026):** ✅ both fixed in this build.
 
 - **Background music doesn't play.** UI sounds work, so the audio session itself is fine. Check, in order:
   1. Whether the built-in loop gets generated and the player starts (add a status line in Settings › Sound).
@@ -50,13 +50,43 @@ _(Search and the keyboard bring Phase 1 to about 1.5–2 units. If usage is tigh
   4. Maybe later, a Share-sheet extension (this costs an extra app ID when sideloading).
 - **Cover art and icons for apps and games.** App Store apps get their real icon and name from the App Store search above. Games and sideloaded apps get box art, wide banners, logos and icons from SteamGridDB (needs a free API key) by game name, with a "pick another image" option.
 
-## Phase 5: Game tiles for the apps you already use
+**What was built:**
+
+- Background music: a manual fade replaces AVAudioPlayer's (which can leave a just-started player silent), Apple Music is detected with iOS's "other audio" signal instead of the Music app's play state, and Settings › Sound shows a status line ("Playing", or why it's paused).
+- Player: a glass Audio / Subtitles list replaces the system menu. X and Y open it.
+- The **Add** screen (Y, +, Guide) with App Store, Installed and RewindBox game tabs, on the controller keyboard.
+- Apple Music search (Search button or R3 in Music) with Apple Music and Your library tabs.
+- Four kinds of art per tile, SteamGridDB auto-fill for new games, Settings › Artwork (key and "fill in missing art"), and Find art in the tile editor.
+
+**What to check on the Duo:**
+
+- Background music: does Settings › Sound say "Playing"? If not, what does it say? Then start and pause Apple Music, play a video, and launch a game.
+- Player: X opens Audio and Y opens Subtitles. Scroll the list by touch, pick one, and try it with the controller.
+- Add › App Store: search "Infuse" and add it. It should arrive with its real icon and open instantly.
+- Add › Installed: does the list show your apps, nx2apple games included? (This uses a private API iOS may block; the tab says so if it does.) Do the icons load?
+- Settings › Artwork: add a SteamGridDB key, add a game, and see box art, a banner and a logo arrive. Edit the tile › Find art and pick different images.
+- Music › Search: find a song in Apple Music and play it, then an album and an artist. Try Your library.
+
+## Phase 5: Game tiles for the apps you already use ✅ Built Dec 10, 2026 (needs testing on the Duo)
 
 Built-in emulators are dropped. The user mostly plays GameCube/Wii, PS2, DS, 3DS and Switch, which need JIT or are too heavy to build in. (DS alone could run without JIT someday, but it isn't worth it for now.)
 
 - **One tile per nx2apple Switch game.** Each build is its own app, so it opens by bundle ID. The installed-app picker from Phase 4 (or typing the bundle ID) adds it, and SteamGridDB fills in box art, a banner and a logo automatically.
 - **One tile per RewindBox game (Wii/GC, PS2, DS, 3DS).** First check whether RewindBox (github.com/TarbleFR/RewindBox) can open a specific game from a link, via a URL scheme or a game-ID parameter. If it can, each game becomes its own tile with art. If not, ask the user about patching that into their RewindBox build, since they already build a patched copy.
 - **A Games shelf view.** Big box art and the last-played date for games, separate from media apps and tools.
+
+**What was built:**
+
+- nx2apple games: add each from **Add › Installed** (opens by bundle ID; art from SteamGridDB). A **Console** field labels it Switch.
+- RewindBox can't open a game from a link (checked Dec 10, 2026: it only handles `neostation://retroarch?games=…` for RetroArch's library). The user chose a patch: `Extras/RewindBox/rewindbox-play-links.patch` adds `neostation://play?title=…&system=…`, applies cleanly to RewindBox 0.0.11 and `main`, and isn't compiled yet (no Flutter here). DuoHome has a **RewindBox game** launch method and an Add tab for it; without the patch those tiles open RewindBox.
+- The Games shelf: portrait box art, console and last-played date, most recent first. Banners fill the backdrop and logos replace the name above Play.
+
+**What to check on the Duo:**
+
+- Games shelf: big box art, console and "last played" under each, and the most recently played first.
+- Select a game with a banner: it fills the background. With a logo: it replaces the name.
+- Add an nx2apple game from Installed and launch it.
+- Add a RewindBox game: before the patch it opens RewindBox. After building RewindBox with the patch, it should open the game.
 
 ## Test results (Dec 10, 2026)
 
