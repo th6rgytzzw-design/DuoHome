@@ -9,6 +9,10 @@ struct MusicView: View {
 
     @State private var rowIndex = 0
     @State private var columns: [Int: Int] = [:]
+    /// The playlist or album whose songs are showing in the floating window.
+    @State private var openItem: MusicShelfItem?
+    @State private var windowTracks: [MPMediaItem] = []
+    @State private var trackFocus = 0
 
     private var shelves: [(title: String, items: [MusicShelfItem])] {
         var result: [(title: String, items: [MusicShelfItem])] = []
@@ -43,6 +47,22 @@ struct MusicView: View {
                 }
             }
             .frame(width: size.width, height: size.height, alignment: .topLeading)
+        }
+        .overlay {
+            if let openItem {
+                TrackListWindow(
+                    item: openItem,
+                    tracks: windowTracks,
+                    focus: trackFocus,
+                    nowPlayingID: music.nowPlayingItemID,
+                    isPlaying: music.isPlaying,
+                    controllerConnected: controller.controllerName != nil,
+                    onPlay: { playTrack(at: $0) },
+                    onShuffle: { shuffleOpenItem() },
+                    onClose: { closeTracks() }
+                )
+                .transition(.scale(scale: 0.94).combined(with: .opacity))
+            }
         }
         .onReceive(nav.sectionEvents) { handle($0) }
         .onAppear {
@@ -121,7 +141,11 @@ struct MusicView: View {
                                         MusicCard(item: item, size: cardSize,
                                                   focused: index == rowIndex && itemIndex == (columns[index] ?? 0))
                                             .id(item.id)
-                                            .onTapGesture { music.play(item) }
+                                            .onTapGesture {
+                                                rowIndex = index
+                                                columns[index] = itemIndex
+                                                openTracks(for: item)
+                                            }
                                     }
                                 }
                                 .padding(.vertical, 10)
@@ -140,7 +164,7 @@ struct MusicView: View {
                 }
                 if controller.controllerName != nil {
                     HStack(spacing: 16) {
-                        Hint(glyph: "A", text: "Play")
+                        Hint(glyph: "A", text: "Songs")
                         Hint(glyph: "Y", text: "Pause")
                         Hint(glyph: "L1", text: "Previous")
                         Hint(glyph: "R1", text: "Next")
@@ -156,7 +180,68 @@ struct MusicView: View {
         }
     }
 
+    // MARK: Track list window
+
+    private func openTracks(for item: MusicShelfItem) {
+        let tracks = item.collection.items
+        guard !tracks.isEmpty else {
+            nav.showToast("\(item.name) has no songs on this iPhone.")
+            return
+        }
+        windowTracks = tracks
+        // Start on the song that's playing if it's in here, otherwise the first song.
+        trackFocus = tracks.firstIndex { $0.persistentID == music.nowPlayingItemID } ?? 0
+        withAnimation(.spring(response: 0.32, dampingFraction: 0.86)) { openItem = item }
+        Haptics.tick()
+    }
+
+    private func closeTracks() {
+        withAnimation(.easeOut(duration: 0.2)) { openItem = nil }
+    }
+
+    private func playTrack(at index: Int) {
+        guard let item = openItem, windowTracks.indices.contains(index) else { return }
+        trackFocus = index
+        music.play(item, from: windowTracks[index])
+        Haptics.launch()
+    }
+
+    private func shuffleOpenItem() {
+        guard let item = openItem else { return }
+        music.play(item, shuffled: true)
+        nav.showToast("Shuffling \(item.name)")
+        Haptics.launch()
+    }
+
+    private func handleTracks(_ button: PadButton) {
+        switch button {
+        case .up, .down:
+            let next = min(max(trackFocus + (button == .up ? -1 : 1), 0), max(windowTracks.count - 1, 0))
+            if next != trackFocus { trackFocus = next; Haptics.tick() } else { Haptics.bump() }
+        case .a:
+            playTrack(at: trackFocus)
+        case .x:
+            shuffleOpenItem()
+        case .y:
+            music.togglePlayPause()
+        case .l1:
+            music.previous()
+        case .r1:
+            music.next()
+        case .b:
+            closeTracks()
+        default:
+            break
+        }
+    }
+
+    // MARK: Input
+
     private func handle(_ button: PadButton) {
+        if openItem != nil {
+            handleTracks(button)
+            return
+        }
         let shelves = self.shelves
         switch button {
         case .y:
@@ -187,10 +272,7 @@ struct MusicView: View {
             let next = min(max(col + (button == .left ? -1 : 1), 0), items.count - 1)
             if next != col { columns[row] = next; Haptics.tick() } else { Haptics.bump() }
         case .a:
-            if items.indices.contains(col) {
-                music.play(items[col])
-                nav.showToast("Playing \(items[col].name)")
-            }
+            if items.indices.contains(col) { openTracks(for: items[col]) }
         default:
             break
         }

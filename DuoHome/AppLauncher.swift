@@ -15,12 +15,20 @@ enum AppLauncher {
             return await UIApplication.shared.open(url, options: [:])
 
         case .shortcut:
-            guard !target.isEmpty, let url = shortcutURL(name: target, input: item.shortcutInput) else { return false }
-            return await UIApplication.shared.open(url, options: [:])
+            return await runShortcut(named: target, input: item.shortcutInput)
 
         case .bundleID:
-            return PrivateWorkspace.open(bundleID: target)
+            // Instant, no Shortcuts flash. The fallback shortcut covers a wrong or changed bundle ID.
+            if PrivateWorkspace.open(bundleID: target) { return true }
+            return await runShortcut(named: item.fallbackShortcut, input: item.shortcutInput)
         }
+    }
+
+    @MainActor
+    private static func runShortcut(named name: String, input: String) async -> Bool {
+        let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty, let url = shortcutURL(name: trimmed, input: input) else { return false }
+        return await UIApplication.shared.open(url, options: [:])
     }
 
     /// shortcuts://run-shortcut?name=Open%20Kodi[&input=text&text=...]

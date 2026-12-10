@@ -196,7 +196,7 @@ struct LauncherSection: View {
     }
 
     private func startAdding() {
-        var item = LauncherItem(name: "", category: .game, method: .shortcut, target: "")
+        var item = LauncherItem.blank()
         if case .category(let category) = shelf { item.category = category }
         nav.editing = item
     }

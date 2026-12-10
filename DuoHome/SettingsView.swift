@@ -94,6 +94,8 @@ struct SettingsView: View {
                     LabeledContent("Y", value: "Add (Home), play (Movies & TV), pause (Music)")
                     LabeledContent("L1 / R1", value: "Shelves, seasons, skip tracks")
                     LabeledContent("L2 / R2", value: "Home · Movies & TV · Music")
+                    LabeledContent("Right stick click", value: "Search Movies & TV")
+                    LabeledContent("↑ in the player", value: "Fit · Fill · Stretch")
                     LabeledContent("Menu (≡)", value: "Guide")
                     LabeledContent("View (⧉)", value: "Settings")
                 }

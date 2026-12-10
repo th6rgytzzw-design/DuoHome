@@ -55,26 +55,27 @@ enum Shelf: Hashable {
 // MARK: - How an item gets opened
 
 enum LaunchMethod: String, Codable, CaseIterable, Identifiable {
-    case shortcut, url, bundleID
+    // Order matters: it's the order the editor lists them in, and Bundle ID is the default.
+    case bundleID, shortcut, url
 
     var id: String { rawValue }
 
     var title: String {
         switch self {
+        case .bundleID: return "Bundle ID"
         case .shortcut: return "Shortcut"
         case .url: return "URL scheme"
-        case .bundleID: return "Bundle ID (experimental)"
         }
     }
 
     var help: String {
         switch self {
+        case .bundleID:
+            return "Opens the app instantly, with no Shortcuts flash. Your sideloading app (Sideloadly, SideStore, AltStore) shows each app's bundle ID; sideloading can change it, so copy it from there. If it ever fails to open, DuoHome runs the fallback shortcut instead."
         case .shortcut:
-            return "Works for any app, sideloaded ones included. In Shortcuts, make a shortcut with a single Open App action (for example “Open Kodi”) and type its exact name here."
+            return "Works for any app, sideloaded ones included, but Shortcuts flashes on screen for a moment. In Shortcuts, make a shortcut with a single Open App action (for example “Open Kodi”) and type its exact name here."
         case .url:
             return "Opens the app directly with no Shortcuts hop. Only works for apps that register a URL scheme, like infuse://. For apps you build yourself, you can add one to their Info.plist."
-        case .bundleID:
-            return "Uses a private iOS API that only sideloaded apps can call. Newer iOS versions may block it; if it doesn't open, switch to Shortcut."
         }
     }
 }
@@ -88,13 +89,20 @@ struct LauncherItem: Identifiable, Codable, Equatable {
     var method: LaunchMethod
     var target: String
     var shortcutInput: String = ""
+    /// Bundle ID tiles run this shortcut if opening by bundle ID fails.
+    var fallbackShortcut: String = ""
     var accentHex: String = "#5B8CFF"
     var hasArt: Bool = false
     var lastLaunched: Date? = nil
     var launchCount: Int = 0
 
     enum CodingKeys: String, CodingKey {
-        case id, name, category, method, target, shortcutInput, accentHex, hasArt, lastLaunched, launchCount
+        case id, name, category, method, target, shortcutInput, fallbackShortcut, accentHex, hasArt, lastLaunched, launchCount
+    }
+
+    /// A blank tile for the editor. New tiles open by bundle ID, with a shortcut as the fallback.
+    static func blank(category: ItemCategory = .game) -> LauncherItem {
+        LauncherItem(name: "", category: category, method: .bundleID, target: "")
     }
 }
 
@@ -108,6 +116,7 @@ extension LauncherItem {
         method = try c.decodeIfPresent(LaunchMethod.self, forKey: .method) ?? .shortcut
         target = try c.decodeIfPresent(String.self, forKey: .target) ?? ""
         shortcutInput = try c.decodeIfPresent(String.self, forKey: .shortcutInput) ?? ""
+        fallbackShortcut = try c.decodeIfPresent(String.self, forKey: .fallbackShortcut) ?? ""
         accentHex = try c.decodeIfPresent(String.self, forKey: .accentHex) ?? "#5B8CFF"
         hasArt = try c.decodeIfPresent(Bool.self, forKey: .hasArt) ?? false
         lastLaunched = try c.decodeIfPresent(Date.self, forKey: .lastLaunched)

@@ -73,6 +73,13 @@ struct RootView: View {
                     .padding(14)
                     .transition(.move(edge: .leading).combined(with: .opacity))
                 }
+
+                if nav.showMediaSearch {
+                    MediaSearchView(startsWithControllerKeyboard: controller.controllerName != nil)
+                        .frame(width: size.width, height: size.height)
+                        .transition(.opacity)
+                        .zIndex(2)
+                }
             }
             .frame(width: size.width, height: size.height)
             .background { HeroBackdrop(backdrop: nav.backdrop) }
@@ -128,6 +135,12 @@ struct RootView: View {
             return
         }
 
+        // Search takes every button, Menu included (it toggles caps on the keyboard).
+        if nav.showMediaSearch {
+            nav.overlayEvents.send(button)
+            return
+        }
+
         if nav.showGuide {
             switch button {
             case .up: moveGuide(by: -1)
@@ -161,7 +174,7 @@ struct RootView: View {
     }
 
     private func addTile() {
-        nav.editing = LauncherItem(name: "", category: .game, method: .shortcut, target: "")
+        nav.editing = LauncherItem.blank()
     }
 
     // MARK: Guide

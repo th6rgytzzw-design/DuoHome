@@ -17,7 +17,10 @@ struct NowPlayingInfo: Equatable {
 }
 
 struct MusicShelfItem: Identifiable {
+    enum Kind { case playlist, album }
+
     let id: String
+    let kind: Kind
     let name: String
     let subtitle: String
     let artwork: UIImage?
@@ -31,6 +34,8 @@ final class MusicController: ObservableObject {
 
     @Published private(set) var authorization: MPMediaLibraryAuthorizationStatus = MPMediaLibrary.authorizationStatus()
     @Published private(set) var nowPlaying: NowPlayingInfo?
+    /// The library ID of the song that's playing, to mark it in track lists.
+    @Published private(set) var nowPlayingItemID: MPMediaEntityPersistentID?
     @Published private(set) var isPlaying = false
     @Published private(set) var elapsed: Double = 0
     @Published private(set) var playlists: [MusicShelfItem] = []
@@ -93,8 +98,10 @@ final class MusicController: ObservableObject {
         elapsed = player.currentPlaybackTime.isFinite ? player.currentPlaybackTime : 0
         guard let item = player.nowPlayingItem else {
             nowPlaying = nil
+            nowPlayingItemID = nil
             return
         }
+        if nowPlayingItemID != item.persistentID { nowPlayingItemID = item.persistentID }
         let title = item.title ?? "Unknown song"
         let artist = item.artist ?? ""
         let id = "\(item.persistentID)|\(title)|\(artist)"
@@ -133,8 +140,12 @@ final class MusicController: ObservableObject {
         if player.currentPlaybackTime > 4 { player.skipToBeginning() } else { player.skipToPreviousItem() }
     }
 
-    func play(_ item: MusicShelfItem) {
-        player.setQueue(with: item.collection)
+    /// Plays a playlist or album from the top, from a chosen song, or shuffled.
+    func play(_ item: MusicShelfItem, from track: MPMediaItem? = nil, shuffled: Bool = false) {
+        player.shuffleMode = shuffled ? .songs : .off
+        let descriptor = MPMusicPlayerMediaItemQueueDescriptor(itemCollection: item.collection)
+        if let track, !shuffled { descriptor.startItem = track }
+        player.setQueue(with: descriptor)
         player.play()
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { [weak self] in self?.refresh() }
     }
@@ -149,6 +160,7 @@ final class MusicController: ObservableObject {
         playlists = lists.filter { $0.count > 0 }.prefix(40).map { list in
             MusicShelfItem(
                 id: "playlist-\(list.persistentID)",
+                kind: .playlist,
                 name: list.name ?? "Playlist",
                 subtitle: "\(list.count) songs",
                 artwork: list.representativeItem?.artwork?.image(at: size),
@@ -164,6 +176,7 @@ final class MusicController: ObservableObject {
             let item = album.representativeItem
             return MusicShelfItem(
                 id: "album-\(item?.albumPersistentID ?? 0)-\(item?.albumTitle ?? "")",
+                kind: .album,
                 name: item?.albumTitle ?? "Album",
                 subtitle: item?.albumArtist ?? item?.artist ?? "",
                 artwork: item?.artwork?.image(at: size),

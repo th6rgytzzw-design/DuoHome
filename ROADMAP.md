@@ -2,7 +2,7 @@
 
 Ordered by how easy and certain each item is. Each phase fits in one session.
 
-## Phase 1: Quick wins (straightforward)
+## Phase 1: Quick wins ✅ Built Dec 10, 2026 (needs testing on the Duo)
 
 - **Fix the Movies & TV scrolling.** As reported: when scrolling down through the categories they don't stay in one spot, and the categories themselves jump around. Likely cause: lazy rows of different heights get re-measured while the focused card scales up, and `scrollTo` fights that. Fix: fixed row heights, the focused card's scale effect drawn as an overlay instead of affecting layout, and iOS 17 `scrollPosition(id:)` with `scrollTargetLayout` so each row snaps into one spot under the hero.
 - **Launch by Bundle ID by default (tested: works).** This drops the Shortcuts flash for apps whose bundle ID we know, and Shortcut stays as the fallback.
@@ -18,6 +18,14 @@ Ordered by how easy and certain each item is. Each phase fits in one session.
   - It's built once and reused later for Apple Music search and App Store search in Phase 4.
 
 _(Search and the keyboard bring Phase 1 to about 1.5–2 units. If usage is tight, split them into their own session.)_
+
+**What to check on the Duo:**
+
+- Movies & TV: hold ↓ through all the rows and back up. Each row should land in the same spot under the hero with nothing jumping. Touch scrolling should snap row by row too.
+- A tile set to Bundle ID opens with no Shortcuts flash, and a wrong bundle ID falls back to its shortcut.
+- In the player, ↑ cycles Fit → Fill → Stretch (also the button next to Subtitles). Try it on a 2.39:1 movie.
+- Music: open a playlist and an album, play from the middle, and try Shuffle.
+- Search: right-stick click from Movies & TV, type an actor's name, a genre and a year, then press Y and open a result.
 
 ## Phase 2: Look and feel
 
