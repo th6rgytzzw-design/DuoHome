@@ -171,6 +171,31 @@ Movies & TV becomes **Watch**, with pills along the top: For You (today's rows) 
   - The provider's own movies and series, folded into All Movies and All Shows.
   - A Recent Channels row on Home.
 
+## Phase 10: Cloud (planned)
+
+A **Cloud** tab for GeForce NOW games played through CloudGear (the user plays GeForce NOW Ultimate in CloudGear for its maximum quality: 5K/120, AV1, HDR, 7.1).
+
+- **One tile per game,** with box art, banner and logo from SteamGridDB, on a grid like the Games shelf (last played, most recent first). A Recent Cloud Games row joins Home.
+- **Adding games:** an Add › Cloud tab that searches by name.
+  - It could use NVIDIA's public supported-games list, so only GeForce NOW titles show up. That needs checking: it's an unofficial JSON file.
+  - You can also type any name.
+- **Launching:** CloudGear has **Quick Launch bookmarks**, made from a game's page (Share › Save quick launch) or during play, that go straight into a game. Its Home Screen widgets launch them from outside the app.
+  - Its documentation names no URL scheme or Shortcuts action for other apps, but the widgets show the app can be opened straight into a bookmark.
+  - **Step 1 (quick test):** find how. DuoHome can list the URL schemes an installed app registers through the same private API as Add › Installed, or ask CloudGear's developer (Bitwise Solutions) for a launch link or a Shortcuts "Open bookmark" action.
+  - **If there's a link:** each tile goes straight into its game in one press.
+  - **Fallback that works today:** the tile opens CloudGear by bundle ID, with the background music faded and the game marked as played. You pick the matching Quick Launch bookmark there (one extra press).
+- Playing in DuoHome's own browser isn't the goal: CloudGear is what unlocks GeForce NOW's top quality on iPhone.
+
+## Phase 11: Smart Home (planned; needs a quick test first)
+
+A tab for the apartment's Apple Home setup, driven by the controller. (Needs a name that doesn't clash with the Home tab: "Rooms" or "Smart Home".)
+
+- **Quick test first:** HomeKit needs the `com.apple.developer.homekit` entitlement, and sideloading has to keep it when signing. Build a tiny test that lists homes and accessories before building the tab.
+- **Content:**
+  - Rooms and accessories as glass tiles. That includes the WiZ bulbs, with A toggling and ←/→ dimming.
+  - Scenes, and camera tiles: Scrypted/Blink cameras in Apple Home, through HomeKit's live camera view.
+- **Movie mode:** a scene that runs automatically when something starts playing in Watch (for example, dim the lights), and another when it stops. Each can be picked or turned off in Settings.
+
 ## Work in progress
 
 - **Discord in the Guide:** a more seamless integration when you press Menu, rather than a separate tile or full-screen panel. Ideas to explore: a Discord row in the Guide with unread counts and your voice channel, and the web client as a side panel next to the current tab. Details to be decided.
