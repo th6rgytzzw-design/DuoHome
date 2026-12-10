@@ -30,15 +30,13 @@ Ordered by how easy and certain each item is. Each phase fits in one session.
   4. Maybe later, a Share-sheet extension (this costs an extra app ID when sideloading).
 - **Cover art and icons for apps and games.** App Store apps get their real icon and name from the App Store search above. Games and sideloaded apps get box art, wide banners, logos and icons from SteamGridDB (needs a free API key) by game name, with a "pick another image" option.
 
-## Phase 5: Big project — built-in emulators
+## Phase 5: Game tiles for the apps you already use
 
-Play retro games inside DuoHome instead of handing off to RewindBox.
+Built-in emulators are dropped. The user mostly plays GameCube/Wii, PS2, DS, 3DS and Switch, which need JIT or are too heavy to build in. (DS alone could run without JIT someday, but it isn't worth it for now.)
 
-- **How:** build a small libretro frontend into the app, the same core system RetroArch uses. Video goes through Metal, plus audio, controller mapping, save states, and the existing glass UI on top. Cores ship inside the app, so the sideloading tool signs them.
-- **Systems that should run well without JIT:** NES, SNES, Game Boy / Color / Advance, Genesis / Master System, maybe PS1 and N64. Start with one, such as GBA or SNES, as a proof, then add the rest.
-- **Systems that stay in other apps:** GameCube/Wii, PS2, 3DS and Switch need JIT, which iOS makes very hard for sideloaded apps. Those stay in RewindBox and nx2apple, still launched from DuoHome tiles.
-- **Games list:** ROMs come from a Files folder or your TorBox WebDAV (reusing the Movies & TV scanner). Each game becomes a tile with box art from the libretro thumbnail set.
-- **Size:** this adds a few MB per core. It's a multi-session build.
+- **One tile per nx2apple Switch game.** Each build is its own app, so it opens by bundle ID. The installed-app picker from Phase 4 (or typing the bundle ID) adds it, and SteamGridDB fills in box art, a banner and a logo automatically.
+- **One tile per RewindBox game (Wii/GC, PS2, DS, 3DS).** First check whether RewindBox (github.com/TarbleFR/RewindBox) can open a specific game from a link, via a URL scheme or a game-ID parameter. If it can, each game becomes its own tile with art. If not, ask the user about patching that into their RewindBox build, since they already build a patched copy.
+- **A Games shelf view.** Big box art and the last-played date for games, separate from media apps and tools.
 
 ## Test results (Dec 10, 2026)
 
