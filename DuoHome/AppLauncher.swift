@@ -8,6 +8,15 @@ enum AppLauncher {
     /// a misspelled shortcut name shows its own error there.)
     @MainActor
     static func launch(_ item: LauncherItem) async -> Bool {
+        // Background music fades out as the game opens and back in when you return.
+        BackgroundMusic.shared.willLaunchApp()
+        let opened = await open(item)
+        BackgroundMusic.shared.didLaunchApp(opened: opened)
+        return opened
+    }
+
+    @MainActor
+    private static func open(_ item: LauncherItem) async -> Bool {
         let target = item.target.trimmingCharacters(in: .whitespacesAndNewlines)
         switch item.method {
         case .url:

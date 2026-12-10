@@ -69,7 +69,7 @@ struct GuideView: View {
                         Text(context.date, style: .time)
                     }
                     .font(.system(size: 14, weight: .medium, design: .rounded))
-                    .foregroundStyle(Color.white.opacity(0.7))
+                    .foregroundStyle(Theme.text.opacity(0.7))
                 }
             }
             .padding(.bottom, 10)
@@ -80,7 +80,7 @@ struct GuideView: View {
                         if index == 0 || rows[index - 1].group != row.group {
                             Text(row.group.uppercased())
                                 .font(.system(size: 12, weight: .bold, design: .rounded))
-                                .foregroundStyle(Color.white.opacity(0.55))
+                                .foregroundStyle(Theme.text.opacity(0.55))
                                 .padding(.top, index == 0 ? 0 : 12)
                                 .padding(.leading, 12)
                         }
@@ -98,11 +98,11 @@ struct GuideView: View {
                             .padding(.vertical, 11)
                             .background(
                                 RoundedRectangle(cornerRadius: 14, style: .continuous)
-                                    .fill(Color.white.opacity(index == highlighted ? 0.2 : 0))
+                                    .fill(Theme.text.opacity(index == highlighted ? 0.2 : 0))
                             )
                             .overlay(
                                 RoundedRectangle(cornerRadius: 14, style: .continuous)
-                                    .strokeBorder(Color.white.opacity(index == highlighted ? 0.6 : 0), lineWidth: 1.5)
+                                    .strokeBorder(Theme.text.opacity(index == highlighted ? 0.6 : 0), lineWidth: 1.5)
                             )
                             .contentShape(Rectangle())
                         }
@@ -118,12 +118,12 @@ struct GuideView: View {
                 Hint(glyph: "B", text: "Close")
             }
             .font(.system(size: 13, weight: .semibold, design: .rounded))
-            .foregroundStyle(Color.white.opacity(0.8))
+            .foregroundStyle(Theme.text.opacity(0.8))
             .padding(.leading, 6)
         }
         .padding(20)
         .frame(maxHeight: .infinity, alignment: .top)
-        .foregroundStyle(.white)
+        .foregroundStyle(Theme.text)
         .glassEffect(.regular, in: .rect(cornerRadius: 32))
         .animation(.easeInOut(duration: 0.15), value: highlighted)
     }

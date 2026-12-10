@@ -168,6 +168,8 @@ final class VLCPlayback: ObservableObject {
         timer?.invalidate()
         timer = nil
         player.stop()
+        // Back to the mixable session UI sounds and background music use.
+        AppAudio.useAmbient()
     }
 }
 
@@ -206,7 +208,7 @@ struct PlayerView: View {
 
     var body: some View {
         ZStack {
-            Color.black.ignoresSafeArea()
+            Theme.imageShade.ignoresSafeArea()
             VLCVideoSurface(view: playback.videoView)
                 .ignoresSafeArea()
                 .onGeometryChange(for: CGSize.self) { proxy in
@@ -218,7 +220,7 @@ struct PlayerView: View {
             if (preparing || playback.isBuffering) && errorText == nil {
                 ProgressView()
                     .controlSize(.large)
-                    .tint(.white)
+                    .tint(Theme.text)
                     .padding(22)
                     .glassEffect(.regular, in: .circle)
             }
@@ -229,9 +231,12 @@ struct PlayerView: View {
                     Text(errorText)
                         .font(.system(size: 16, weight: .semibold, design: .rounded))
                         .multilineTextAlignment(.center)
-                    Button("Close", action: close).buttonStyle(.glassProminent)
+                    Button(action: close) {
+                        Text("Close").foregroundStyle(Theme.onProminent)
+                    }
+                    .prominentGlassButton()
                 }
-                .foregroundStyle(.white)
+                .foregroundStyle(Theme.text)
                 .padding(28)
                 .frame(maxWidth: 460)
                 .glassEffect(.regular, in: .rect(cornerRadius: 28))
@@ -245,7 +250,7 @@ struct PlayerView: View {
             if let banner {
                 Text(banner)
                     .font(.system(size: 15, weight: .semibold, design: .rounded))
-                    .foregroundStyle(.white)
+                    .foregroundStyle(Theme.text)
                     .padding(.horizontal, 16)
                     .padding(.vertical, 10)
                     .glassEffect(.regular, in: .capsule)
@@ -259,6 +264,7 @@ struct PlayerView: View {
         .statusBarHidden(true)
         .persistentSystemOverlays(.hidden)
         .task { await begin() }
+        .onAppear { BackgroundMusic.shared.setHush(.video, true) }
         .onReceive(controller.events) { handle($0) }
         .onChange(of: playback.positionMs) { _, newValue in
             if abs(newValue - lastSavedMs) >= 5000 { saveProgress() }
@@ -279,6 +285,7 @@ struct PlayerView: View {
             saveProgress()
             playback.stop()
             hideTask?.cancel()
+            BackgroundMusic.shared.setHush(.video, false)
         }
     }
 
@@ -346,7 +353,7 @@ struct PlayerView: View {
                         }
                     }
                 )
-                .tint(.white)
+                .tint(Theme.text)
                 HStack {
                     Text(Self.format(ms: Int((scrub ?? fraction) * Double(playback.lengthMs))))
                     Spacer()
@@ -388,10 +395,10 @@ struct PlayerView: View {
             }
             .padding(.top, 10)
         }
-        .foregroundStyle(.white)
+        .foregroundStyle(Theme.text)
         .padding(28)
         .background {
-            LinearGradient(colors: [.black.opacity(0.6), .clear, .clear, .black.opacity(0.7)],
+            LinearGradient(colors: [Theme.imageShade.opacity(0.6), .clear, .clear, Theme.imageShade.opacity(0.7)],
                            startPoint: .top, endPoint: .bottom)
                 .ignoresSafeArea()
                 .allowsHitTesting(false)
@@ -534,6 +541,7 @@ struct PlayerView: View {
     }
 
     private func close() {
+        Haptics.back()
         saveProgress()
         playback.stop()
         onClose()

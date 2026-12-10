@@ -99,11 +99,11 @@ struct MediaBrowseView: View {
                     HStack(spacing: 10) {
                         if case .working(let message) = media.scanState {
                             HStack(spacing: 8) {
-                                ProgressView().controlSize(.small).tint(.white)
+                                ProgressView().controlSize(.small).tint(Theme.text)
                                 Text(message).lineLimit(1)
                             }
                             .font(.system(size: 13, weight: .semibold, design: .rounded))
-                            .foregroundStyle(.white)
+                            .foregroundStyle(Theme.text)
                             .padding(.horizontal, 14)
                             .padding(.vertical, 8)
                             .glassEffect(.regular, in: .capsule)
@@ -133,11 +133,11 @@ struct MediaBrowseView: View {
                 if controller.controllerName != nil { ButtonGlyph("R3") }
             }
             .font(.system(size: 15, weight: .bold, design: .rounded))
-            .foregroundStyle(.white)
+            .foregroundStyle(Theme.text)
         }
         .buttonStyle(.glass)
         .overlay {
-            Capsule().strokeBorder(Color.white, lineWidth: searchFocused ? 2.5 : 0)
+            Capsule().strokeBorder(Theme.focus, lineWidth: searchFocused ? 2.5 : 0)
         }
         .scaleEffect(searchFocused ? 1.08 : 1)
         .animation(.spring(response: 0.25, dampingFraction: 0.75), value: searchFocused)
@@ -149,16 +149,14 @@ struct MediaBrowseView: View {
 
     private func updateBackdrop(_ item: MediaRowItem?) {
         guard let title = item?.title else {
-            nav.backdrop = Backdrop(id: "media-empty", image: nil, url: nil, accentHex: "#1C2440", symbol: "film.fill")
+            nav.backdrop = Backdrop(id: "media-empty", image: nil, url: nil)
             return
         }
         let still = item?.resume?.episode?.stillPath
         nav.backdrop = Backdrop(
             id: "media-\(title.id)",
             image: nil,
-            url: TMDBImage.url(title.backdropPath ?? still, size: "w1280"),
-            accentHex: "#1C2440",
-            symbol: title.kind == .show ? "tv.fill" : "film.fill"
+            url: TMDBImage.url(title.backdropPath ?? still, size: "w1280")
         )
     }
 
@@ -167,10 +165,11 @@ struct MediaBrowseView: View {
     private func openSearch() {
         searchFocused = false
         withAnimation(.easeInOut(duration: 0.2)) { nav.showMediaSearch = true }
-        Haptics.tick()
+        Haptics.select()
     }
 
     private func openDetail(_ item: MediaRowItem) {
+        Haptics.select()
         nav.mediaRoute = MediaRoute(titleID: item.title.id, autoplay: nil)
     }
 
@@ -179,6 +178,7 @@ struct MediaBrowseView: View {
             openDetail(item)
             return
         }
+        Haptics.launch()
         nav.mediaRoute = MediaRoute(titleID: item.title.id, autoplay: media.request(for: target, in: item.title))
     }
 
@@ -305,16 +305,16 @@ private struct BrowseHero: View {
                 TitleLogo(title: title, maxHeight: compact ? 54 : 84, fontSize: compact ? 28 : 40)
                 Text(title.metaLine)
                     .font(.system(size: 14, weight: .semibold, design: .rounded))
-                    .foregroundStyle(Color.white.opacity(0.85))
+                    .foregroundStyle(Theme.text.opacity(0.85))
                 if !title.genres.isEmpty {
                     Text(title.genres.prefix(3).joined(separator: " · "))
                         .font(.system(size: 13, weight: .medium, design: .rounded))
-                        .foregroundStyle(Color.white.opacity(0.7))
+                        .foregroundStyle(Theme.text.opacity(0.7))
                 }
                 if let overview = title.overview, !overview.isEmpty, !compact {
                     Text(overview)
                         .font(.system(size: 14, weight: .regular, design: .rounded))
-                        .foregroundStyle(Color.white.opacity(0.85))
+                        .foregroundStyle(Theme.text.opacity(0.85))
                         .lineLimit(3)
                         .frame(maxWidth: 520, alignment: .leading)
                 }
@@ -327,9 +327,9 @@ private struct BrowseHero: View {
                                 ButtonGlyph("Y")
                             }
                             .font(.system(size: 15, weight: .bold, design: .rounded))
+                            .foregroundStyle(Theme.onProminent)
                         }
-                        .buttonStyle(.glassProminent)
-                        .tint(.white.opacity(0.25))
+                        .prominentGlassButton()
                         Button(action: onInfo) {
                             HStack(spacing: 8) {
                                 Image(systemName: "info.circle")
@@ -337,6 +337,7 @@ private struct BrowseHero: View {
                                 ButtonGlyph("A")
                             }
                             .font(.system(size: 15, weight: .semibold, design: .rounded))
+                            .foregroundStyle(Theme.text)
                         }
                         .buttonStyle(.glass)
                     }
@@ -344,31 +345,43 @@ private struct BrowseHero: View {
                 .padding(.top, 2)
             }
         }
-        .foregroundStyle(.white)
+        .foregroundStyle(Theme.text)
         .frame(maxWidth: .infinity, alignment: .leading)
         .animation(.easeInOut(duration: 0.2), value: item?.id)
     }
 }
 
-/// The show or movie's title art from TMDB, or its name if there's no logo.
+/// The show or movie's title art from TMDB, or its name if there's no logo. Logos are drawn in
+/// grayscale in Dark, and as a solid ink silhouette in Light (most TMDB logos are white).
 struct TitleLogo: View {
     let title: MediaTitle
     var maxHeight: CGFloat = 84
     var fontSize: CGFloat = 40
 
+    @Environment(\.colorScheme) private var colorScheme
+
     var body: some View {
         if let url = TMDBImage.url(title.logoPath, size: "w500") {
             AsyncImage(url: url) { phase in
                 if let image = phase.image {
-                    image.resizable().scaledToFit()
+                    logo(image)
                 } else {
                     textTitle
                 }
             }
             .frame(maxWidth: 380, maxHeight: maxHeight, alignment: .leading)
-            .shadow(color: .black.opacity(0.5), radius: 10)
+            .shadow(color: Theme.shadow.opacity(colorScheme == .dark ? 0.5 : 0), radius: 10)
         } else {
             textTitle
+        }
+    }
+
+    @ViewBuilder
+    private func logo(_ image: Image) -> some View {
+        if colorScheme == .dark {
+            image.resizable().scaledToFit().saturation(0)
+        } else {
+            image.renderingMode(.template).resizable().scaledToFit().foregroundStyle(Theme.text)
         }
     }
 
@@ -377,7 +390,7 @@ struct TitleLogo: View {
             .font(.system(size: fontSize, weight: .heavy, design: .rounded))
             .lineLimit(2)
             .minimumScaleFactor(0.6)
-            .shadow(color: .black.opacity(0.5), radius: 8)
+            .shadow(color: Theme.shadow.opacity(colorScheme == .dark ? 0.5 : 0), radius: 8)
     }
 }
 // MARK: - Rows
@@ -396,7 +409,7 @@ private struct MediaRowView: View {
         VStack(alignment: .leading, spacing: metrics.titleGap) {
             Text(row.title)
                 .font(.system(size: 18, weight: .bold, design: .rounded))
-                .foregroundStyle(focusedIndex != nil ? Color.white : Color.white.opacity(0.75))
+                .foregroundStyle(focusedIndex != nil ? Theme.text : Theme.text.opacity(0.75))
                 .lineLimit(1)
                 .frame(height: metrics.titleHeight, alignment: .bottomLeading)
                 .padding(.horizontal, 28)
@@ -465,7 +478,7 @@ private struct MediaCard: View {
 
     var body: some View {
         ZStack(alignment: .bottomLeading) {
-            Color.white.opacity(0.08)
+            Theme.text.opacity(0.08)
             if let url = imageURL {
                 AsyncImage(url: url) { phase in
                     if let image = phase.image {
@@ -478,7 +491,7 @@ private struct MediaCard: View {
                 placeholder
             }
             if style == .wide {
-                LinearGradient(colors: [.clear, .black.opacity(0.75)], startPoint: .center, endPoint: .bottom)
+                LinearGradient(colors: [Theme.imageShade.opacity(0), Theme.imageShade.opacity(0.75)], startPoint: .center, endPoint: .bottom)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(item.title.title)
                         .font(.system(size: 14, weight: .bold, design: .rounded))
@@ -490,15 +503,15 @@ private struct MediaCard: View {
                             .opacity(0.8)
                     }
                 }
-                .foregroundStyle(.white)
+                .foregroundStyle(Theme.onImage)
                 .padding(10)
                 .padding(.bottom, fraction == nil ? 0 : 6)
             }
             if let fraction {
                 GeometryReader { g in
                     ZStack(alignment: .leading) {
-                        Capsule().fill(Color.white.opacity(0.3))
-                        Capsule().fill(Color.red).frame(width: g.size.width * fraction)
+                        Capsule().fill(Theme.onImage.opacity(0.35))
+                        Capsule().fill(Theme.onImage).frame(width: g.size.width * fraction)
                     }
                 }
                 .frame(height: 4)
@@ -510,9 +523,9 @@ private struct MediaCard: View {
         .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
         .overlay {
             RoundedRectangle(cornerRadius: 12, style: .continuous)
-                .strokeBorder(Color.white, lineWidth: focused ? 3 : 0)
+                .strokeBorder(Theme.focus, lineWidth: focused ? 3 : 0)
         }
-        .shadow(color: .black.opacity(focused ? 0.6 : 0.35), radius: focused ? 16 : 6, y: 4)
+        .shadow(color: Theme.shadow.opacity(focused ? 0.45 : 0.25), radius: focused ? 16 : 6, y: 4)
         // Visual only: scaleEffect never changes the frame the row lays out.
         .scaleEffect(focused ? 1.06 : 1)
         .animation(.spring(response: 0.25, dampingFraction: 0.75), value: focused)
@@ -520,10 +533,10 @@ private struct MediaCard: View {
 
     private var placeholder: some View {
         ZStack {
-            LinearGradient(colors: [Color(hex: "#2B3558"), Color(hex: "#11152A")], startPoint: .top, endPoint: .bottom)
+            LinearGradient(colors: [Theme.tile, Theme.tileDeep], startPoint: .top, endPoint: .bottom)
             Text(item.title.title)
                 .font(.system(size: 13, weight: .bold, design: .rounded))
-                .foregroundStyle(.white)
+                .foregroundStyle(Theme.text)
                 .multilineTextAlignment(.center)
                 .padding(8)
         }
@@ -548,20 +561,21 @@ private struct LibraryStatusCard: View {
                     .font(.system(size: 28, weight: .heavy, design: .rounded))
                 Text("Add your TorBox WebDAV login and a free TMDB API key in Settings. DuoHome sorts your movies and shows, adds posters, cast and more, and plays them right here.")
                     .font(.system(size: 15, weight: .medium, design: .rounded))
-                    .foregroundStyle(Color.white.opacity(0.8))
+                    .foregroundStyle(Theme.text.opacity(0.8))
                     .frame(maxWidth: 560, alignment: .leading)
                 Button(action: onSettings) {
                     Label("Open Settings", systemImage: "gearshape.fill")
                         .font(.system(size: 16, weight: .bold, design: .rounded))
+                        .foregroundStyle(Theme.onProminent)
                 }
-                .buttonStyle(.glassProminent)
+                .prominentGlassButton()
             } else {
                 switch state {
                 case .working(let message):
                     Text("Building your library")
                         .font(.system(size: 28, weight: .heavy, design: .rounded))
                     HStack(spacing: 10) {
-                        ProgressView().tint(.white)
+                        ProgressView().tint(Theme.text)
                         Text(message)
                     }
                     .font(.system(size: 15, weight: .medium, design: .rounded))
@@ -570,27 +584,34 @@ private struct LibraryStatusCard: View {
                         .font(.system(size: 28, weight: .heavy, design: .rounded))
                     Text(message)
                         .font(.system(size: 15, weight: .medium, design: .rounded))
-                        .foregroundStyle(Color.white.opacity(0.8))
+                        .foregroundStyle(Theme.text.opacity(0.8))
                         .frame(maxWidth: 560, alignment: .leading)
                     HStack(spacing: 10) {
-                        Button("Try again", action: onScan).buttonStyle(.glassProminent)
-                        Button("Settings", action: onSettings).buttonStyle(.glass)
+                        Button(action: onScan) {
+                            Text("Try again").foregroundStyle(Theme.onProminent)
+                        }
+                        .prominentGlassButton()
+                        Button(action: onSettings) {
+                            Text("Settings").foregroundStyle(Theme.text)
+                        }
+                        .buttonStyle(.glass)
                     }
                 default:
                     Text("No videos yet")
                         .font(.system(size: 28, weight: .heavy, design: .rounded))
                     Text("Scan your TorBox to find movies and shows.")
                         .font(.system(size: 15, weight: .medium, design: .rounded))
-                        .foregroundStyle(Color.white.opacity(0.8))
+                        .foregroundStyle(Theme.text.opacity(0.8))
                     Button(action: onScan) {
                         Label("Scan now", systemImage: "arrow.clockwise")
+                            .foregroundStyle(Theme.onProminent)
                     }
-                    .buttonStyle(.glassProminent)
+                    .prominentGlassButton()
                 }
             }
             Spacer(minLength: 0)
         }
-        .foregroundStyle(.white)
+        .foregroundStyle(Theme.text)
         .padding(24)
         .frame(maxWidth: 640, alignment: .leading)
         .glassEffect(.regular, in: .rect(cornerRadius: 28))

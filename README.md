@@ -95,6 +95,24 @@ Tap a playlist or album (or press A) to open its songs in a floating window. Pic
 
 **Controls:** A opens the selected playlist or album, Y pauses, and L1/R1 skip to the previous or next track. In the song window, ↑/↓ move, A plays from the selected song, X shuffles and B closes it.
 
+## Look and feel
+
+DuoHome is monochrome: graphite and white in Dark, paper and ink in Light, with neutral Liquid Glass and plain tiles. Cover art, posters and album art keep their color; the big backdrop art behind each tab is toned down so it doesn't compete with the interface.
+
+**Settings › Appearance and wallpaper:**
+
+- **Theme:** Light, Dark or Match System. Videos always play on black.
+- **Wallpaper:** pick one of six built-in abstract wallpapers (Graphite, Silk, Contours, Dunes, Dots, Rays) or a photo from Photos, then set **Blur** and **Dim**. Use one wallpaper for everything, or one per tab. It shows behind Home when a tile has no cover art, behind Music when nothing is playing, and behind Movies & TV until a title's art loads.
+
+## Sound
+
+**Settings › Sound:**
+
+- **UI sounds:** short original clicks and whooshes for moving, hitting the end of a row, selecting, going back, switching tabs and launching. Turn them off or set the volume there.
+- **Background music:** plays while Apple Music is idle. Choose the built-in ambient loop, or import your own track from Files (MP3, M4A, WAV or AIFF). Copyrighted console menu music can't come with the app, but you can import your own copy. It fades out when Apple Music or another app starts playing, when a video plays or when you launch a game, and fades back in when you come back.
+
+Both mix with your other audio and follow the silent switch, so with the switch on you won't hear either.
+
 ## Discord
 
 Press **Menu** to open the Guide, then choose **Discord**. It opens Discord's own web client in a full-screen panel. Sign in once and it stays signed in, and press **B** or **Done** to close it.
@@ -134,6 +152,10 @@ DuoHome/
   RootView.swift             Header, section tabs, Guide, search layer and controller routing
   LauncherSection.swift      The Home section: shelves, tiles and launching
   Components.swift           Liquid Glass header, shelves, hero details, tiles, hints, backdrop
+  Theme.swift                Every color, Light / Dark / Match System, pill and button styles
+  Wallpaper.swift            Wallpaper settings, built-in abstract wallpapers, blur and dim
+  AppearanceSettingsView.swift  Settings › Appearance and wallpaper
+  Sound/                     Synthesized UI sounds, background music, Settings › Sound
   Keyboard/                  Reusable controller keyboard and search field
   Media/                     Movies & TV: TorBox, TMDB, browse rows, search, detail pages, VLC player
   Music/                     Apple Music control, playlists and albums, song window
@@ -144,13 +166,12 @@ DuoHome/
   ControllerInput.swift      GameController → button events with key repeat
   AppLauncher.swift          Shortcut / URL / bundle-ID launching
   LibraryStore.swift         Saves library.json + cover art in Documents
-  Models.swift               Data model, colors, haptics
+  Models.swift               Data model, haptics (each paired with a UI sound)
 ```
 
 ## Ideas to vibe-code next
 
 - Fetch cover art automatically (for example from SteamGridDB, with your own API key)
-- UI sounds and optional background music
 - A grid view for big libraries, plus favorites and folders
 - A different layout for the outer display than for the inner display
 - Show each tile's controller layout before you launch it

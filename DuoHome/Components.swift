@@ -1,70 +1,72 @@
 import SwiftUI
 import UIKit
 
-// Console-dashboard look: full-bleed art behind everything, Liquid Glass for every control.
+// Console-dashboard look: art or a wallpaper behind everything, neutral Liquid Glass for every
+// control, monochrome text. Colors come from Theme.swift.
 
 // MARK: - Backdrop
 
 struct HeroBackdrop: View {
     let backdrop: Backdrop
+    /// Which tab's wallpaper shows when there's no art.
+    var section: AppSection = .home
+
+    private var hasArt: Bool { backdrop.image != nil || backdrop.url != nil }
+    /// Tiles without art all share the wallpaper, so moving between them doesn't re-fade it.
+    private var layerID: String { hasArt ? backdrop.id : "wallpaper" }
 
     var body: some View {
-        let accent = Color(hex: backdrop.accentHex)
         ZStack {
-            Color.black
+            Theme.background
             Group {
                 if let image = backdrop.image {
-                    Color.clear
-                        .overlay {
-                            Image(uiImage: image)
-                                .resizable()
-                                .scaledToFill()
-                        }
-                        .clipped()
+                    art(Image(uiImage: image))
                 } else if let url = backdrop.url {
-                    Color.clear
-                        .overlay {
-                            AsyncImage(url: url) { phase in
-                                if let image = phase.image {
-                                    image.resizable().scaledToFill()
-                                } else {
-                                    LinearGradient(colors: [accent, accent.opacity(0.3), .black],
-                                                   startPoint: .topTrailing, endPoint: .bottomLeading)
-                                }
-                            }
+                    AsyncImage(url: url) { phase in
+                        switch phase {
+                        case .success(let image):
+                            art(image)
+                        case .failure:
+                            WallpaperView(section: section)
+                        default:
+                            Theme.background
                         }
-                        .clipped()
-                } else {
-                    ZStack {
-                        LinearGradient(
-                            colors: [accent, accent.opacity(0.35), .black],
-                            startPoint: .topTrailing,
-                            endPoint: .bottomLeading
-                        )
-                        Color.clear.overlay(alignment: .topTrailing) {
-                            Image(systemName: backdrop.symbol)
-                                .font(.system(size: 320, weight: .bold))
-                                .foregroundStyle(Color.white.opacity(0.07))
-                                .rotationEffect(.degrees(-12))
-                                .offset(x: 60, y: 40)
-                        }
-                        .clipped()
                     }
+                } else {
+                    WallpaperView(section: section)
                 }
             }
-            .id(backdrop.id)
+            .id(layerID)
             .transition(.opacity)
 
-            // Scrims keep text readable on any artwork.
-            LinearGradient(colors: [.black.opacity(0.9), .black.opacity(0.35), .clear],
-                           startPoint: .bottom, endPoint: .center)
-            LinearGradient(colors: [.black.opacity(0.6), .clear],
-                           startPoint: .leading, endPoint: .trailing)
-            LinearGradient(colors: [.black.opacity(0.55), .clear],
-                           startPoint: .top, endPoint: UnitPoint(x: 0.5, y: 0.25))
+            if hasArt {
+                // Scrims keep text readable on any artwork: dark in Dark, light in Light.
+                LinearGradient(colors: [Theme.scrim.opacity(0.92), Theme.scrim.opacity(0.4), Theme.scrim.opacity(0)],
+                               startPoint: .bottom, endPoint: .center)
+                LinearGradient(colors: [Theme.scrim.opacity(0.65), Theme.scrim.opacity(0)],
+                               startPoint: .leading, endPoint: .trailing)
+                LinearGradient(colors: [Theme.scrim.opacity(0.55), Theme.scrim.opacity(0)],
+                               startPoint: .top, endPoint: UnitPoint(x: 0.5, y: 0.25))
+            } else {
+                // Wallpapers have their own dim slider; just a touch at the bottom for the hints.
+                LinearGradient(colors: [Theme.scrim.opacity(0.35), Theme.scrim.opacity(0)],
+                               startPoint: .bottom, endPoint: UnitPoint(x: 0.5, y: 0.7))
+            }
         }
         .ignoresSafeArea()
-        .animation(.easeInOut(duration: 0.45), value: backdrop.id)
+        .animation(.easeInOut(duration: 0.45), value: layerID)
+    }
+
+    /// Backdrop art, toned down so it sits behind the interface.
+    private func art(_ image: Image) -> some View {
+        Color.clear
+            .overlay {
+                image
+                    .resizable()
+                    .scaledToFill()
+                    .saturation(Theme.artSaturation)
+            }
+            .clipped()
     }
 }
 
@@ -85,7 +87,7 @@ struct HeaderBar: View {
                     .font(.system(size: 17, weight: .bold, design: .rounded))
                 Text(controllerName ?? "No controller")
                     .font(.system(size: 12, weight: .medium, design: .rounded))
-                    .foregroundStyle(Color.white.opacity(0.65))
+                    .foregroundStyle(Theme.text.opacity(0.6))
             }
             Spacer(minLength: 8)
             if showMiniPlayer {
@@ -115,7 +117,7 @@ struct HeaderBar: View {
                 }
             }
         }
-        .foregroundStyle(.white)
+        .foregroundStyle(Theme.text)
         .padding(.horizontal, 28)
     }
 }
@@ -129,29 +131,26 @@ struct SectionTabs: View {
         ScrollView(.horizontal, showsIndicators: false) {
             GlassEffectContainer(spacing: 8) {
                 HStack(spacing: 8) {
-                    if showTriggerHints { ButtonGlyph("L2").opacity(0.85) }
+                    if showTriggerHints { ButtonGlyph("L2").foregroundStyle(Theme.text.opacity(0.6)) }
                     ForEach(AppSection.allCases) { section in
                         let active = section == selected
                         Button { onSelect(section) } label: {
                             Label(section.title, systemImage: section.symbol)
-                                .font(.system(size: 16, weight: active ? .heavy : .semibold, design: .rounded))
-                                .foregroundStyle(active ? Color.white : Color.white.opacity(0.65))
+                                .font(.system(size: 16, weight: active ? .bold : .semibold, design: .rounded))
                                 .padding(.horizontal, 16)
                                 .padding(.vertical, 9)
+                                .pill(active: active)
                         }
                         .buttonStyle(.plain)
-                        .glassEffect(
-                            active ? Glass.regular.tint(Color.white.opacity(0.22)).interactive() : Glass.clear.interactive(),
-                            in: .capsule
-                        )
                     }
-                    if showTriggerHints { ButtonGlyph("R2").opacity(0.85) }
+                    if showTriggerHints { ButtonGlyph("R2").foregroundStyle(Theme.text.opacity(0.6)) }
                 }
                 .padding(.horizontal, 28)
                 .padding(.vertical, 2)
             }
         }
         .scrollClipDisabled()
+        .animation(.easeInOut(duration: 0.2), value: selected)
     }
 }
 
@@ -168,9 +167,9 @@ struct AvatarView: View {
     var body: some View {
         Text(initials)
             .font(.system(size: size * 0.38, weight: .heavy, design: .rounded))
-            .foregroundStyle(.white)
+            .foregroundStyle(Theme.text)
             .frame(width: size, height: size)
-            .glassEffect(Glass.regular.tint(Color(hex: "#5B8CFF").opacity(0.55)), in: .circle)
+            .glassEffect(.regular, in: .circle)
     }
 }
 
@@ -181,7 +180,7 @@ struct StatusCluster: View {
         TimelineView(.everyMinute) { context in
             HStack(spacing: 12) {
                 Image(systemName: controllerName == nil ? "gamecontroller" : "gamecontroller.fill")
-                    .foregroundStyle(controllerName == nil ? Color.white.opacity(0.45) : Color.green)
+                    .foregroundStyle(Theme.text.opacity(controllerName == nil ? 0.4 : 1))
                 BatteryLabel(tick: context.date)
                 Text(context.date, style: .time)
                     .monospacedDigit()
@@ -219,7 +218,6 @@ struct BatteryLabel: View {
 struct ShelfPills: View {
     let shelves: [Shelf]
     let selected: Int
-    let accent: Color
     let showShoulderHints: Bool
     let onSelect: (Int) -> Void
 
@@ -227,29 +225,26 @@ struct ShelfPills: View {
         ScrollView(.horizontal, showsIndicators: false) {
             GlassEffectContainer(spacing: 8) {
                 HStack(spacing: 8) {
-                    if showShoulderHints { ButtonGlyph("L1").opacity(0.85) }
+                    if showShoulderHints { ButtonGlyph("L1").foregroundStyle(Theme.text.opacity(0.6)) }
                     ForEach(shelves.indices, id: \.self) { i in
                         let active = i == selected
                         Button { onSelect(i) } label: {
                             Text(shelves[i].title)
                                 .font(.system(size: 15, weight: active ? .bold : .medium, design: .rounded))
-                                .foregroundStyle(active ? Color.white : Color.white.opacity(0.7))
                                 .padding(.horizontal, 16)
                                 .padding(.vertical, 9)
+                                .pill(active: active)
                         }
                         .buttonStyle(.plain)
-                        .glassEffect(
-                            active ? Glass.regular.tint(accent.opacity(0.6)).interactive() : Glass.regular.interactive(),
-                            in: .capsule
-                        )
                     }
-                    if showShoulderHints { ButtonGlyph("R1").opacity(0.85) }
+                    if showShoulderHints { ButtonGlyph("R1").foregroundStyle(Theme.text.opacity(0.6)) }
                 }
                 .padding(.horizontal, 28)
                 .padding(.vertical, 4)
             }
         }
         .scrollClipDisabled()
+        .animation(.easeInOut(duration: 0.2), value: selected)
     }
 }
 
@@ -257,7 +252,6 @@ struct ShelfPills: View {
 
 struct HeroDetails: View {
     let item: LauncherItem?
-    let accent: Color
     let compact: Bool
     let onPlay: () -> Void
     let onManage: () -> Void
@@ -274,14 +268,13 @@ struct HeroDetails: View {
                     if let last = item.lastLaunched {
                         Text("Played \(last, format: .relative(presentation: .named))")
                             .font(.system(size: 14, weight: .medium, design: .rounded))
-                            .foregroundStyle(Color.white.opacity(0.78))
+                            .foregroundStyle(Theme.text.opacity(0.7))
                     }
                 }
                 Text(item.name)
                     .font(.system(size: compact ? 30 : 44, weight: .heavy, design: .rounded))
                     .lineLimit(1)
                     .minimumScaleFactor(0.5)
-                    .shadow(color: .black.opacity(0.45), radius: 8, y: 2)
                 GlassEffectContainer(spacing: 12) {
                     HStack(spacing: 12) {
                         Button(action: onPlay) {
@@ -290,10 +283,10 @@ struct HeroDetails: View {
                                 Text(item.category == .game || item.category == .emulator ? "Play" : "Open")
                             }
                             .font(.system(size: 17, weight: .bold, design: .rounded))
+                            .foregroundStyle(Theme.onProminent)
                             .padding(.horizontal, 6)
                         }
-                        .buttonStyle(.glassProminent)
-                        .tint(accent)
+                        .prominentGlassButton()
                         .controlSize(.large)
 
                         Button(action: onManage) {
@@ -302,6 +295,7 @@ struct HeroDetails: View {
                                 Text("Manage")
                             }
                             .font(.system(size: 17, weight: .semibold, design: .rounded))
+                            .foregroundStyle(Theme.text)
                             .padding(.horizontal, 6)
                         }
                         .buttonStyle(.glass)
@@ -313,10 +307,10 @@ struct HeroDetails: View {
                     .font(.system(size: compact ? 28 : 40, weight: .heavy, design: .rounded))
                 Text("Press Y or tap + to add a game or app")
                     .font(.system(size: 15, weight: .medium, design: .rounded))
-                    .foregroundStyle(Color.white.opacity(0.75))
+                    .foregroundStyle(Theme.text.opacity(0.7))
             }
         }
-        .foregroundStyle(.white)
+        .foregroundStyle(Theme.text)
         .frame(maxWidth: .infinity, alignment: .leading)
         .animation(.easeInOut(duration: 0.2), value: item?.id)
     }
@@ -324,6 +318,7 @@ struct HeroDetails: View {
 
 // MARK: - Tile
 
+/// A library tile: its cover art, or a plain graphite tile with the icon and name.
 struct TileView: View {
     let item: LauncherItem
     let art: UIImage?
@@ -331,7 +326,6 @@ struct TileView: View {
     var selected: Bool = false
     var launching: Bool = false
 
-    private var accent: Color { Color(hex: item.accentHex) }
     private var corner: CGFloat { size * 0.1 }
 
     var body: some View {
@@ -343,35 +337,35 @@ struct TileView: View {
                         .scaledToFill()
                 }
             } else {
-                LinearGradient(
-                    colors: [accent, accent.opacity(0.55)],
-                    startPoint: .topLeading,
-                    endPoint: .bottomTrailing
-                )
-                VStack(spacing: size * 0.06) {
+                Theme.tile
+                VStack(spacing: size * 0.07) {
                     Image(systemName: item.category.symbol)
-                        .font(.system(size: size * 0.26, weight: .semibold))
+                        .font(.system(size: size * 0.24, weight: .regular))
+                        .foregroundStyle(Theme.text.opacity(0.55))
                     Text(item.name.isEmpty ? "New" : item.name)
-                        .font(.system(size: max(12, size * 0.11), weight: .bold, design: .rounded))
+                        .font(.system(size: max(12, size * 0.105), weight: .semibold, design: .rounded))
+                        .foregroundStyle(Theme.text.opacity(0.9))
                         .multilineTextAlignment(.center)
                         .lineLimit(2)
                         .minimumScaleFactor(0.7)
                         .padding(.horizontal, size * 0.08)
                 }
-                .foregroundStyle(.white)
             }
         }
         .frame(width: size, height: size)
         .clipShape(RoundedRectangle(cornerRadius: corner, style: .continuous))
         .overlay {
             RoundedRectangle(cornerRadius: corner, style: .continuous)
-                .strokeBorder(Color.white, lineWidth: selected ? 3 : 0)
+                .strokeBorder(Theme.text.opacity(0.08), lineWidth: 1)
         }
-        .shadow(color: selected ? accent.opacity(0.9) : .black.opacity(0.5),
-                radius: selected ? 22 : 8, y: selected ? 0 : 4)
+        .overlay {
+            RoundedRectangle(cornerRadius: corner, style: .continuous)
+                .strokeBorder(Theme.focus, lineWidth: selected ? 3 : 0)
+        }
+        .shadow(color: Theme.shadow.opacity(selected ? 0.4 : 0.22), radius: selected ? 16 : 6, y: selected ? 6 : 3)
         .scaleEffect(launching ? 1.16 : (selected ? 1.08 : 1.0))
-        .opacity(selected || launching ? 1 : 0.85)
-        .brightness(launching ? 0.15 : 0)
+        .opacity(selected || launching ? 1 : 0.88)
+        .brightness(launching ? 0.1 : 0)
         .animation(.spring(response: 0.28, dampingFraction: 0.72), value: selected)
         .animation(.easeOut(duration: 0.2), value: launching)
     }
@@ -394,7 +388,7 @@ struct HintBar: View {
             }
         }
         .font(.system(size: 13, weight: .semibold, design: .rounded))
-        .foregroundStyle(Color.white.opacity(0.85))
+        .foregroundStyle(Theme.text.opacity(0.8))
         .padding(.horizontal, 16)
         .padding(.vertical, 9)
         .glassEffect(.regular, in: .capsule)
@@ -413,20 +407,6 @@ struct Hint: View {
     }
 }
 
-struct ButtonGlyph: View {
-    let label: String
-    init(_ label: String) { self.label = label }
-
-    var body: some View {
-        Text(label)
-            .font(.system(size: 12, weight: .heavy, design: .rounded))
-            .foregroundStyle(.black)
-            .padding(.horizontal, label.count > 1 ? 7 : 0)
-            .frame(minWidth: 22, minHeight: 22)
-            .background(Capsule().fill(Color.white.opacity(0.92)))
-    }
-}
-
 // MARK: - Misc
 
 struct EmptyShelfView: View {
@@ -437,7 +417,7 @@ struct EmptyShelfView: View {
             Text("Nothing on this shelf yet")
                 .font(.system(size: 16, weight: .bold, design: .rounded))
         }
-        .foregroundStyle(.white)
+        .foregroundStyle(Theme.text)
         .padding(.horizontal, 18)
         .padding(.vertical, 14)
         .glassEffect(.regular, in: .rect(cornerRadius: 20))
@@ -450,7 +430,7 @@ struct ToastView: View {
     var body: some View {
         Text(text)
             .font(.system(size: 15, weight: .semibold, design: .rounded))
-            .foregroundStyle(.white)
+            .foregroundStyle(Theme.text)
             .multilineTextAlignment(.center)
             .padding(.horizontal, 18)
             .padding(.vertical, 12)

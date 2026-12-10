@@ -249,7 +249,7 @@ struct ControllerKeyboard: View {
         .padding(Self.padding)
         .frame(width: width, height: Self.height(keyHeight: keyHeight))
         .glassEffect(.regular, in: .rect(cornerRadius: 24))
-        .foregroundStyle(.white)
+        .foregroundStyle(Theme.text)
     }
 }
 
@@ -262,12 +262,12 @@ private struct KeyCapView: View {
     let focused: Bool
 
     private var fill: Color {
-        if focused { return .white }
+        if focused { return Theme.text }
         switch cap.key {
-        case .character, .space: return Color.white.opacity(0.12)
-        case .submit: return Color.white.opacity(0.3)
-        case .shift: return Color.white.opacity(layer == .lower ? 0.2 : 0.38)
-        case .delete: return Color.white.opacity(0.2)
+        case .character, .space: return Theme.text.opacity(0.12)
+        case .submit: return Theme.text.opacity(0.3)
+        case .shift: return Theme.text.opacity(layer == .lower ? 0.2 : 0.38)
+        case .delete: return Theme.text.opacity(0.2)
         }
     }
 
@@ -276,12 +276,12 @@ private struct KeyCapView: View {
             RoundedRectangle(cornerRadius: 10, style: .continuous)
                 .fill(fill)
             label
-                .foregroundStyle(focused ? Color.black : Color.white)
+                .foregroundStyle(focused ? Theme.inverseText : Theme.text)
                 .lineLimit(1)
                 .minimumScaleFactor(0.6)
                 .padding(.horizontal, 4)
         }
-        .shadow(color: .black.opacity(focused ? 0.35 : 0), radius: 6, y: 2)
+        .shadow(color: Theme.shadow.opacity(focused ? 0.3 : 0), radius: 6, y: 2)
         .scaleEffect(focused ? 1.1 : 1)
         .animation(.easeOut(duration: 0.1), value: focused)
     }
@@ -367,12 +367,12 @@ struct KeyboardTextField: View {
             }
         }
         .font(.system(size: 18, weight: .semibold, design: .rounded))
-        .foregroundStyle(.white)
+        .foregroundStyle(Theme.text)
         .padding(.horizontal, 16)
         .padding(.vertical, 12)
         .glassEffect(.regular, in: .capsule)
         .overlay {
-            Capsule().strokeBorder(Color.white.opacity(highlighted ? 0.8 : 0), lineWidth: 2)
+            Capsule().strokeBorder(Theme.text.opacity(highlighted ? 0.8 : 0), lineWidth: 2)
         }
         .onChange(of: focused) { _, isFocused in
             if systemEditing != isFocused { systemEditing = isFocused }
@@ -395,7 +395,7 @@ struct KeyboardTextField: View {
             if model.text.isEmpty {
                 if active { BlinkingCaret() }
                 Text(placeholder)
-                    .foregroundStyle(Color.white.opacity(0.5))
+                    .foregroundStyle(Theme.text.opacity(0.5))
             } else {
                 Text(model.textBeforeCursor)
                 if active { BlinkingCaret() }
@@ -410,7 +410,7 @@ struct KeyboardTextField: View {
 private struct BlinkingCaret: View {
     var body: some View {
         RoundedRectangle(cornerRadius: 1)
-            .fill(Color.white)
+            .fill(Theme.text)
             .frame(width: 2, height: 22)
             .padding(.horizontal, 1)
             .phaseAnimator([1.0, 0.15]) { content, phase in
@@ -436,7 +436,7 @@ struct ControllerKeyboardHints: View {
             Hint(glyph: "≡", text: "Caps / #+=")
         }
         .font(.system(size: 12, weight: .semibold, design: .rounded))
-        .foregroundStyle(Color.white.opacity(0.85))
+        .foregroundStyle(Theme.text.opacity(0.85))
         .lineLimit(1)
         .minimumScaleFactor(0.7)
     }

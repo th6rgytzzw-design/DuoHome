@@ -91,6 +91,8 @@ struct LauncherItem: Identifiable, Codable, Equatable {
     var shortcutInput: String = ""
     /// Bundle ID tiles run this shortcut if opening by bundle ID fails.
     var fallbackShortcut: String = ""
+    /// Tiles used to have their own color. They're plain now; this is kept so older libraries
+    /// and backups load unchanged.
     var accentHex: String = "#5B8CFF"
     var hasArt: Bool = false
     var lastLaunched: Date? = nil
@@ -125,39 +127,16 @@ extension LauncherItem {
 
     static var samples: [LauncherItem] {
         [
-            LauncherItem(name: "Infuse", category: .media, method: .url, target: "infuse://", accentHex: "#F2771A"),
-            LauncherItem(name: "Kodi", category: .media, method: .shortcut, target: "Open Kodi", accentHex: "#17A9E0"),
-            LauncherItem(name: "RewindBox", category: .emulator, method: .shortcut, target: "Open RewindBox", accentHex: "#8A5CFF"),
-            LauncherItem(name: "CloudGear", category: .game, method: .shortcut, target: "Open CloudGear", accentHex: "#22C47A"),
-            LauncherItem(name: "Discord", category: .app, method: .url, target: "discord://", accentHex: "#5865F2")
+            LauncherItem(name: "Infuse", category: .media, method: .url, target: "infuse://"),
+            LauncherItem(name: "Kodi", category: .media, method: .shortcut, target: "Open Kodi"),
+            LauncherItem(name: "RewindBox", category: .emulator, method: .shortcut, target: "Open RewindBox"),
+            LauncherItem(name: "CloudGear", category: .game, method: .shortcut, target: "Open CloudGear"),
+            LauncherItem(name: "Discord", category: .app, method: .url, target: "discord://")
         ]
     }
 }
 
 // MARK: - Helpers
-
-extension Color {
-    init(hex: String) {
-        var s = hex.trimmingCharacters(in: .whitespacesAndNewlines)
-        if s.hasPrefix("#") { s.removeFirst() }
-        guard s.count == 6, let v = UInt64(s, radix: 16) else {
-            self = Color(red: 0.36, green: 0.55, blue: 1.0)
-            return
-        }
-        self = Color(
-            red: Double((v >> 16) & 0xFF) / 255.0,
-            green: Double((v >> 8) & 0xFF) / 255.0,
-            blue: Double(v & 0xFF) / 255.0
-        )
-    }
-
-    var hexString: String {
-        var r: CGFloat = 0, g: CGFloat = 0, b: CGFloat = 0, a: CGFloat = 0
-        UIColor(self).getRed(&r, green: &g, blue: &b, alpha: &a)
-        func byte(_ x: CGFloat) -> Int { Int((min(max(x, 0), 1) * 255).rounded()) }
-        return String(format: "#%02X%02X%02X", byte(r), byte(g), byte(b))
-    }
-}
 
 extension UIImage {
     func resized(maxSide: CGFloat) -> UIImage {
@@ -173,10 +152,43 @@ extension UIImage {
     }
 }
 
+/// Haptics and UI sounds together, so every move, select and launch feels and sounds the same.
 enum Haptics {
-    static func tick() { UISelectionFeedbackGenerator().selectionChanged() }
-    static func bump() { UIImpactFeedbackGenerator(style: .rigid).impactOccurred(intensity: 0.4) }
-    static func launch() { UIImpactFeedbackGenerator(style: .medium).impactOccurred() }
+    /// Moving between tiles, rows, keys and menu items.
+    static func tick() {
+        UISelectionFeedbackGenerator().selectionChanged()
+        UISounds.shared.play(.move)
+    }
+
+    /// Hitting the end of a row or list.
+    static func bump() {
+        UIImpactFeedbackGenerator(style: .rigid).impactOccurred(intensity: 0.4)
+        UISounds.shared.play(.bump)
+    }
+
+    /// Opening something: a page, a menu, a track list.
+    static func select() {
+        UIImpactFeedbackGenerator(style: .light).impactOccurred(intensity: 0.6)
+        UISounds.shared.play(.select)
+    }
+
+    /// Closing something and going back.
+    static func back() {
+        UISelectionFeedbackGenerator().selectionChanged()
+        UISounds.shared.play(.back)
+    }
+
+    /// Switching between Home, Movies & TV and Music.
+    static func tab() {
+        UISelectionFeedbackGenerator().selectionChanged()
+        UISounds.shared.play(.tab)
+    }
+
+    /// Launching a game or app, or starting a video.
+    static func launch() {
+        UIImpactFeedbackGenerator(style: .medium).impactOccurred()
+        UISounds.shared.play(.launch)
+    }
 }
 
 // MARK: - App sections
@@ -203,15 +215,14 @@ enum AppSection: Int, CaseIterable, Identifiable {
     }
 }
 
-/// What the full-screen background shows. Each section sets it for whatever is focused.
+/// What the full-screen background shows. Each section sets it for whatever is focused; with no
+/// image or URL, the tab's wallpaper shows instead.
 struct Backdrop: Equatable {
     var id: String
     var image: UIImage?
     var url: URL?
-    var accentHex: String
-    var symbol: String
 
-    static let empty = Backdrop(id: "empty", image: nil, url: nil, accentHex: "#2A3150", symbol: "sparkles")
+    static let empty = Backdrop(id: "empty", image: nil, url: nil)
 
     static func == (lhs: Backdrop, rhs: Backdrop) -> Bool {
         lhs.id == rhs.id && lhs.url == rhs.url && lhs.image === rhs.image

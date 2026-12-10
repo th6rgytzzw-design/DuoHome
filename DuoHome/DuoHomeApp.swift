@@ -25,7 +25,7 @@ struct DuoHomeApp: App {
                 .environmentObject(nav)
                 .environmentObject(media)
                 .environmentObject(music)
-                .preferredColorScheme(.dark)
+                // Light / Dark / Match System is applied to the window by RootView (see Theme.swift).
                 .statusBarHidden(true)
                 .persistentSystemOverlays(.hidden)
                 .onOpenURL { _ in

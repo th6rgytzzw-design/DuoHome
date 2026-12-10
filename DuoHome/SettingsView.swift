@@ -38,6 +38,19 @@ struct SettingsView: View {
                         .textInputAutocapitalization(.words)
                 }
 
+                Section("Look and sound") {
+                    NavigationLink {
+                        AppearanceSettingsView()
+                    } label: {
+                        Label("Appearance and wallpaper", systemImage: "paintbrush")
+                    }
+                    NavigationLink {
+                        SoundSettingsView()
+                    } label: {
+                        Label("Sound", systemImage: "speaker.wave.2")
+                    }
+                }
+
                 Section {
                     LabeledContent("Controller", value: controller.controllerName ?? "Not connected")
                     LabeledContent("Library", value: "\(store.items.count) items")
