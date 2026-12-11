@@ -387,7 +387,7 @@ Watch gains two more pills along the top, so it reads: For You (today's rows) ·
 - Lock the phone or switch apps while watching, then come back: the same channel starts again.
 - A TorBox movie still plays normally, with Fit/Fill/Stretch and the Audio/Subtitles lists (that code was shared with Live TV).
 
-## Phase 10: Quad box and offline movies and shows ✅ Built and tested (Dec 11, 2026): 10b working; 10a working except two fixes, built and waiting for a second test (see "Fixes after the first test")
+## Phase 10: Quad box and offline movies and shows ✅ Done (tested and merged, Dec 11, 2026): 10b working; 10a working, with two fixes merged before their second test (see "Fixes after the first test")
 
 Two parts, both built on the `phase-10` branch: **10a**, an experimental quad box for Live TV (asked for on Dec 11, 2026, for sports), then **10b**, offline movies and shows. Both build on GitHub Actions; the PR to main waits for testing on the Duo.
 
@@ -505,7 +505,20 @@ Up to four live channels on screen at once, for watching several games together.
 - **Space:** Settings › Downloads shows space used and free; a 4K remux bigger than your free space should say there isn't room.
 - Normal streaming of a title you haven't downloaded still works, with Fit/Fill/Stretch and the Audio/Subtitles lists.
 
-## Phase 11: Smart Home (planned; needs a quick test first)
+## Phases 11 and 12, built together (planned)
+
+The user chose (Dec 11, 2026) to build Phase 11 (Smart Home) and Phase 12 (Letterboxd) in the same round, plus **downloads in the Guide** (below). Phase 11 starts with its quick HomeKit test; if that test shows sideloading drops the HomeKit entitlement, the Smart Home tab waits and the rest goes ahead. If everything doesn't fit in one session, the order is: downloads in the Guide, then Letterboxd, then Smart Home.
+
+### Downloads in the Guide (asked for Dec 11, 2026)
+
+While a movie or episode is downloading, the Guide (Menu) shows a **current downloads** card at the top, above the Apple Music Now Playing card. It only shows while something is actively downloading; when nothing is, it's gone.
+
+- **What it shows:** the title that's downloading (with the episode, like "Severance · S2:E4"), a **progress bar**, the percentage, and **how much longer** it will take ("About 12 min left"), worked out from the download speed over the last little while (shown as "Working out time left…" until there's enough to go on). With more than one downloading, it shows the first two and "+3 more", or the season ("Season 2: 4 of 10").
+- **Where it sits:** first in the Guide, above Now Playing. Like Now Playing, it's one ↑ away from where the Guide opens (the first "Go to" row), so it never gets in the way of moving between tabs.
+- **Controller:** A on the card opens the downloading title's page (where X pauses or carries on); with several, the first one's page. Settings › Watch › Downloads has the full list.
+- **Building it:** `Downloads` keeps a rolling download speed (bytes over the last ~30 seconds) for each active download and overall, for the time left. A new `GuideRow.downloads` sits before `.nowPlaying`, shown only while any item is `.downloading` (waiting or paused ones don't count); the root keeps the same row highlighted when the card comes or goes, as it does for Now Playing.
+
+## Phase 11: Smart Home (planned; needs a quick test first; building with Phase 12)
 
 A tab for the apartment's Apple Home setup, driven by the controller. (Needs a name that doesn't clash with the Home tab: "Rooms" or "Smart Home".)
 
@@ -515,7 +528,7 @@ A tab for the apartment's Apple Home setup, driven by the controller. (Needs a n
   - Scenes, and camera tiles: Scrypted/Blink cameras in Apple Home, through HomeKit's live camera view.
 - **Movie mode:** a scene that runs automatically when something starts playing in Watch (for example, dim the lights), and another when it stops. Each can be picked or turned off in Settings.
 
-## Phase 12: Letterboxd (planned)
+## Phase 12: Letterboxd (planned; building with Phase 11)
 
 The user rates movies on Letterboxd. Their own rating goes on movie pages, and a button opens the film on Letterboxd for the community average.
 
