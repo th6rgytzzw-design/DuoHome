@@ -64,6 +64,12 @@ final class NavState: ObservableObject {
     @Published var showAddApps = false
     /// The shelf the Add screen files new tiles under by default.
     var addAppsCategory: ItemCategory?
+    /// Opened from a console shelf: Add starts on RewindBox game, showing just that console.
+    var addAppsConsole: GameConsole?
+    /// A Games shelf to show next time Games appears (Home's X on a cloud game asks for Cloud).
+    @Published var gamesShelfRequest: Shelf?
+    /// The shelf Games is showing, so + adds to it.
+    var currentGamesShelf: Shelf = .all
     @Published var toast: String?
     @Published var backdrop = Backdrop.empty
 
@@ -86,10 +92,21 @@ final class NavState: ObservableObject {
         Haptics.select()
     }
 
-    func openAddApps(category: ItemCategory?) {
+    func openAddApps(category: ItemCategory?, console: GameConsole? = nil) {
         addAppsCategory = category
+        addAppsConsole = console
         Haptics.select()
         withAnimation(.easeInOut(duration: 0.2)) { showAddApps = true }
+    }
+
+    /// Add, aimed at a Games shelf: Cloud games, a console's emulator games, or apps.
+    func openAddApps(for shelf: Shelf) {
+        switch shelf {
+        case .cloud: openAddApps(category: .cloud)
+        case .console(let console): openAddApps(category: .game, console: console)
+        case .category(let category): openAddApps(category: category)
+        case .all, .native: openAddApps(category: nil)
+        }
     }
 
     func showToast(_ text: String) {

@@ -55,21 +55,18 @@ final class LibraryStore: ObservableObject {
         items.contains { $0.id == id }
     }
 
-    /// "All" is sorted by most recently played (like a console home), Games and Cloud too, the
-    /// other shelves A–Z. "All" is the Games tab's, so it leaves out cloud games (they have
-    /// their own tab).
+    /// The tiles on a shelf (see `Shelf.contains`). The Games tab's shelves are sorted by most
+    /// recently played, like a console home; the app, media and emulator kinds A–Z.
     func items(in shelf: Shelf) -> [LauncherItem] {
+        let matching = items.filter { shelf.contains($0) }
         switch shelf {
-        case .all:
-            return items.filter { $0.category != .cloud }.sorted(by: Self.recentFirst)
-        case .category(.game), .category(.cloud):
-            // Games and cloud games: most recently played first, like a console.
-            guard case .category(let category) = shelf else { return [] }
-            return items.filter { $0.category == category }.sorted(by: Self.recentFirst)
-        case .category(let category):
-            return items
-                .filter { $0.category == category }
-                .sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
+        case .category(let category) where category != .game && category != .cloud:
+            // Apps, media and emulators: A–Z.
+            return matching.sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
+        default:
+            // The Games shelves (and games and cloud games anywhere): most recently played
+            // first, like a console.
+            return matching.sorted(by: Self.recentFirst)
         }
     }
 

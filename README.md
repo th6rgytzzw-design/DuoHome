@@ -4,7 +4,7 @@ All encompassing duo launcher.
 
 A full-screen, controller-first launcher for the iPhone Duo. You get one console-style home for your games, emulators, sideloaded apps, movies, music and the web, and you can drive it all with a controller.
 
-Six tabs, switched with **L2/R2**: **Home** (what you've been watching, playing and listening to), **Games** (your launcher tiles), **Cloud** (GeForce NOW games played in CloudGear), **Watch** (your TorBox movies and shows), **Music** (Apple Music) and **Browser**.
+Five tabs, switched with **L2/R2**: **Home** (what you've been watching, playing and listening to), **Games** (your games and apps, on shelves: All Games, Native, Cloud, Switch, PS2, Wii and GameCube), **Watch** (your TorBox movies and shows), **Music** (Apple Music) and **Browser**.
 
 **One thing iOS won't allow:** no app can replace the real Home Screen. DuoHome is an app that opens your other apps. A Shortcuts automation can bring you back to it whenever you close a game, which makes it feel like a console.
 
@@ -28,12 +28,25 @@ Sideload `DuoHome.ipa` the same way you install your other apps (Sideloadly, Sid
 
 ## 3. Add your apps and games
 
-Your tiles live in the **Games** tab. Press **Y** there (or tap **+**, or Guide › Add to library) to open the **Add** screen. Type with the controller keyboard or tap the search field for the iOS keyboard, and switch tabs with **L2/R2**:
+Your tiles live in the **Games** tab, on shelves you move between with **L1/R1** (or ↑/↓):
 
-- **App Store:** search the store and press **A** to add an app. It's added with its real icon and its bundle ID, so it opens instantly with no shortcut. Games go to the Games shelf and get box art automatically (see Artwork).
-- **Installed:** every app on your iPhone, sideloaded ones included, like your nx2apple Switch games. Apps that aren't from the App Store go to **Games** unless DuoHome recognizes them (Kodi goes to Media, RewindBox to Emulators). If iOS won't let DuoHome list your apps, this tab says so; use App Store search or add a tile by hand.
-- **RewindBox game:** type a game's name as RewindBox shows it, then pick its console. See "RewindBox games" below.
-- **Cloud:** GeForce NOW games for the Cloud tab. See "Cloud" below.
+| Shelf | What's on it |
+|---|---|
+| **All Games** | Everything, most recently played first |
+| **Native** | Native iOS games and apps (anything that isn't a cloud game or set to a console) |
+| **Cloud** | GeForce NOW games, played in CloudGear (see "Cloud" below) |
+| **Switch** | Switch games: RewindBox games set to Switch, and nx2apple games |
+| **PS2** | PS2 games (RewindBox) |
+| **Wii** / **GameCube** | Wii and GameCube games (RewindBox) |
+
+A tile's shelf comes from its console: a RewindBox game goes on the shelf for the console you picked when you added it, and any other game moves to a console's shelf once you set its **Console** (press **X** on it). RewindBox games for other consoles (DS, 3DS, PSP, PS3) show in All Games.
+
+Press **Y** on a shelf (or tap **+**, or Guide › Add to library) to open the **Add** screen, aimed at that shelf. Type with the controller keyboard or tap the search field for the iOS keyboard, and switch tabs with **L2/R2**:
+
+- **App Store:** search the store and press **A** to add an app. It's added with its real icon and its bundle ID, so it opens instantly with no shortcut. Games get box art automatically (see Artwork).
+- **Installed:** every app on your iPhone, sideloaded ones included. Opened from the **Switch** shelf, apps you add here (your nx2apple games) go on Switch. If iOS won't let DuoHome list your apps, this tab says so; use App Store search or add a tile by hand.
+- **RewindBox game:** type the game's name as RewindBox's library shows it and pick its console; the tile goes on that console's shelf. Opened from a console shelf, it shows just that console. See "RewindBox games" below.
+- **Cloud:** GeForce NOW games for the Cloud shelf. See "Cloud" below.
 
 Press **Y** on a result to change which shelf it goes on (or press and hold it), and **View (⧉)** or the pencil button to add a tile by hand.
 
@@ -45,7 +58,7 @@ Each tile opens its app one of four ways. Change it by editing the tile (X butto
 | **Shortcut** | Runs a Shortcut that opens the app. Shortcuts shows up for a split second. | Anything, sideloaded apps included |
 | **URL scheme** | Opens the app directly, e.g. `infuse://` | Apps that register a scheme |
 | **RewindBox game** | Opens one game straight in RewindBox | Your RewindBox library (needs the patch below) |
-| **CloudGear game** | Opens a GeForce NOW game in CloudGear | The Cloud tab (see "Cloud" below) |
+| **CloudGear game** | Opens a GeForce NOW game in CloudGear | The Cloud shelf (see "Cloud" below) |
 
 **Finding a bundle ID:** Sideloadly, SideStore and AltStore show each app's bundle ID. Sideloading can change it (for example adding your team ID), so copy it from there rather than guessing. App Store apps keep their usual ID, like `com.firecore.infuse`. Switching an existing Shortcut tile to Bundle ID keeps its shortcut as the fallback.
 
@@ -92,13 +105,13 @@ Then switch the tile to **URL scheme** with `kodiduo://`. The app opens instantl
 - **Recent Cloud Games:** your GeForce NOW games, most recent first.
 - **Recently Played Music:** albums and playlists you've played lately in Apple Music.
 
-↑/↓ move between rows. **A** plays or opens the selected item right there: it resumes a show, opens a new movie's page, launches a game or starts an album. **Y** plays a movie or show straight away. **X** opens a movie's or show's page (**Details**); on a game or an album it jumps to Games, Cloud or Music. The hint bar at the bottom always says what A, Y and X do for the selected item.
+↑/↓ move between rows. **A** plays or opens the selected item right there: it resumes a show, opens a new movie's page, launches a game or starts an album. **Y** plays a movie or show straight away. **X** opens a movie's or show's page (**Details**); on a game it jumps to Games (on the Cloud shelf for a cloud game), on an album to Music. The hint bar at the bottom always says what A, Y and X do for the selected item.
 
 ## Cloud (GeForce NOW in CloudGear)
 
-The **Cloud** tab holds your GeForce NOW games. They play in **CloudGear**, which streams GeForce NOW at its top quality on iPhone (up to 5K/120, AV1, HDR, 7.1), so install CloudGear from the App Store and sign in to GeForce NOW there first.
+The **Cloud** shelf in Games holds your GeForce NOW games. They play in **CloudGear**, which streams GeForce NOW at its top quality on iPhone (up to 5K/120, AV1, HDR, 7.1), so install CloudGear from the App Store and sign in to GeForce NOW there first.
 
-**Adding games:** press **Y** in Cloud (or tap **+**) and the Add screen opens on its **Cloud** tab. Type a name: results come from NVIDIA's public list of GeForce NOW games, with the stores each game is on. The last card always adds exactly what you typed. With a SteamGridDB key (Settings › Artwork), each game gets box art, a banner and a logo.
+**Adding games:** press **Y** on the Cloud shelf (or tap **+**) and the Add screen opens on its **Cloud** tab. Type a name: results come from NVIDIA's public list of GeForce NOW games, with the stores each game is on. The last card always adds exactly what you typed. With a SteamGridDB key (Settings › Artwork), each game gets box art, a banner and a logo.
 
 **Playing:** select a game and press **A**. The background music fades, CloudGear opens and **the game starts straight away** (once it's set up, below), and the game moves to the front of Cloud and of Home's Recent Cloud Games row.
 
@@ -112,7 +125,7 @@ How it works: CloudGear opens web addresses given as `cloudgear://open?url=…`,
 
 **Settings › Cloud** has the link every game uses (with a button to put the direct-launch link back if you change it), where the game IDs came from, a **link tester** with the forms tried while finding it, **Find CloudGear's URL schemes**, **Try a link**, and CloudGear's **bundle ID** (`com.bitwise.CloudGear`).
 
-Cloud games stay out of the Games tab (even its All shelf). Press and hold one, or press **X**, to edit or remove it.
+Cloud games also show in All Games. Press and hold one, or press **X**, to edit or remove it.
 
 ## Watch (TorBox + TMDB)
 
@@ -224,10 +237,10 @@ Press **Menu** to open the Guide, then choose **Discord**. It opens Discord's ow
 | D-pad / left stick | Move (hold to scroll) |
 | A | Open |
 | B | Close menus (in the Browser: back a page, or hold it to go Home) |
-| X | Manage the selected tile (Games, Cloud); on Home, a movie's page (Details) or the game's or album's tab |
-| Y | Add, in Games and Cloud (App Store, installed apps, RewindBox games, GeForce NOW games); play, on a movie or show in Home |
-| L1 / R1 (or up / down) | Switch shelf in Games: All · Games · Emulators · Media · Apps |
-| L2 / R2 | Switch tabs: Home · Games · Cloud · Watch · Music · Browser (in the Browser, L2/R2 click; use Menu) |
+| X | Manage the selected tile (Games); on Home, a movie's page (Details) or the game's or album's tab |
+| Y | Add, in Games, aimed at the shelf (App Store, installed apps, emulator games, GeForce NOW games); play, on a movie or show in Home |
+| L1 / R1 (or up / down) | Switch shelf in Games: All Games · Native · Cloud · Switch · PS2 · Wii · GameCube |
+| L2 / R2 | Switch tabs: Home · Games · Watch · Music · Browser (in the Browser, L2/R2 click; use Menu) |
 | Right stick | Scroll a movie's or show's page (and the Browser) |
 | Right stick click | Search Watch or Music |
 | ↑ from the first row (Watch) | All Movies · All Shows · Search |
@@ -251,14 +264,14 @@ DuoHome/
   RootView.swift             Header, section tabs, Guide, search layer and controller routing
   Home/                      The Home tab: recent movies and TV, games, cloud games and music
   LauncherSection.swift      The Games tab: shelves, tiles and launching
-  Cloud/                     The Cloud tab, CloudGear launching, the GeForce NOW game list, Settings › Cloud
+  Cloud/                     CloudGear launching, the GeForce NOW game list, Settings › Cloud
   Browser/                   The Browser tab: tabs, controller cursor, page script, menus, address bar
   Components.swift           Liquid Glass header, shelves, hero details, tiles, hints, backdrop
   Theme.swift                Every color, Light / Dark / Match System, pill and button styles
   Wallpaper.swift            Wallpaper settings, built-in abstract wallpapers, blur and dim
   AppearanceSettingsView.swift  Settings › Appearance and wallpaper
   Sound/                     Synthesized UI sounds, background music, Settings › Sound
-  Apps/                      Add screen: App Store search, installed apps, RewindBox games
+  Apps/                      Add screen: App Store search, installed apps, RewindBox games, cloud games
   Art/                       SteamGridDB client, art auto-fill and the artwork picker
 Extras/RewindBox/            Patch that adds play links to RewindBox, with instructions
   Keyboard/                  Reusable controller keyboard, search field and full-screen search layout

@@ -1,12 +1,15 @@
 import SwiftUI
 import UIKit
 
-/// The Add screen (Y in Games or Cloud, +, or the Guide). Four tabs:
+/// The Add screen (Y in Games, +, or the Guide). Four tabs:
 /// - App Store: search the store; apps are added with their real icon and bundle ID, so they
 ///   open instantly with no shortcut.
 /// - Installed: the apps on this iPhone, sideloaded ones included (nx2apple games, Kodi…).
-/// - RewindBox game: one tile per game, opening it straight in RewindBox.
+/// - RewindBox game: one tile per game and console, opening it straight in RewindBox (with the
+///   DuoHome patch). It goes on that console's Games shelf.
 /// - Cloud: GeForce NOW games from NVIDIA's list (or any name), played through CloudGear.
+/// Opened from a Games shelf, it starts on that shelf's tab (Cloud, or RewindBox game for a
+/// console, showing just that console).
 ///
 /// Controller on the results: d-pad moves, A adds, Y changes the shelf it goes on, X or ↑ from
 /// the top row goes to the keyboard, L2/R2 (or L1/R1) switch tabs, View adds a tile by hand,
@@ -44,6 +47,9 @@ struct AddAppsView: View {
     @ObservedObject private var catalog = GFNCatalog.shared
 
     let defaultCategory: ItemCategory?
+    /// Opened from a console shelf: just that console on RewindBox game, and installed apps
+    /// added here (nx2apple games) are set to it.
+    let console: GameConsole?
 
     @StateObject private var keyboard = KeyboardModel(submitLabel: "Search")
     @State private var keyboardOpen: Bool
@@ -63,12 +69,22 @@ struct AddAppsView: View {
     /// GeForce NOW matches for the current text, worked out once per change.
     @State private var cloudMatches: [GFNGame] = []
 
-    init(startsWithControllerKeyboard: Bool, defaultCategory: ItemCategory?) {
+    init(startsWithControllerKeyboard: Bool, defaultCategory: ItemCategory?, console: GameConsole? = nil) {
         self.defaultCategory = defaultCategory
+        self.console = console
         _keyboardOpen = State(initialValue: startsWithControllerKeyboard)
         _systemEditing = State(initialValue: !startsWithControllerKeyboard)
-        // Opened from the Cloud tab, it starts on Cloud.
-        _tab = State(initialValue: defaultCategory == .cloud ? .cloud : .appStore)
+        // Opened from the Cloud shelf it starts on Cloud, from a console shelf on RewindBox game.
+        let start: Tab = defaultCategory == .cloud ? .cloud : (console != nil ? .rewindBox : .appStore)
+        _tab = State(initialValue: start)
+    }
+
+    /// RewindBox game's console cards: the shelf's console only, or every console RewindBox runs
+    /// (the ones with Games shelves first).
+    private var rewindConsoles: [GameConsole] {
+        if let console { return [console] }
+        let main: [GameConsole] = [.nintendoSwitch, .ps2, .wii, .gc]
+        return main + GameConsole.rewindBox.filter { !main.contains($0) }
     }
 
     /// The shelf App Store and installed apps default to. Cloud isn't one of those shelves.
@@ -100,7 +116,7 @@ struct AddAppsView: View {
         switch tab {
         case .appStore: return storeResults.count
         case .installed: return installedMatches.count
-        case .rewindBox: return GameConsole.rewindBox.count
+        case .rewindBox: return rewindConsoles.count
         case .cloud: return cloudResults.count
         }
     }
@@ -169,7 +185,8 @@ struct AddAppsView: View {
             if installed.isEmpty { return "No apps found" }
             return query.isEmpty ? "\(installed.count) apps on this iPhone" : "\(installedMatches.count) matches"
         case .rewindBox:
-            return query.isEmpty ? "Type the game's name first" : "Add “\(query)” for…"
+            if query.isEmpty { return "Type the game's name" }
+            return console.map { "Add “\(query)” to \($0.title)" } ?? "Add “\(query)” for…"
         case .cloud:
             if query.isEmpty { return "Search GeForce NOW games" }
             if catalog.state == .loading && cloudMatches.isEmpty { return "Loading GeForce NOW's games…" }
@@ -187,7 +204,9 @@ struct AddAppsView: View {
             }
             return "Apps that aren't from the App Store (like nx2apple Switch games) go to Games. Press Y or hold to pick another shelf."
         case .rewindBox:
-            return "Pick its console. The tile opens the game straight in RewindBox once your RewindBox build has the DuoHome play-link patch (see the README). Until then it opens RewindBox."
+            let switchNote = console == .nintendoSwitch
+                ? " nx2apple games are their own apps: add them from Installed and they'll go on Switch." : ""
+            return "Type the game's name as RewindBox's library shows it, then press A. The tile opens it straight in RewindBox once your RewindBox build has the DuoHome play-link patch (see the README); until then it opens RewindBox.\(switchNote)"
         case .cloud:
             if catalog.state == .failed {
                 return "Couldn't load GeForce NOW's game list. You can still add any name: type it and press A."
@@ -257,7 +276,7 @@ struct AddAppsView: View {
                 .contextMenu { shelfMenu(key: key) }
             }
         case .rewindBox:
-            let consoles = GameConsole.rewindBox
+            let consoles = rewindConsoles
             if consoles.indices.contains(index) {
                 let console = consoles[index]
                 SearchResultTile(
@@ -378,7 +397,7 @@ struct AddAppsView: View {
             let matches = installedMatches
             if matches.indices.contains(index) { addInstalledApp(matches[index]) }
         case .rewindBox:
-            let consoles = GameConsole.rewindBox
+            let consoles = rewindConsoles
             if consoles.indices.contains(index) { addRewindBoxGame(consoles[index]) }
         case .cloud:
             let results = cloudResults
@@ -451,8 +470,11 @@ struct AddAppsView: View {
         Task { @MainActor in
             // App Store apps get their store icon and shelf; sideloaded ones use their own icon.
             let listing = await AppCatalog.lookup(bundleID: app.bundleID)
-            let category = chosen ?? appShelfDefault ?? listing?.suggestedCategory ?? app.suggestedCategory
+            // From a console shelf (nx2apple games on Switch), it's a game for that console.
+            let category = console != nil ? ItemCategory.game
+                : (chosen ?? appShelfDefault ?? listing?.suggestedCategory ?? app.suggestedCategory)
             var item = LauncherItem(name: listing?.name ?? app.name, category: category, method: .bundleID, target: app.bundleID)
+            if let console { item.platform = console.rawValue }
             var icon: UIImage?
             if let listing { icon = await AppCatalog.icon(for: listing) }
             if icon == nil { icon = icons[app.bundleID] ?? InstalledApps.icon(bundleID: app.bundleID) }
@@ -462,7 +484,7 @@ struct AddAppsView: View {
             }
             store.upsert(item)
             adding.remove(key)
-            nav.showToast("Added \(item.name) to \(category.title).")
+            nav.showToast("Added \(item.name) to \(console?.title ?? category.title).")
             if category.isPlayable {
                 await ArtFetcher.shared.fillIn(item.id, store: store)
             }
@@ -483,14 +505,14 @@ struct AddAppsView: View {
         }
         if exists {
             Haptics.bump()
-            nav.showToast("\(title) (\(console.title)) is already in Games.")
+            nav.showToast("\(title) is already on \(console.title).")
             return
         }
         var item = LauncherItem(name: title, category: .game, method: .rewindBox, target: title)
         item.platform = console.rawValue
         store.upsert(item)
         Haptics.select()
-        nav.showToast("Added \(title) (\(console.title)) to Games.")
+        nav.showToast("Added \(title) to \(console.title).")
         let id = item.id
         Task { @MainActor in await ArtFetcher.shared.fillIn(id, store: store) }
     }
