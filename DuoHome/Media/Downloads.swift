@@ -498,13 +498,13 @@ final class Downloads: NSObject, ObservableObject {
         let started = running.compactMap { startedAt[$0.id] }.min()
         // Nothing new for 20 seconds (or nothing at all 20 seconds after starting): it's waiting.
         if let since = lastBytes ?? started, now.timeIntervalSince(since) > 20 { return .waiting }
-        let speed = speeds.reduce(0, +)
-        guard !speeds.isEmpty, speed > 1 else { return .estimating }
+        let bytesPerSecond = speeds.reduce(0, +)
+        guard !speeds.isEmpty, bytesPerSecond > 1 else { return .estimating }
         let remaining = running.reduce(Int64(0)) { sum, item in
             let total = item.totalBytes > 0 ? item.totalBytes : max(item.file.size, 0)
             return sum + max(total - (written[item.id] ?? item.bytesWritten), 0)
         }
-        return .seconds(Double(remaining) / speed)
+        return .seconds(Double(remaining) / bytesPerSecond)
     }
 
     // MARK: Launch

@@ -174,6 +174,17 @@ struct RootView: View {
         .onReceive(Downloads.shared.$items.map { $0.values.contains { $0.state == .downloading } }.removeDuplicates()) {
             downloadsActive = $0
         }
+        .onChange(of: nav.browserRequest) { _, url in
+            guard let url else { return }
+            nav.browserRequest = nil
+            // Out from under a movie page (or anything else on top), into a new Browser tab.
+            nav.mediaRoute = nil
+            nav.showGuide = false
+            nav.mediaGrid = nil
+            nav.showMediaSearch = false
+            browser.newTab(url: url)
+            switchSection(to: .browser)
+        }
         .modifier(AppLifecycleHooks())
         .sheet(item: $nav.editing) { item in
             EditorView(item: item, isNew: !store.contains(item.id), initialArt: store.art(for: item))
@@ -205,6 +216,11 @@ struct RootView: View {
         .task {
             // Downloads still running from before carry on; ones that were cut off start again.
             await Downloads.shared.reconnect()
+        }
+        .task {
+            // Your Letterboxd diary feed: now, then every few hours while DuoHome is open.
+            Letterboxd.shared.media = media
+            await Letterboxd.shared.keepFeedFresh()
         }
         .task {
             if media.isConfigured && media.needsRefresh {

@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 
 /// Where the controller is on a movie or show page.
 enum DetailFocus: Hashable {
@@ -8,6 +9,8 @@ enum DetailFocus: Hashable {
     case episode(Int)
     /// A poster in the collection row (other movies in the same series).
     case collection(Int)
+    /// Open on Letterboxd, → from Play on a movie.
+    case letterboxd
 }
 
 /// A movie or show page: artwork, info, seasons and episodes, the rest of the collection,
@@ -31,6 +34,8 @@ struct MediaDetailView: View {
 
     @EnvironmentObject private var media: MediaLibrary
     @EnvironmentObject private var controller: ControllerInput
+    @EnvironmentObject private var nav: NavState
+    @ObservedObject private var letterboxd = Letterboxd.shared
 
     @State private var season: Int
     @State private var focus: DetailFocus
@@ -73,6 +78,9 @@ struct MediaDetailView: View {
     private var resume: ResumeTarget? { media.resumeTarget(for: title) }
     private var collectionEntries: [CollectionEntry] { media.collectionEntries(for: title) }
     private var controllerConnected: Bool { controller.controllerName != nil }
+    /// Movies with a TMDB ID can open on Letterboxd.
+    private var letterboxdID: Int? { title.kind == .movie ? title.tmdbID : nil }
+    private var letterboxdRecord: LetterboxdRecord? { letterboxd.record(for: title) }
 
     var body: some View {
         let entries = collectionEntries
@@ -161,7 +169,7 @@ struct MediaDetailView: View {
         let episodes = seasonEpisodes
         let move = {
             switch target {
-            case .play:
+            case .play, .letterboxd:
                 proxy.scrollTo("top", anchor: .top)
             case .episode(let index):
                 if episodes.indices.contains(index) { proxy.scrollTo(episodes[index].id, anchor: .center) }
@@ -181,10 +189,11 @@ struct MediaDetailView: View {
     private func header(hasCollectionRow: Bool) -> some View {
         VStack(alignment: .leading, spacing: 12) {
             TitleLogo(title: title, maxHeight: 100, fontSize: 44)
-            if !title.metaLine.isEmpty {
-                Text(title.metaLine)
-                    .font(.system(size: 15, weight: .semibold, design: .rounded))
-                    .foregroundStyle(Theme.text.opacity(0.85))
+            infoLine
+            if let record = letterboxdRecord, let watched = record.watchedText {
+                Text("Watched \(watched)" + (record.rewatch == true ? " (rewatch)" : "") + " · Letterboxd")
+                    .font(.system(size: 13, weight: .medium, design: .rounded))
+                    .foregroundStyle(Theme.text.opacity(0.65))
             }
             if !title.genres.isEmpty {
                 GlassEffectContainer(spacing: 6) {
@@ -246,6 +255,27 @@ struct MediaDetailView: View {
                             .controlSize(.large)
                         }
                     }
+
+                    if letterboxdID != nil {
+                        Button { openLetterboxd() } label: {
+                            // The full name where there's room, shorter where there isn't.
+                            ViewThatFits(in: .horizontal) {
+                                Label("Open on Letterboxd", systemImage: "arrow.up.right.square")
+                                Label("Letterboxd", systemImage: "arrow.up.right.square")
+                                Image(systemName: "arrow.up.right.square")
+                            }
+                            .font(.system(size: 15, weight: .semibold, design: .rounded))
+                            .lineLimit(1)
+                        }
+                        .buttonStyle(.glass)
+                        .controlSize(.large)
+                        .accessibilityLabel("Open on Letterboxd")
+                        .overlay {
+                            Capsule()
+                                .strokeBorder(Theme.focus, lineWidth: focus == .letterboxd && controllerConnected ? 2 : 0)
+                                .padding(-5)
+                        }
+                    }
                 }
             }
             if let resume, resume.fraction > 0 {
@@ -256,6 +286,7 @@ struct MediaDetailView: View {
                 HStack(spacing: 14) {
                     Hint(glyph: "X", text: title.kind == .show ? "Download (season, or the episode)" : "Download")
                     Hint(glyph: "Y Y", text: "Remove download")
+                    if letterboxdID != nil { Hint(glyph: "→", text: "Letterboxd") }
                 }
                 .font(.system(size: 12, weight: .semibold, design: .rounded))
                 .foregroundStyle(Theme.text.opacity(0.7))
@@ -280,6 +311,35 @@ struct MediaDetailView: View {
             if !hasCollectionRow, let name = media.collectionName(for: title) {
                 (Text("Part of ").foregroundStyle(Theme.text.opacity(0.6)) + Text(name))
                     .font(.system(size: 14, weight: .medium, design: .rounded))
+            }
+        }
+    }
+
+    /// The year, certification, length and TMDB rating, then your Letterboxd stars and a heart
+    /// if you liked it ("2014 · PG-13 · 2h 49m · ★ 8.4 · You ★★★★½ ♥").
+    @ViewBuilder
+    private var infoLine: some View {
+        let record = letterboxdRecord
+        let mine: String? = {
+            guard let record else { return nil }
+            let parts = [record.stars, record.liked == true ? "♥" : nil].compactMap { $0 }
+            return parts.isEmpty ? nil : "You " + parts.joined(separator: " ")
+        }()
+        if !title.metaLine.isEmpty || mine != nil {
+            let meta = Text(title.metaLine).foregroundStyle(Theme.text.opacity(0.85))
+            let separator = title.metaLine.isEmpty || mine == nil ? "" : "  ·  "
+            (meta + Text(separator).foregroundStyle(Theme.text.opacity(0.85)) + Text(mine ?? "").foregroundStyle(Theme.text))
+                .font(.system(size: 15, weight: .semibold, design: .rounded))
+        }
+    }
+
+    private func openLetterboxd() {
+        guard let id = letterboxdID, let url = Letterboxd.filmURL(tmdbID: id) else { return }
+        Haptics.select()
+        // The Letterboxd app if it's installed (a universal link); otherwise DuoHome's Browser.
+        UIApplication.shared.open(url, options: [.universalLinksOnly: true]) { opened in
+            if !opened {
+                Task { @MainActor in nav.openInBrowser(url) }
             }
         }
     }
@@ -527,7 +587,7 @@ struct MediaDetailView: View {
     /// season showing.
     private var focusedDownloadTarget: DownloadTarget? {
         switch focus {
-        case .play:
+        case .play, .letterboxd:
             if title.kind == .show {
                 return title.seasonNumbers.isEmpty ? nil : .season(season)
             }
@@ -712,11 +772,21 @@ struct MediaDetailView: View {
                 if episodes.indices.contains(index) { play(episodes[index]) } else { playResume() }
             case .collection(let index):
                 if entries.indices.contains(index) { open(entries[index], at: index) }
+            case .letterboxd:
+                openLetterboxd()
             }
         case .up:
             moveUp(episodes: episodes, entries: entries)
         case .down:
             moveDown(episodes: episodes, entries: entries)
+        case .right where focus == .play && letterboxdID != nil:
+            focus = .letterboxd
+            Haptics.tick()
+        case .left where focus == .letterboxd:
+            focus = .play
+            Haptics.tick()
+        case .right where focus == .letterboxd:
+            Haptics.bump()
         case .left, .right:
             if case .collection(let index) = focus {
                 let next = min(max(index + (button == .left ? -1 : 1), 0), max(entries.count - 1, 0))
@@ -738,7 +808,7 @@ struct MediaDetailView: View {
     private func next(after current: DetailFocus, episodes: [EpisodeInfo], entries: [CollectionEntry]) -> DetailFocus? {
         let collection: DetailFocus? = entries.isEmpty ? nil : .collection(min(collectionIndex, entries.count - 1))
         switch current {
-        case .play:
+        case .play, .letterboxd:
             return episodes.isEmpty ? collection : .episode(0)
         case .episode(let index):
             return index + 1 < episodes.count ? .episode(index + 1) : collection
@@ -749,7 +819,7 @@ struct MediaDetailView: View {
 
     private func previous(before current: DetailFocus, episodes: [EpisodeInfo]) -> DetailFocus? {
         switch current {
-        case .play:
+        case .play, .letterboxd:
             return nil
         case .episode(let index):
             return index > 0 ? .episode(index - 1) : .play

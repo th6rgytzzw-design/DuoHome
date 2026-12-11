@@ -43,6 +43,13 @@ struct SettingsView: View {
         return "\(count) · " + ByteCountFormatter.string(fromByteCount: downloads.bytesUsed, countStyle: .file)
     }
 
+    private var letterboxdStatus: String {
+        let letterboxd = Letterboxd.shared
+        let rated = letterboxd.ratedCount
+        if rated > 0 { return "\(rated) rated" }
+        return letterboxd.username.isEmpty ? "Not set up" : letterboxd.username
+    }
+
     private var version: String {
         let short = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "?"
         let build = Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "?"
@@ -111,6 +118,16 @@ struct SettingsView: View {
                             Text(downloadsStatus)
                         } label: {
                             Label("Downloads", systemImage: "arrow.down.circle")
+                        }
+                    }
+                    NavigationLink {
+                        LetterboxdSettingsView()
+                            .environmentObject(media)
+                    } label: {
+                        LabeledContent {
+                            Text(letterboxdStatus)
+                        } label: {
+                            Label("Letterboxd", systemImage: "star.leadinghalf.filled")
                         }
                     }
                 } header: {

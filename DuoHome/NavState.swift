@@ -72,6 +72,9 @@ final class NavState: ObservableObject {
     var currentGamesShelf: Shelf = .all
     @Published var toast: String?
     @Published var backdrop = Backdrop.empty
+    /// A link to open in a new Browser tab, from anywhere (a movie page's Open on Letterboxd).
+    /// The root closes what's on top, switches to the Browser and opens it.
+    @Published var browserRequest: URL?
 
     /// Controller presses meant for the visible section (the root keeps L2/R2, Menu and View).
     let sectionEvents = PassthroughSubject<PadButton, Never>()
@@ -109,6 +112,10 @@ final class NavState: ObservableObject {
         case .category(let category): openAddApps(category: category)
         case .all, .native: openAddApps(category: nil)
         }
+    }
+
+    func openInBrowser(_ url: URL) {
+        browserRequest = url
     }
 
     func showToast(_ text: String) {
