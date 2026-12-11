@@ -60,6 +60,7 @@ struct CloudSection: View {
         }
         .onReceive(nav.sectionEvents) { handle($0) }
         .onAppear { updateBackdrop() }
+        .task { await CloudGear.fillMissingIDs(in: store) }
         .onChange(of: selectedID) { _, _ in updateBackdrop() }
         .onChange(of: store.items) { _, _ in updateBackdrop() }
         .onChange(of: scenePhase) { _, phase in
@@ -298,10 +299,10 @@ private struct CloudHero: View {
     private func routeText(_ route: CloudGear.Route, item: LauncherItem) -> String {
         switch route {
         case .ownLink: return "Opens with its own link"
-        case .pattern: return "Opens with your CloudGear link"
+        case .pattern: return "Starts straight away in CloudGear"
         case .needsGameInfo:
             let missing = CloudGear.missingInfo(for: item) ?? "its GeForce NOW link"
-            return "Opens CloudGear; add \(missing) (X) to use your link"
+            return "Opens CloudGear; add \(missing) (X) to start it straight away"
         case .app: return "Opens CloudGear; pick it from Quick Launch"
         }
     }

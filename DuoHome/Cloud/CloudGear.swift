@@ -4,13 +4,13 @@ import UIKit
 /// Opening GeForce NOW games in CloudGear (Bitwise Solutions), which unlocks GeForce NOW's top
 /// quality on iPhone.
 ///
-/// Tested on the Duo (Dec 10, 2026): `cloudgear://` opens CloudGear, and
-/// `cloudgear://open?url=<web address>` opens that address in it (a game's GeForce NOW link shows
-/// the game's page). Other forms are "unsupported". Which address starts a game straight away is
-/// still being worked out with Settings › Cloud's link tester. So a cloud tile opens, in order:
+/// Tested on the Duo (Dec 10, 2026): `cloudgear://open?url=<web address>` opens that address in
+/// CloudGear, and GeForce NOW's own direct-launch address
+/// (`play.geforcenow.com/mall/#?cmsId=<store copy>&launchSource=External&shortName=&parentGameId=<game-id>`)
+/// starts the game. Both IDs come from GeForce NOW's catalog (see `GFNCatalog`). A cloud tile opens:
 /// 1. its own Quick Launch link (a `cloudgear://` link, or a web address, opened in CloudGear);
-/// 2. the link pattern from Settings › Cloud, filled in for the game, if you've set one;
-/// 3. CloudGear itself, by bundle ID, where you pick the game's Quick Launch bookmark.
+/// 2. the link pattern (by default that direct launch), filled in for the game;
+/// 3. CloudGear itself, by bundle ID, when the game lacks an ID the pattern needs.
 enum CloudGear {
     static let defaultBundleID = "com.bitwise.CloudGear"
     static let scheme = "cloudgear"
@@ -30,10 +30,22 @@ enum CloudGear {
         set { UserDefaults.standard.set(newValue.trimmingCharacters(in: .whitespacesAndNewlines), forKey: Keys.bundleID) }
     }
 
+    /// The link that starts a game: GeForce NOW's direct launch, opened in CloudGear.
+    static let directLaunchPattern =
+        "\(CloudGear.scheme)://open?url={enc:https://play.geforcenow.com/mall/#?cmsId={cms}&launchSource=External&shortName=&parentGameId={id}}"
+
+    /// Patterns from testing that only show the game's page; a saved one is upgraded.
+    private static let pageOnlyPatterns: Set<String> = [
+        "\(CloudGear.scheme)://open?url={gfn}", "\(CloudGear.scheme)://open?url={gfn-old}"
+    ]
+
     /// A link with placeholders, used for every cloud tile without a link of its own (see
-    /// `fill`). Empty means "just open CloudGear".
+    /// `fill`). Starts as the direct launch; cleared, it means "just open CloudGear".
     static var linkPattern: String {
-        get { UserDefaults.standard.string(forKey: Keys.linkPattern) ?? "" }
+        get {
+            guard let saved = UserDefaults.standard.string(forKey: Keys.linkPattern) else { return directLaunchPattern }
+            return pageOnlyPatterns.contains(saved) ? directLaunchPattern : saved
+        }
         set { UserDefaults.standard.set(newValue.trimmingCharacters(in: .whitespacesAndNewlines), forKey: Keys.linkPattern) }
     }
 
@@ -223,6 +235,37 @@ enum CloudGear {
         return digits.isEmpty ? nil : digits
     }
 
+    // MARK: Filling in IDs
+
+    /// Gives cloud games the IDs the link pattern needs (game-id and store copy) from GeForce
+    /// NOW's catalog, matched by name. Only fills in what's missing; a store you picked stays.
+    /// Loads the catalog only if some game needs it.
+    @MainActor
+    static func fillMissingIDs(in store: LibraryStore) async {
+        func needsIDs(_ item: LauncherItem) -> Bool {
+            item.category == .cloud && item.method == .cloudGear
+                && (!isGameLinkID(item.cloudGameID) || item.cloudCmsID.isEmpty)
+        }
+        guard store.items.contains(where: needsIDs) else { return }
+        let catalog = GFNCatalog.shared
+        await catalog.load()
+        for item in store.items where needsIDs(item) {
+            guard let game = catalog.game(named: item.name) else { continue }
+            let appID = game.appID
+            let best = GFNGame.preferred(game.variants)
+            let fillsAppID = !isGameLinkID(item.cloudGameID) && appID != nil
+            let fillsStore = item.cloudCmsID.isEmpty && best != nil
+            guard fillsAppID || fillsStore else { continue }
+            store.modify(item.id) { tile in
+                if fillsAppID, let appID { tile.cloudGameID = appID }
+                if fillsStore, let best {
+                    tile.cloudCmsID = best.id
+                    tile.cloudStore = best.store
+                }
+            }
+        }
+    }
+
     // MARK: Link tester
 
     /// One form of link to try.
@@ -234,16 +277,16 @@ enum CloudGear {
         var id: String { pattern }
     }
 
-    /// Forms to try. CloudGear takes `cloudgear://open?url=`; these are GeForce NOW addresses
-    /// that might start the game rather than show its page. The first is the tested baseline.
+    /// Forms to try. CloudGear takes `cloudgear://open?url=`; these are GeForce NOW addresses.
+    /// The first (the default pattern) is tested and starts the game; the second shows its page.
     static let candidates: [Candidate] = {
         let open = "\(CloudGear.scheme)://open?url="
         let mall = "https://play.geforcenow.com/mall/"
         return [
+            Candidate(pattern: directLaunchPattern,
+                      note: "GeForce NOW's own direct launch (tested: starts the game)"),
             Candidate(pattern: "\(open){gfn}",
-                      note: "The game's page (tested: opens the page, not the game)"),
-            Candidate(pattern: "\(open){enc:\(mall)#?cmsId={cms}&launchSource=External&shortName=&parentGameId={id}}",
-                      note: "GeForce NOW's own direct launch: store copy and game-id"),
+                      note: "The game's page (tested: shows the page, not the game)"),
             Candidate(pattern: "\(open){enc:\(mall)#?cmsId={cms}&launchSource=External}",
                       note: "Direct launch with just the store copy"),
             Candidate(pattern: "\(open){enc:\(mall)#?cmsId={cms}&launchSource=GeForceNOW}",

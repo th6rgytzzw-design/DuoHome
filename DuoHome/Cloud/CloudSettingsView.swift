@@ -57,8 +57,6 @@ struct CloudSettingsView: View {
                 Text("Cloud games open in CloudGear, which plays GeForce NOW at its top quality. Its App Store bundle ID is \(CloudGear.defaultBundleID); change it only if your copy uses another.")
             }
 
-            linkTester
-
             Section {
                 TextField("e.g. cloudgear://open?url={gfn}", text: $pattern)
                     .keyboardType(.URL)
@@ -76,6 +74,18 @@ struct CloudSettingsView: View {
                         .foregroundStyle(.secondary)
                         .textSelection(.enabled)
                 }
+                if pattern != CloudGear.directLaunchPattern {
+                    Button {
+                        pattern = CloudGear.directLaunchPattern
+                        CloudGear.linkPattern = CloudGear.directLaunchPattern
+                    } label: {
+                        Label("Use the direct-launch link", systemImage: "arrow.uturn.backward")
+                    }
+                }
+                if !catalog.source.isEmpty {
+                    LabeledContent("Game IDs from", value: catalog.source)
+                        .font(.footnote)
+                }
                 if !gamesNeedingLinks.isEmpty {
                     Text("\(gamesNeedingLinks.count) of your cloud games need more before this works for them: \(gamesNeedingLinks.prefix(4).map { "\($0.name) (\(CloudGear.missingInfo(for: $0) ?? "its link"))" }.joined(separator: ", "))\(gamesNeedingLinks.count > 4 ? "…" : ""). In Cloud, press X on a game to add it.")
                         .font(.footnote)
@@ -84,8 +94,10 @@ struct CloudSettingsView: View {
             } header: {
                 Text("Link pattern")
             } footer: {
-                Text("Every cloud game without its own Quick Launch link uses this. {name} is the game's name, {id} its GeForce NOW game-id (from its link), {cms} the ID of the store copy you play (from NVIDIA's list; pick the store in Cloud › X). {gfn} is its GeForce NOW link, encoded to go after ?url=. {enc:…} fills in what's inside and encodes it as a whole, for building an address after ?url=. Leave this empty to just open CloudGear.")
+                Text("Every cloud game without its own Quick Launch link uses this. The default starts the game straight away: GeForce NOW's direct-launch address, opened in CloudGear. {name} is the game's name, {id} its GeForce NOW game-id (from its link), {cms} the ID of the store copy you play (from NVIDIA's list; pick the store in Cloud › X). {gfn} is its GeForce NOW link, encoded to go after ?url=. {enc:…} fills in what's inside and encodes it as a whole, for building an address after ?url=. Leave this empty to just open CloudGear.")
             }
+
+            linkTester
 
             Section {
                 Button {
@@ -206,18 +218,22 @@ struct CloudSettingsView: View {
                 candidateRow(candidate)
             }
         } header: {
-            Text("Find the link that starts a game")
+            Text("Link tester")
         } footer: {
-            Text("CloudGear opens web addresses given as cloudgear://open?url=…, and a game's GeForce NOW link shows its page. These try GeForce NOW addresses that may start the game instead. Pick the game and the store you own it on (links that need a store or a game-id are greyed out until you add them), paste its GeForce NOW link (from its page, with game-id= in it), then Try each. When one starts the game, come back and tap Use for all games.")
+            Text("The first link is the one cloud games use: it starts the game. The rest are the other forms tried while finding it, kept for checking if GeForce NOW or CloudGear changes. Pick a game and the store you own it on; its game-id comes from GeForce NOW's catalog, or paste the game's GeForce NOW link.")
         }
         .onChange(of: testLink) { _, text in
             if let storeID = CloudGear.storeID(from: text) { testStoreID = storeID }
         }
         .onChange(of: testName) { _, _ in
-            // A new name: default to the preferred store copy if the current one isn't this game's.
+            // A new name: default to the preferred store copy if the current one isn't this game's,
+            // and the game's link from the catalog if none is pasted.
             if !testVariants.contains(where: { $0.id == testStoreID }),
                let best = GFNGame.preferred(testVariants) {
                 testStoreID = best.id
+            }
+            if testGameID == nil, let appID = catalog.game(named: testName)?.appID {
+                testLink = CloudGear.geForceNowLink(gameID: appID)
             }
         }
     }
@@ -225,7 +241,8 @@ struct CloudSettingsView: View {
     private func load(_ game: LauncherItem) {
         testName = game.name
         testStoreID = game.cloudCmsID
-        testLink = CloudGear.isGameLinkID(game.cloudGameID) ? CloudGear.geForceNowLink(gameID: game.cloudGameID) : ""
+        let appID = CloudGear.isGameLinkID(game.cloudGameID) ? game.cloudGameID : catalog.game(named: game.name)?.appID
+        testLink = appID.map { CloudGear.geForceNowLink(gameID: $0) } ?? ""
         if testStoreID.isEmpty, let best = GFNGame.preferred(catalog.game(named: game.name)?.variants ?? []) {
             testStoreID = best.id
         }

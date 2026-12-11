@@ -193,7 +193,7 @@ struct AddAppsView: View {
                 return "Couldn't load GeForce NOW's game list. You can still add any name: type it and press A."
             }
             return query.isEmpty
-                ? "Cloud games go to the Cloud tab and open in CloudGear, with box art from SteamGridDB. Not in the list? Type its name and add it anyway."
+                ? "Cloud games go to the Cloud tab and start straight away in CloudGear, with box art from SteamGridDB. Not in the list? Type its name and add it anyway (it opens CloudGear until you paste its GeForce NOW link)."
                 : nil
         }
     }
@@ -396,9 +396,13 @@ struct AddAppsView: View {
             return
         }
         var item = LauncherItem(name: name, category: .cloud, method: .cloudGear, target: "")
-        if case .game(let game) = result, let variant = GFNGame.preferred(game.variants) {
-            item.cloudCmsID = variant.id
-            item.cloudStore = variant.store
+        // Both IDs GeForce NOW's direct launch needs, when the catalog has them.
+        if case .game(let game) = result {
+            if let appID = game.appID { item.cloudGameID = appID }
+            if let variant = GFNGame.preferred(game.variants) {
+                item.cloudCmsID = variant.id
+                item.cloudStore = variant.store
+            }
         }
         store.upsert(item)
         Haptics.select()

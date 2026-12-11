@@ -175,6 +175,10 @@ struct RootView: View {
                 .environmentObject(nav)
         }
         .task {
+            // Cloud games added before the catalog had game-ids get them (no-op otherwise).
+            await CloudGear.fillMissingIDs(in: store)
+        }
+        .task {
             if media.isConfigured && media.needsRefresh {
                 await media.scan()
             } else if media.isConfigured {
