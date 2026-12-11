@@ -1,6 +1,6 @@
 # DuoHome roadmap
 
-Phases 1–5 were ordered by how easy and certain each item is. From Phase 6 on, phases are in the order the user chose (Dec 10, 2026): sections and browser, Watch cleanup, Cloud, Live TV, offline, Smart Home, then Letterboxd (added Dec 10, 2026, as a later phase). Each phase fits in one session (Phases 7 and 8 were each built in two parts, a and b, in one session; Phase 9's Live TV was built as 9b and 9c in one session).
+Phases 1–5 were ordered by how easy and certain each item is. From Phase 6 on, phases are in the order the user chose (Dec 10, 2026): sections and browser, Watch cleanup, Cloud, Live TV, offline, Smart Home, then Letterboxd (added Dec 10, 2026, as a later phase), then the Store (added Dec 11, 2026, after Letterboxd until the user picks a place for it). Each phase fits in one session (Phases 7 and 8 were each built in two parts, a and b, in one session; Phase 9's Live TV was built as 9b and 9c in one session).
 
 ## Phase 1: Quick wins ✅ Done (tested on the Duo, Dec 10, 2026)
 
@@ -422,6 +422,85 @@ The user rates movies on Letterboxd. Their own rating goes on movie pages, and a
 - **"Open on Letterboxd"** on movie pages, for the average score: Letterboxd's API is by application only, so DuoHome doesn't fetch the average itself. The button opens `letterboxd.com/tmdb/<TMDB ID>/`, which Letterboxd sends on to the film's page (in the Letterboxd app if it's installed, otherwise in DuoHome's Browser). With a controller, → from Play reaches it.
 - **Settings › Letterboxd:** your username, the import, when the feed was last read, and how many films have a rating.
 - **Maybe later:** Watch rows from your ratings ("Your 5 Stars", "Liked on Letterboxd", "Rated Below 2½"), and showing the average on the page itself by reading it from the film's public page (no API, so it could break when Letterboxd changes its site).
+
+## Phase 13: Store (planned; needs quick checks first)
+
+Asked for on Dec 11, 2026: a Store page for finding new games to play with a controller. It covers App Store games that work with controllers and fit the iPhone Duo's screen, and Steam games that play on GeForce NOW. You can browse sections (categories, sales), search, filter and sort each store by genre, rating, price and more, and open a page for each game. DuoHome doesn't sell anything: purchases happen in Apple's App Store screen or on Steam's site.
+
+- **Where it goes:** a **Store** tab between Games and Watch (L2/R2). Its pills along the top, like Watch: **App Store** · **Steam on GeForce NOW** · **Search** · **Wishlist**. L1/R1 switch between the two stores, like the Games shelves.
+  - Each store opens on rows of sections.
+  - Every row ends with **Show all**: a full-screen grid with sort and filters, like All Movies.
+  - R3 searches.
+- **Quick checks first** (from a GitHub runner, like Phase 8's catalog check), because neither store has an official API for any of this:
+  - **Apple's chart feed:** does the old chart feed still answer with game categories? Address: `itunes.apple.com/<country>/rss/topfreeapplications/limit=200/genre=<id>/json`, plus the top-paid and top-grossing versions. The newer marketing-tools feed has no categories.
+  - **App Store product pages:** can `apps.apple.com/<country>/app/id<ID>` be read without a browser? Does it say "Controller Supported" in the row under the title? Asphalt Legends' page does. And what does the **Made for iPhone Duo** badge look like there?
+  - **Apple's Games page:** can its collections be read, like **Great With Controllers**, **Great Games on iPhone Duo**, the charts and the categories?
+  - **Steam:** which public store endpoints answer for many games at once (prices and discounts, review scores), and how fast Steam lets an app ask.
+
+**App Store**
+
+- **Sections:**
+  - Great With Controllers and Great Games on iPhone Duo: Apple's own picks, if the check finds them readable.
+  - Top Free, Top Paid and Top Grossing games, 200 each.
+  - New games, and Apple Arcade.
+  - A row per category: Action, Adventure, Board, Card, Casual, Family, Music, Puzzle, Racing, Role Playing, Simulation, Sports, Strategy, Trivia, Word and the rest.
+  - Price Drops, and your Wishlist.
+- **Game data:** Apple's lookup API, which Add › App Store already uses, gives price, rating and number of ratings, category, screenshots, description, size, age rating and bundle ID. It takes many games per request.
+- **Controller and iPhone Duo:** neither is in Apple's APIs.
+  - DuoHome reads each game's product page once, caches what it says for a week, and marks games **Controller** and **Made for iPhone Duo**.
+  - By default only controller games show; a filter shows everything.
+  - Filters on these two fill in as DuoHome checks games.
+- **Filters and sort:**
+  - Category.
+  - Price: Free, Paid, under $5, $10 or $20, Apple Arcade.
+  - Rating: 4★ and up or 4.5★ and up, with a minimum number of ratings.
+  - Controller, Made for iPhone Duo.
+  - Sort by chart position, rating, price, newest or name.
+- **Search:** Apple's search API, games only, up to 200 results. The same filters apply.
+- **Sales:** the App Store has no list of sales. **Price Drops** lists games whose price fell since DuoHome last saw them: games it has shown you, and everything on your Wishlist.
+
+**Steam on GeForce NOW**
+
+- **The catalog:** NVIDIA's public GeForce NOW list, which Add › Cloud already uses. It keeps the Steam copies marked available and matches each to Steam by the app ID in its `steamUrl`. The list also gives each game's genres.
+- **Steam data:** price and discount, review score ("Very Positive · 92%"), release date, genres and tags, controller support (full or partial), header art, screenshots and description. It comes from Steam's public store endpoints and is read for the games on screen. Each game is cached for a day, since Steam limits how fast an app can ask.
+- **Sections:**
+  - On Sale, biggest discounts first.
+  - Top Sellers and New Releases: Steam's front-page lists, keeping only games on GeForce NOW.
+  - New on GeForce NOW: games added to NVIDIA's list since DuoHome last looked. The list has no dates, so DuoHome keeps its own.
+  - Free to Play, and Great With a Controller (full controller support).
+  - A row per genre.
+- **Filters and sort:**
+  - Genre.
+  - Price: Free, under $10, $20 or $40, On sale.
+  - Reviews: Very Positive and up, or a minimum %.
+  - Controller support: full, or partial too.
+  - Sort by discount, price, reviews, release date or name.
+- **Search:** by name, instantly, in NVIDIA's list.
+
+**Game pages** (A on any game)
+
+- **Everything on one page:** big art, title, price (the sale price next to the old one), rating or review score, genres, badges (Controller, Made for iPhone Duo, Full controller support), description, and screenshots (←/→).
+- **App Store buttons:**
+  - **Get**: Apple's App Store sheet inside DuoHome, where you buy or download. It's Apple's screen, so it needs touch.
+  - **Open in App Store**.
+  - **Add to Games**: a Native tile by bundle ID, with art from SteamGridDB. It turns into **Play** once the game is installed.
+- **Steam buttons:**
+  - **Play in CloudGear**: Phase 8's one-press launch, for Steam games you own.
+  - **Add to Cloud**: a Cloud shelf tile with the game's Steam copy.
+  - **Buy on Steam**: the game's Steam page in DuoHome's Browser.
+
+**Also**
+
+- **Wishlist:** DuoHome's own, for both stores; Y on any game adds or removes it. Wishlist games are checked for price drops once a day. A drop shows as a toast and at the top of the Wishlist.
+- **Settings › Store:**
+  - The country for prices: the phone's region by default.
+  - Show only controller games.
+  - Clear the store caches.
+  - Optionally, your SteamID and Steam Web API key, to mark games you own ("In your library", and a filter).
+- **Limits:**
+  - These sources are unofficial and could break when Apple, Steam or NVIDIA change them. Each store has its own error card, and the rest of the Store keeps working.
+  - Only Steam copies show on the Steam side. GeForce NOW games from Epic, Ubisoft Connect and the EA app could come later.
+  - Steam games you don't own can't be played. Buying happens on Steam.
 
 ## Work in progress
 
