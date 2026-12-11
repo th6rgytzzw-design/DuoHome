@@ -58,6 +58,13 @@ final class NavState: ObservableObject {
     /// A full-screen layer that takes every controller press.
     var isOverlayOpen: Bool { showMediaSearch || showMusicSearch || showAddApps }
 
+    /// Opens the Guide (Menu). The root picks which row starts highlighted.
+    func openGuide() {
+        guard !showGuide else { return }
+        withAnimation(.spring(response: 0.38, dampingFraction: 0.86)) { showGuide = true }
+        Haptics.select()
+    }
+
     func openAddApps(category: ItemCategory?) {
         addAppsCategory = category
         Haptics.select()

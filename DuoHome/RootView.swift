@@ -20,11 +20,21 @@ struct RootView: View {
             .filter { $0.lastLaunched != nil }
             .sorted { ($0.lastLaunched ?? .distantPast) > ($1.lastLaunched ?? .distantPast) }
             .prefix(3)
-        var rows: [GuideRow] = AppSection.allCases.map { GuideRow.section($0) } + [.discord, .discordApp]
+        // Apple Music's Now Playing card sits on top whenever a song is loaded (playing or paused).
+        var rows: [GuideRow] = music.nowPlaying != nil ? [.nowPlaying] : []
+        rows += AppSection.allCases.map { GuideRow.section($0) } + [.discord, .discordApp]
         rows += recent.map { GuideRow.recent($0) }
         rows += [.add, .settings]
         return rows
     }
+
+    /// The Guide opens on its first "Go to" row; the Now Playing card is one ↑ away.
+    private var firstGuideIndex: Int {
+        guideRows.firstIndex { $0 != .nowPlaying } ?? 0
+    }
+
+    /// The Browser hides the header and tab pills to give the page more room.
+    private var chromeHidden: Bool { nav.section == .browser }
 
     var body: some View {
         GeometryReader { geo in
@@ -33,19 +43,25 @@ struct RootView: View {
 
             ZStack(alignment: .topLeading) {
                 VStack(alignment: .leading, spacing: 0) {
-                    HeaderBar(
-                        profileName: profileName,
-                        controllerName: controller.controllerName,
-                        showMiniPlayer: size.width > 680,
-                        onAdd: { addTile() },
-                        onGuide: { openGuide() }
-                    )
-                    SectionTabs(
-                        selected: nav.section,
-                        showTriggerHints: controller.controllerName != nil,
-                        onSelect: { switchSection(to: $0) }
-                    )
-                    .padding(.top, 10)
+                    if !chromeHidden {
+                        VStack(alignment: .leading, spacing: 0) {
+                            HeaderBar(
+                                profileName: profileName,
+                                controllerName: controller.controllerName,
+                                showMiniPlayer: size.width > 680,
+                                onAdd: { addTile() },
+                                onGuide: { openGuide() }
+                            )
+                            SectionTabs(
+                                selected: nav.section,
+                                showTriggerHints: controller.controllerName != nil,
+                                onSelect: { switchSection(to: $0) }
+                            )
+                            .padding(.top, 10)
+                        }
+                        .padding(.bottom, 10)
+                        .transition(.move(edge: .top).combined(with: .opacity))
+                    }
                     Group {
                         switch nav.section {
                         case .home: HomeSummaryView()
@@ -55,10 +71,9 @@ struct RootView: View {
                         case .browser: BrowserView()
                         }
                     }
-                    .padding(.top, 10)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                 }
-                .padding(.vertical, 12)
+                .padding(.vertical, chromeHidden ? 6 : 12)
                 .frame(width: size.width, height: size.height, alignment: .topLeading)
 
                 if nav.showGuide {
@@ -70,7 +85,13 @@ struct RootView: View {
                         rows: guideRows,
                         highlighted: guideIndex,
                         profileName: profileName,
-                        onSelect: { activateGuide(at: $0) }
+                        onSelect: { activateGuide(at: $0) },
+                        onHighlight: { index in
+                            if index != guideIndex {
+                                guideIndex = index
+                                Haptics.tick()
+                            }
+                        }
                     )
                     .frame(width: portrait ? size.width * 0.84 : min(400, size.width * 0.42))
                     .padding(14)
@@ -110,6 +131,14 @@ struct RootView: View {
             }
         }
         .onReceive(controller.events) { route($0) }
+        .onChange(of: nav.showGuide) { _, open in
+            if open { guideIndex = firstGuideIndex }
+        }
+        .onChange(of: music.nowPlaying != nil) { _, loaded in
+            // The card coming or going moves every row below it; keep the same row highlighted.
+            guard nav.showGuide else { return }
+            guideIndex = loaded ? guideIndex + 1 : max(guideIndex - 1, 0)
+        }
         .modifier(AppLifecycleHooks())
         .sheet(item: $nav.editing) { item in
             EditorView(item: item, isNew: !store.contains(item.id), initialArt: store.art(for: item))
@@ -169,9 +198,19 @@ struct RootView: View {
         }
 
         if nav.showGuide {
+            let onNowPlaying = guideRows.indices.contains(guideIndex) && guideRows[guideIndex] == .nowPlaying
             switch button {
             case .up: moveGuide(by: -1)
             case .down: moveGuide(by: 1)
+            case .a where onNowPlaying:
+                Haptics.select()
+                music.togglePlayPause()
+            case .left where onNowPlaying, .l1 where onNowPlaying:
+                Haptics.tick()
+                music.previous()
+            case .right where onNowPlaying, .r1 where onNowPlaying:
+                Haptics.tick()
+                music.next()
             case .a: activateGuide(at: guideIndex)
             case .b, .menu: closeGuide()
             default: break
@@ -215,9 +254,7 @@ struct RootView: View {
     // MARK: Guide
 
     private func openGuide() {
-        guideIndex = 0
-        withAnimation(.spring(response: 0.38, dampingFraction: 0.86)) { nav.showGuide = true }
-        Haptics.select()
+        nav.openGuide()
     }
 
     private func closeGuide(sound: Bool = true) {
@@ -241,8 +278,16 @@ struct RootView: View {
         let rows = guideRows
         guard rows.indices.contains(index) else { return }
         let row = rows[index]
+        // The Now Playing card is a control, not a destination: the Guide stays open.
+        if row == .nowPlaying {
+            Haptics.select()
+            music.togglePlayPause()
+            return
+        }
         closeGuide(sound: false)
         switch row {
+        case .nowPlaying:
+            break
         case .section(let section):
             switchSection(to: section)
         case .discord:

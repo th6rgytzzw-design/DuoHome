@@ -3,7 +3,7 @@ import Foundation
 import GameController
 import QuartzCore
 
-enum PadButton: Equatable {
+enum PadButton: Hashable {
     case up, down, left, right
     case a, b, x, y
     case l1, r1, l2, r2
@@ -25,9 +25,21 @@ struct AnalogFrame {
 /// It can also stream both sticks every frame (`analog`), for things that need a continuous
 /// position rather than steps, like the Browser's cursor. While that's on, the left stick only
 /// feeds the stream and stops sending up/down/left/right; the d-pad still does.
+///
+/// Buttons in `holdButtons` act on release instead of on press: a short press still arrives on
+/// `events` when it's let go, and holding one for `holdDuration` sends it on `holds` instead
+/// (the Browser's "hold B to leave", where a quick B goes back a page).
 final class ControllerInput: ObservableObject {
     @Published private(set) var controllerName: String?
     let events = PassthroughSubject<PadButton, Never>()
+    /// Buttons from `holdButtons` that were held down for `holdDuration`.
+    let holds = PassthroughSubject<PadButton, Never>()
+    /// Buttons that wait for release (or a hold) instead of acting the moment they're pressed.
+    var holdButtons: Set<PadButton> = []
+    let holdDuration: TimeInterval = 0.6
+    private var holding: PadButton?
+    private var holdFired = false
+    private var holdTimer: Timer?
     /// Stick values every frame while `setAnalogCapture(true)` is on.
     let analog = PassthroughSubject<AnalogFrame, Never>()
     private(set) var leftStickCaptured = false
@@ -60,6 +72,7 @@ final class ControllerInput: ObservableObject {
     deinit {
         observers.forEach { NotificationCenter.default.removeObserver($0) }
         repeatTimer?.invalidate()
+        holdTimer?.invalidate()
         displayLink?.invalidate()
     }
 
@@ -110,6 +123,7 @@ final class ControllerInput: ObservableObject {
         if pads.isEmpty {
             heldDirection = nil
             stopRepeat()
+            cancelHold()
         }
     }
 
@@ -149,8 +163,50 @@ final class ControllerInput: ObservableObject {
 
     private func bind(_ button: GCControllerButtonInput, to id: PadButton) {
         button.pressedChangedHandler = { [weak self] _, _, pressed in
-            if pressed { self?.events.send(id) }
+            self?.buttonChanged(id, pressed: pressed)
         }
+    }
+
+    private func buttonChanged(_ id: PadButton, pressed: Bool) {
+        if pressed {
+            if holdButtons.contains(id) {
+                beginHold(id)
+            } else {
+                events.send(id)
+            }
+        } else if holding == id {
+            endHold()
+        }
+    }
+
+    // MARK: Press and hold
+
+    private func beginHold(_ id: PadButton) {
+        cancelHold()
+        holding = id
+        holdFired = false
+        let timer = Timer(timeInterval: holdDuration, repeats: false) { [weak self] _ in
+            guard let self, self.holding == id else { return }
+            self.holdFired = true
+            self.holds.send(id)
+        }
+        RunLoop.main.add(timer, forMode: .common)
+        holdTimer = timer
+    }
+
+    /// Let go: a short press counts as a normal press; a hold already sent its event.
+    private func endHold() {
+        guard let id = holding else { return }
+        let fired = holdFired
+        cancelHold()
+        if !fired { events.send(id) }
+    }
+
+    private func cancelHold() {
+        holdTimer?.invalidate()
+        holdTimer = nil
+        holding = nil
+        holdFired = false
     }
 
     // MARK: Directions with key repeat

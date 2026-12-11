@@ -229,8 +229,8 @@ final class BrowserModel: NSObject, ObservableObject, WKNavigationDelegate, WKUI
             newTab(url: homeURL)
         } else {
             for url in saved {
-                let tab = makeTab(configuration: makeConfiguration())
-                tab.pendingURL = url
+                let tab = makeTab(desktop: desktopByDefault)
+                tab.pendingURL = desktopByDefault ? Self.desktopAddress(for: url) : url
                 tabs.append(tab)
             }
             let index = min(max(defaults.integer(forKey: Keys.tabIndex), 0), tabs.count - 1)
@@ -276,34 +276,45 @@ final class BrowserModel: NSObject, ObservableObject, WKNavigationDelegate, WKUI
 
     // MARK: Tabs
 
-    private func makeConfiguration() -> WKWebViewConfiguration {
+    private func makeConfiguration(desktop: Bool) -> WKWebViewConfiguration {
         let config = WKWebViewConfiguration()
         config.websiteDataStore = dataStore
         config.allowsInlineMediaPlayback = true
         config.mediaTypesRequiringUserActionForPlayback = []
         config.preferences.isElementFullscreenEnabled = true
         config.preferences.javaScriptCanOpenWindowsAutomatically = false
-        config.userContentController.addUserScript(BrowserScript.userScript)
+        // Each navigation sets this again for the tab's current mode (see decidePolicyFor).
+        config.defaultWebpagePreferences.preferredContentMode = desktop ? .desktop : .mobile
+        let scripts = config.userContentController
+        scripts.addUserScript(BrowserScript.userScript)
+        // Both only act in desktop mode; they check the tab's user agent.
+        scripts.addUserScript(BrowserScript.desktopViewportScript)
+        scripts.addUserScript(BrowserScript.desktopPlatformScript)
         return config
     }
 
-    private func makeTab(configuration: WKWebViewConfiguration) -> BrowserTab {
-        let webView = WKWebView(frame: .zero, configuration: configuration)
+    /// `configuration` is WebKit's own for a page that opens a new window; it already carries
+    /// the opener's scripts.
+    private func makeTab(configuration: WKWebViewConfiguration? = nil, desktop: Bool) -> BrowserTab {
+        let webView = WKWebView(frame: .zero, configuration: configuration ?? makeConfiguration(desktop: desktop))
         webView.navigationDelegate = self
         webView.uiDelegate = self
         webView.allowsBackForwardNavigationGestures = true
         webView.allowsLinkPreview = false
         // The page fills the view exactly, so cursor points map straight onto it.
         webView.scrollView.contentInsetAdjustmentBehavior = .never
-        webView.customUserAgent = desktopByDefault ? Self.desktopUserAgent : nil
-        return BrowserTab(webView: webView, desktop: desktopByDefault)
+        webView.customUserAgent = desktop ? Self.desktopUserAgent : nil
+        return BrowserTab(webView: webView, desktop: desktop)
     }
 
+    /// New tabs follow Settings › "Open sites as desktop"; a tab opened from another tab
+    /// (a link that opens a new window, "Open in new tab") keeps that tab's mode.
     @discardableResult
     func newTab(url: URL?, opener: BrowserTab? = nil) -> BrowserTab {
-        let tab = makeTab(configuration: makeConfiguration())
+        let desktop = opener?.desktop ?? desktopByDefault
+        let tab = makeTab(desktop: desktop)
         insert(tab, after: opener)
-        if let url { tab.webView.load(URLRequest(url: url)) }
+        if let url { tab.webView.load(URLRequest(url: desktop ? Self.desktopAddress(for: url) : url)) }
         select(tab)
         return tab
     }
@@ -397,7 +408,7 @@ final class BrowserModel: NSObject, ObservableObject, WKNavigationDelegate, WKUI
             return
         }
         tab.pendingURL = nil
-        tab.webView.load(URLRequest(url: url))
+        tab.webView.load(URLRequest(url: tab.desktop ? Self.desktopAddress(for: url) : url))
     }
 
     func goHome() {
@@ -436,11 +447,39 @@ final class BrowserModel: NSObject, ObservableObject, WKNavigationDelegate, WKUI
         return true
     }
 
+    /// Switches the current tab between mobile and desktop sites and loads the page again.
+    ///
+    /// A fresh load (rather than `reloadFromOrigin`) makes the server see the new user agent,
+    /// and the viewport script then gives the page a desktop-width layout. Mobile-only hosts
+    /// (`m.youtube.com`, `en.m.wikipedia.org`) switch to their desktop addresses.
     func toggleDesktop() {
         guard let tab = currentTab else { return }
         tab.desktop.toggle()
         tab.webView.customUserAgent = tab.desktop ? Self.desktopUserAgent : nil
-        tab.webView.reloadFromOrigin()
+        guard let current = tab.webView.url ?? tab.pendingURL else { return }
+        tab.pendingURL = nil
+        tab.webView.stopLoading()
+        var request = URLRequest(url: tab.desktop ? Self.desktopAddress(for: current) : current)
+        request.cachePolicy = .reloadIgnoringLocalCacheData
+        tab.webView.load(request)
+    }
+
+    /// The desktop address for a mobile-only host: `m.` and `mobile.` become `www.`, and a
+    /// `.m.` inside the host is dropped (`en.m.wikipedia.org` → `en.wikipedia.org`).
+    static func desktopAddress(for url: URL) -> URL {
+        guard var comps = URLComponents(url: url, resolvingAgainstBaseURL: false),
+              let host = comps.host?.lowercased() else { return url }
+        var desktopHost = host
+        if host.hasPrefix("m.") {
+            desktopHost = "www." + host.dropFirst(2)
+        } else if host.hasPrefix("mobile.") {
+            desktopHost = "www." + host.dropFirst(7)
+        } else if let range = host.range(of: ".m.") {
+            desktopHost.replaceSubrange(range, with: ".")
+        }
+        guard desktopHost != host else { return url }
+        comps.host = desktopHost
+        return comps.url ?? url
     }
 
     func makeCurrentPageHome() {
@@ -763,8 +802,9 @@ final class BrowserModel: NSObject, ObservableObject, WKNavigationDelegate, WKUI
     /// A page asking for a new window (a tap on a link that opens one) gets a new tab.
     func webView(_ webView: WKWebView, createWebViewWith configuration: WKWebViewConfiguration,
                  for navigationAction: WKNavigationAction, windowFeatures: WKWindowFeatures) -> WKWebView? {
-        let tab = makeTab(configuration: configuration)
-        insert(tab, after: self.tab(for: webView))
+        let opener = self.tab(for: webView)
+        let tab = makeTab(configuration: configuration, desktop: opener?.desktop ?? desktopByDefault)
+        insert(tab, after: opener)
         select(tab)
         return tab.webView
     }
