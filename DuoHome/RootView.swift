@@ -1,3 +1,4 @@
+import Combine
 import SwiftUI
 import UIKit
 
@@ -16,23 +17,28 @@ struct RootView: View {
     @AppStorage("profileName") private var profileName = "Player 1"
 
     @State private var guideIndex = 0
+    /// Something is downloading right now (the Guide's downloads card shows). Kept apart from
+    /// `Downloads` itself, whose progress ticks would redraw the whole root twice a second.
+    @State private var downloadsActive = false
 
     private var guideRows: [GuideRow] {
         let recent = store.items
             .filter { $0.lastLaunched != nil }
             .sorted { ($0.lastLaunched ?? .distantPast) > ($1.lastLaunched ?? .distantPast) }
             .prefix(3)
-        // Apple Music's Now Playing card sits on top whenever a song is loaded (playing or paused).
-        var rows: [GuideRow] = music.nowPlaying != nil ? [.nowPlaying] : []
+        // The downloads card sits on top while something downloads; Apple Music's Now Playing card
+        // under it whenever a song is loaded (playing or paused).
+        var rows: [GuideRow] = downloadsActive ? [.downloads] : []
+        if music.nowPlaying != nil { rows.append(.nowPlaying) }
         rows += AppSection.allCases.map { GuideRow.section($0) } + [.discord, .discordApp]
         rows += recent.map { GuideRow.recent($0) }
         rows += [.add, .settings]
         return rows
     }
 
-    /// The Guide opens on its first "Go to" row; the Now Playing card is one ↑ away.
+    /// The Guide opens on its first "Go to" row; the Now Playing and downloads cards are above it.
     private var firstGuideIndex: Int {
-        guideRows.firstIndex { $0 != .nowPlaying } ?? 0
+        guideRows.firstIndex { $0 != .nowPlaying && $0 != .downloads } ?? 0
     }
 
     /// The Browser hides the header and tab pills to give the page more room.
@@ -155,10 +161,18 @@ struct RootView: View {
         .onChange(of: nav.showGuide) { _, open in
             if open { guideIndex = firstGuideIndex }
         }
-        .onChange(of: music.nowPlaying != nil) { _, loaded in
-            // The card coming or going moves every row below it; keep the same row highlighted.
-            guard nav.showGuide else { return }
-            guideIndex = loaded ? guideIndex + 1 : max(guideIndex - 1, 0)
+        .onChange(of: guideRows.map(\.id)) { old, new in
+            // A card coming or going moves every row below it; keep the same row highlighted
+            // (or, if the highlighted card went away, the row that took its place).
+            guard nav.showGuide, old.indices.contains(guideIndex), !new.isEmpty else { return }
+            if let index = new.firstIndex(of: old[guideIndex]) {
+                guideIndex = index
+            } else {
+                guideIndex = min(guideIndex, new.count - 1)
+            }
+        }
+        .onReceive(Downloads.shared.$items.map { $0.values.contains { $0.state == .downloading } }.removeDuplicates()) {
+            downloadsActive = $0
         }
         .modifier(AppLifecycleHooks())
         .sheet(item: $nav.editing) { item in
@@ -325,6 +339,12 @@ struct RootView: View {
         switch row {
         case .nowPlaying:
             break
+        case .downloads:
+            // The first download's page, where X pauses or carries on.
+            Haptics.select()
+            if let group = Downloads.shared.activeGroups.first {
+                nav.mediaRoute = MediaRoute(titleID: group.titleID, autoplay: nil)
+            }
         case .section(let section):
             switchSection(to: section)
         case .discord:
