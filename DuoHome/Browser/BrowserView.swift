@@ -4,8 +4,11 @@ import WebKit
 
 /// The Browser tab. The left stick moves a cursor, L2 (or A) clicks and R2 right-clicks, the
 /// right stick scrolls, L1/R1 go back and forward, Y opens the address bar and X the menu
-/// (tabs, bookmarks, desktop site). Menu opens the Guide, which is how you leave, since L2/R2
-/// are clicks here. Touch works as normal.
+/// (tabs, bookmarks, desktop site, full screen). Holding B goes Home and Menu opens the Guide,
+/// since L2/R2 are clicks here. Touch works as normal.
+///
+/// The root hides its header and tab pills while the Browser shows, so the page runs nearly
+/// edge to edge; the toolbar carries a small clock and battery instead.
 struct BrowserView: View {
     @EnvironmentObject private var browser: BrowserModel
     @EnvironmentObject private var nav: NavState
@@ -22,6 +25,17 @@ struct BrowserView: View {
     @State private var pendingFocus: Int?
     /// A bookmark chip in the address bar has focus (↑ from the top row of keys).
     @State private var chipFocus: Int?
+    /// X › Full screen: no toolbar or hints until Y or X.
+    @State private var fullScreen = false
+    /// The hint bar shows for a few seconds when the Browser opens, then hides.
+    @State private var hintsShowing = false
+    /// X › Show controls keeps the hint bar up until X › Hide controls.
+    @State private var hintsPinned = false
+    @State private var hintsTask: Task<Void, Never>?
+    @State private var width: CGFloat = 800
+
+    /// Narrow screens (the outer display) drop the battery from the toolbar.
+    private var compact: Bool { width < 620 }
 
     private var controllerConnected: Bool { controller.controllerName != nil }
 
@@ -32,64 +46,105 @@ struct BrowserView: View {
             && nav.mediaRoute == nil
     }
 
+    /// B waits for release (a short press goes back a page) so holding it can go Home instead.
+    private var wantsHoldB: Bool {
+        visible && scenePhase == .active && browser.overlay == nil && !nav.showGuide
+            && !nav.isSheetOpen && !nav.isOverlayOpen && nav.mediaRoute == nil
+    }
+
+    private var showHints: Bool {
+        controllerConnected && !fullScreen && (hintsShowing || hintsPinned)
+    }
+
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            if let tab = browser.currentTab {
+        VStack(alignment: .leading, spacing: 6) {
+            if let tab = browser.currentTab, !fullScreen {
                 BrowserToolbar(
                     tab: tab,
                     tabCount: browser.tabs.count,
                     bookmarked: browser.isBookmarked(tab.url),
                     controllerConnected: controllerConnected,
+                    controllerName: controller.controllerName,
+                    compact: compact,
                     onBack: { _ = browser.goBack() },
                     onForward: { _ = browser.goForward() },
                     onReload: { browser.reload() },
                     onAddress: { browser.overlay = .address },
                     onBookmark: { toggleBookmark() },
                     onTabs: { openTabs() },
-                    onMenu: { browser.overlay = .menu(.main) }
+                    onMenu: { browser.overlay = .menu(.main) },
+                    onGuide: { nav.openGuide() }
                 )
-                .padding(.horizontal, 16)
+                .padding(.horizontal, 8)
+                .transition(.move(edge: .top).combined(with: .opacity))
             }
 
             BrowserCanvasView(canvas: browser.canvas)
-                .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+                .clipShape(RoundedRectangle(cornerRadius: fullScreen ? 8 : 12, style: .continuous))
                 .overlay {
-                    RoundedRectangle(cornerRadius: 18, style: .continuous)
-                        .strokeBorder(Theme.text.opacity(0.1), lineWidth: 1)
+                    RoundedRectangle(cornerRadius: fullScreen ? 8 : 12, style: .continuous)
+                        .strokeBorder(Theme.text.opacity(fullScreen ? 0 : 0.1), lineWidth: 1)
                 }
                 .overlay { contextLayer }
-                .padding(.horizontal, 16)
+                .overlay(alignment: .topTrailing) {
+                    // Without a controller there's no Y or X, so full screen gets a way out.
+                    if fullScreen && !controllerConnected {
+                        Button { setFullScreen(false) } label: {
+                            Image(systemName: "arrow.down.right.and.arrow.up.left")
+                                .font(.system(size: 14, weight: .bold))
+                                .frame(width: 20, height: 20)
+                        }
+                        .buttonStyle(.glass)
+                        .buttonBorderShape(.circle)
+                        .padding(8)
+                    }
+                }
+                .padding(.horizontal, fullScreen ? 2 : 6)
 
-            if controllerConnected {
+            if showHints {
                 BrowserHints()
                     .frame(maxWidth: .infinity)
+                    .transition(.move(edge: .bottom).combined(with: .opacity))
             }
         }
-        .padding(.bottom, controllerConnected ? 0 : 8)
+        .padding(.bottom, showHints ? 0 : 4)
+        .animation(.easeInOut(duration: 0.22), value: fullScreen)
+        .animation(.easeInOut(duration: 0.22), value: showHints)
+        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
         .overlay { panelLayer }
         .animation(.easeInOut(duration: 0.18), value: browser.overlay)
         .onReceive(nav.sectionEvents) { handle($0) }
         .onReceive(controller.analog) { browser.handle($0) }
+        .onReceive(controller.holds) { button in
+            if button == .b && wantsHoldB { leaveToHome() }
+        }
         .onReceive(browser.messages) { nav.showToast($0) }
         .onAppear {
             visible = true
             browser.start()
             browser.didShow()
             nav.backdrop = .empty
+            flashHints()
         }
         .onDisappear {
             visible = false
             controller.setAnalogCapture(false)
+            controller.holdButtons.remove(.b)
+            hintsTask?.cancel()
             browser.didHide()
             nav.sectionTakesAllInput = false
         }
         .onChange(of: wantsCursor, initial: true) { _, on in controller.setAnalogCapture(on) }
+        .onChange(of: wantsHoldB, initial: true) { _, on in
+            if on { controller.holdButtons.insert(.b) } else { controller.holdButtons.remove(.b) }
+        }
         .onChange(of: browser.overlay != nil, initial: true) { _, open in
             nav.sectionTakesAllInput = open && visible
         }
         .onChange(of: browser.overlay) { _, overlay in prepare(for: overlay) }
         .onChange(of: controller.controllerName, initial: true) { _, name in
             browser.canvas.controllerConnected = name != nil
+            if name != nil && visible { flashHints() }
         }
     }
 
@@ -259,6 +314,17 @@ struct BrowserView: View {
                     browser.overlay = nil
                     browser.toggleDesktop()
                 },
+                BrowserMenuRow("fullScreen", "Full screen", symbol: "arrow.up.left.and.arrow.down.right",
+                               detail: controllerConnected ? "Y or X to exit" : nil) {
+                    browser.overlay = nil
+                    setFullScreen(true)
+                },
+                BrowserMenuRow("controls", hintsPinned ? "Hide controls" : "Show controls",
+                               symbol: hintsPinned ? "eye.slash" : "gamecontroller", enabled: controllerConnected) {
+                    browser.overlay = nil
+                    hintsPinned.toggle()
+                    hintsShowing = false
+                },
                 BrowserMenuRow("makeHome", "Make this my home page", symbol: "house.circle", enabled: url != nil) {
                     browser.overlay = nil
                     browser.makeCurrentPageHome()
@@ -391,6 +457,10 @@ struct BrowserView: View {
     }
 
     private func handlePage(_ button: PadButton) {
+        // Full screen lasts until Y (address bar) or X (menu).
+        if fullScreen && (button == .x || button == .y) {
+            setFullScreen(false)
+        }
         switch button {
         case .a, .l2:
             Haptics.select()
@@ -425,8 +495,8 @@ struct BrowserView: View {
         }
     }
 
-    /// B: back a page; with no history, a tab a link opened closes back to its opener, and
-    /// otherwise you leave the Browser for the tab you came from.
+    /// B (a short press, acting on release): back a page; with no history, a tab a link opened
+    /// closes back to its opener, and otherwise you leave the Browser for the tab you came from.
     private func goBackOrLeave() {
         if browser.goBack() || browser.closeIfOpenedByAnotherTab() {
             Haptics.back()
@@ -435,6 +505,30 @@ struct BrowserView: View {
         Haptics.back()
         let target: AppSection = nav.previousSection == .browser ? .home : nav.previousSection
         withAnimation(.easeInOut(duration: 0.25)) { nav.section = target }
+    }
+
+    /// Holding B: straight to Home, whatever the page history.
+    private func leaveToHome() {
+        Haptics.tab()
+        withAnimation(.easeInOut(duration: 0.25)) { nav.section = .home }
+    }
+
+    private func setFullScreen(_ on: Bool) {
+        guard on != fullScreen else { return }
+        if on { Haptics.select() } else { Haptics.back() }
+        fullScreen = on
+    }
+
+    /// Shows the hint bar for a few seconds (when the Browser opens or a controller connects).
+    private func flashHints() {
+        guard controllerConnected else { return }
+        hintsTask?.cancel()
+        hintsShowing = true
+        hintsTask = Task { @MainActor in
+            try? await Task.sleep(nanoseconds: 4_500_000_000)
+            guard !Task.isCancelled else { return }
+            hintsShowing = false
+        }
     }
 
     private func handleAddress(_ button: PadButton) {
@@ -640,6 +734,8 @@ private struct BrowserToolbar: View {
     let tabCount: Int
     let bookmarked: Bool
     let controllerConnected: Bool
+    let controllerName: String?
+    let compact: Bool
     let onBack: () -> Void
     let onForward: () -> Void
     let onReload: () -> Void
@@ -647,6 +743,7 @@ private struct BrowserToolbar: View {
     let onBookmark: () -> Void
     let onTabs: () -> Void
     let onMenu: () -> Void
+    let onGuide: () -> Void
 
     private var addressText: String {
         guard let url = tab.address else { return "Search or type a web address" }
@@ -660,7 +757,10 @@ private struct BrowserToolbar: View {
             GlassEffectContainer(spacing: 8) {
                 HStack(spacing: 8) {
                     circle("chevron.left", enabled: tab.canGoBack, action: onBack)
-                    circle("chevron.right", enabled: tab.canGoForward, action: onForward)
+                    // Narrow screens keep forward and the star in the X menu (and R1).
+                    if !compact {
+                        circle("chevron.right", enabled: tab.canGoForward, action: onForward)
+                    }
                     circle(tab.isLoading ? "xmark" : "arrow.clockwise", action: onReload)
                 }
             }
@@ -700,7 +800,9 @@ private struct BrowserToolbar: View {
 
             GlassEffectContainer(spacing: 8) {
                 HStack(spacing: 8) {
-                    circle(bookmarked ? "star.fill" : "star", action: onBookmark)
+                    if !compact {
+                        circle(bookmarked ? "star.fill" : "star", action: onBookmark)
+                    }
                     Button(action: onTabs) {
                         Text("\(tabCount)")
                             .font(.system(size: 13, weight: .heavy, design: .rounded))
@@ -723,8 +825,29 @@ private struct BrowserToolbar: View {
                         .frame(height: 22)
                     }
                     .buttonStyle(.glass)
+                    // The header (and its Guide button) is hidden in the Browser.
+                    circle("line.3.horizontal", action: onGuide)
                 }
             }
+
+            // The header's clock and battery, which hide with it in the Browser.
+            TimelineView(.everyMinute) { context in
+                HStack(spacing: 8) {
+                    if !compact {
+                        Image(systemName: controllerName == nil ? "gamecontroller" : "gamecontroller.fill")
+                            .foregroundStyle(Theme.text.opacity(controllerName == nil ? 0.4 : 0.85))
+                        BatteryLabel(tick: context.date)
+                    }
+                    Text(context.date, style: .time)
+                        .monospacedDigit()
+                }
+            }
+            .font(.system(size: 13, weight: .semibold, design: .rounded))
+            .lineLimit(1)
+            .fixedSize()
+            .padding(.horizontal, 12)
+            .padding(.vertical, 9)
+            .glassEffect(.regular, in: .capsule)
         }
         .foregroundStyle(Theme.text)
         .animation(.easeInOut(duration: 0.2), value: tab.isLoading)
@@ -754,6 +877,7 @@ private struct BrowserHints: View {
             Hint(glyph: "L1 R1", text: "Back / Forward")
             Hint(glyph: "Y", text: "Address")
             Hint(glyph: "X", text: "Menu")
+            Hint(glyph: "Hold B", text: "Home")
             Hint(glyph: "≡", text: "Guide")
         }
         .font(.system(size: 12, weight: .semibold, design: .rounded))

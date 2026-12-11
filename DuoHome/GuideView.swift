@@ -1,6 +1,9 @@
 import SwiftUI
+import UIKit
 
 enum GuideRow: Identifiable, Equatable {
+    /// Apple Music's Now Playing card, on top while a song is loaded.
+    case nowPlaying
     case section(AppSection)
     case discord
     case discordApp
@@ -10,6 +13,7 @@ enum GuideRow: Identifiable, Equatable {
 
     var id: String {
         switch self {
+        case .nowPlaying: return "nowPlaying"
         case .section(let section): return "section-\(section.rawValue)"
         case .discord: return "discord"
         case .discordApp: return "discordApp"
@@ -21,6 +25,7 @@ enum GuideRow: Identifiable, Equatable {
 
     var title: String {
         switch self {
+        case .nowPlaying: return "Now Playing"
         case .section(let section): return section.title
         case .discord: return "Discord"
         case .discordApp: return "Open the Discord app"
@@ -32,6 +37,7 @@ enum GuideRow: Identifiable, Equatable {
 
     var symbol: String {
         switch self {
+        case .nowPlaying: return "music.note"
         case .section(let section): return section.symbol
         case .discord: return "bubble.left.and.bubble.right.fill"
         case .discordApp: return "arrow.up.forward.app.fill"
@@ -43,6 +49,7 @@ enum GuideRow: Identifiable, Equatable {
 
     var group: String {
         switch self {
+        case .nowPlaying: return "Now playing"
         case .section: return "Go to"
         case .discord, .discordApp: return "Social"
         case .recent: return "Recently played"
@@ -57,6 +64,12 @@ struct GuideView: View {
     let highlighted: Int
     let profileName: String
     let onSelect: (Int) -> Void
+    /// Touch on the Now Playing card highlights it (its buttons only show then).
+    var onHighlight: (Int) -> Void = { _ in }
+
+    private var nowPlayingHighlighted: Bool {
+        rows.indices.contains(highlighted) && rows[highlighted] == .nowPlaying
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
@@ -85,6 +98,12 @@ struct GuideView: View {
                                     .padding(.top, index == 0 ? 0 : 12)
                                     .padding(.leading, 12)
                             }
+                            if row == .nowPlaying {
+                                GuideNowPlayingCard(highlighted: index == highlighted) {
+                                    onHighlight(index)
+                                }
+                                .id(row.id)
+                            } else {
                             Button { onSelect(index) } label: {
                                 HStack(spacing: 12) {
                                     Image(systemName: row.symbol)
@@ -109,6 +128,7 @@ struct GuideView: View {
                             }
                             .buttonStyle(.plain)
                             .id(row.id)
+                            }
                         }
                     }
                 }
@@ -122,7 +142,12 @@ struct GuideView: View {
             Spacer(minLength: 8)
 
             HStack(spacing: 14) {
-                Hint(glyph: "A", text: "Select")
+                if nowPlayingHighlighted {
+                    Hint(glyph: "A", text: "Play / Pause")
+                    Hint(glyph: "← →", text: "Skip")
+                } else {
+                    Hint(glyph: "A", text: "Select")
+                }
                 Hint(glyph: "B", text: "Close")
             }
             .font(.system(size: 13, weight: .semibold, design: .rounded))
@@ -134,5 +159,124 @@ struct GuideView: View {
         .foregroundStyle(Theme.text)
         .glassEffect(.regular, in: .rect(cornerRadius: 32))
         .animation(.easeInOut(duration: 0.15), value: highlighted)
+    }
+}
+
+/// The Guide's Now Playing card: album art, song and artist, a progress bar with the time
+/// left, and (while highlighted) previous, play/pause and next. Shown whenever Apple Music has
+/// a song loaded, so a paused song can be resumed from here.
+struct GuideNowPlayingCard: View {
+    let highlighted: Bool
+    let onTap: () -> Void
+    @EnvironmentObject private var music: MusicController
+
+    var body: some View {
+        if let info = music.nowPlaying {
+            VStack(alignment: .leading, spacing: 10) {
+                HStack(spacing: 12) {
+                    artwork(info.artwork)
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text(info.title)
+                            .font(.system(size: 16, weight: .bold, design: .rounded))
+                            .lineLimit(1)
+                        Text(info.artist.isEmpty ? info.album : info.artist)
+                            .font(.system(size: 13, weight: .medium, design: .rounded))
+                            .foregroundStyle(Theme.text.opacity(0.7))
+                            .lineLimit(1)
+                    }
+                    Spacer(minLength: 0)
+                    if !highlighted {
+                        Image(systemName: music.isPlaying ? "waveform" : "pause.fill")
+                            .font(.system(size: 14, weight: .semibold))
+                            .foregroundStyle(Theme.text.opacity(0.6))
+                            .symbolEffect(.variableColor.iterative, isActive: music.isPlaying)
+                    }
+                }
+                progress(info)
+                if highlighted {
+                    GlassEffectContainer(spacing: 10) {
+                        HStack(spacing: 10) {
+                            control("backward.fill") { music.previous() }
+                            control(music.isPlaying ? "pause.fill" : "play.fill", prominent: true) {
+                                music.togglePlayPause()
+                            }
+                            control("forward.fill") { music.next() }
+                        }
+                        .frame(maxWidth: .infinity)
+                    }
+                    .transition(.opacity.combined(with: .move(edge: .top)))
+                }
+            }
+            .padding(12)
+            .background(
+                RoundedRectangle(cornerRadius: 16, style: .continuous)
+                    .fill(Theme.text.opacity(highlighted ? 0.2 : 0.07))
+            )
+            .overlay(
+                RoundedRectangle(cornerRadius: 16, style: .continuous)
+                    .strokeBorder(Theme.text.opacity(highlighted ? 0.6 : 0), lineWidth: 1.5)
+            )
+            .contentShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+            .onTapGesture(perform: onTap)
+            .animation(.easeInOut(duration: 0.18), value: highlighted)
+        }
+    }
+
+    private func artwork(_ image: UIImage?) -> some View {
+        Group {
+            if let image {
+                Image(uiImage: image).resizable().scaledToFill()
+            } else {
+                ZStack {
+                    Theme.tile
+                    Image(systemName: "music.note")
+                        .font(.system(size: 20, weight: .semibold))
+                        .foregroundStyle(Theme.text.opacity(0.5))
+                }
+            }
+        }
+        .frame(width: 52, height: 52)
+        .clipShape(RoundedRectangle(cornerRadius: 9, style: .continuous))
+    }
+
+    private func progress(_ info: NowPlayingInfo) -> some View {
+        let duration = max(info.duration, 0)
+        let elapsed = min(max(music.elapsed, 0), duration)
+        let fraction = duration > 0 ? elapsed / duration : 0
+        return HStack(spacing: 8) {
+            GeometryReader { geo in
+                ZStack(alignment: .leading) {
+                    Capsule().fill(Theme.text.opacity(0.18))
+                    Capsule().fill(Theme.text.opacity(0.85))
+                        .frame(width: max(geo.size.width * fraction, 3))
+                }
+            }
+            .frame(height: 4)
+            Text(duration > 0 ? "-" + Self.clock(duration - elapsed) : "")
+                .font(.system(size: 12, weight: .semibold, design: .rounded))
+                .monospacedDigit()
+                .foregroundStyle(Theme.text.opacity(0.7))
+                .frame(minWidth: 40, alignment: .trailing)
+        }
+        .animation(.linear(duration: 0.9), value: elapsed)
+    }
+
+    private func control(_ symbol: String, prominent: Bool = false, action: @escaping () -> Void) -> some View {
+        Button {
+            Haptics.select()
+            action()
+        } label: {
+            Image(systemName: symbol)
+                .font(.system(size: prominent ? 19 : 15, weight: .bold))
+                .frame(width: prominent ? 28 : 22, height: prominent ? 28 : 22)
+        }
+        .buttonStyle(.glass)
+        .buttonBorderShape(.circle)
+    }
+
+    static func clock(_ seconds: Double) -> String {
+        let total = max(Int(seconds.rounded()), 0)
+        let h = total / 3600, m = (total % 3600) / 60, s = total % 60
+        return h > 0 ? String(format: "%d:%02d:%02d", h, m, s) : String(format: "%d:%02d", m, s)
     }
 }

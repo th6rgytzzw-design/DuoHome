@@ -20,6 +20,25 @@ struct PlaybackRequest: Identifiable, Equatable {
     static func == (lhs: PlaybackRequest, rhs: PlaybackRequest) -> Bool { lhs.id == rhs.id }
 }
 
+/// A full-screen poster grid in Watch: All Movies, All Shows, or every title in one row (Show all).
+struct MediaGridRequest: Identifiable, Equatable {
+    enum Source: Equatable {
+        case allMovies
+        case allShows
+        /// A row from the main page, by its ID.
+        case row(String)
+    }
+
+    let id = UUID()
+    let source: Source
+    let title: String
+    /// The row's titles in the row's order (empty for All Movies and All Shows, which read the
+    /// library directly).
+    var items: [MediaRowItem] = []
+
+    static func == (lhs: MediaGridRequest, rhs: MediaGridRequest) -> Bool { lhs.id == rhs.id }
+}
+
 /// App-wide navigation: which section is showing, what's presented on top, and the shared backdrop.
 final class NavState: ObservableObject {
     @Published var section: AppSection = .home {
@@ -39,6 +58,8 @@ final class NavState: ObservableObject {
     @Published var showMediaSearch = false
     /// Apple Music search, full screen.
     @Published var showMusicSearch = false
+    /// Watch's full-screen poster grid (All Movies, All Shows, Show all).
+    @Published var mediaGrid: MediaGridRequest?
     /// The Add screen (App Store, installed apps, RewindBox games), full screen.
     @Published var showAddApps = false
     /// The shelf the Add screen files new tiles under by default.
@@ -56,7 +77,14 @@ final class NavState: ObservableObject {
     var isSheetOpen: Bool { editing != nil || showSettings || showDiscord }
 
     /// A full-screen layer that takes every controller press.
-    var isOverlayOpen: Bool { showMediaSearch || showMusicSearch || showAddApps }
+    var isOverlayOpen: Bool { showMediaSearch || showMusicSearch || showAddApps || mediaGrid != nil }
+
+    /// Opens the Guide (Menu). The root picks which row starts highlighted.
+    func openGuide() {
+        guard !showGuide else { return }
+        withAnimation(.spring(response: 0.38, dampingFraction: 0.86)) { showGuide = true }
+        Haptics.select()
+    }
 
     func openAddApps(category: ItemCategory?) {
         addAppsCategory = category

@@ -60,6 +60,9 @@ struct MediaTitle: Codable, Hashable, Identifiable {
     var files: [MediaFile] = []
     var episodes: [EpisodeInfo] = []
     var addedAt: Date = Date()
+    /// TMDB keywords, lowercased. nil until fetched (titles scanned before Phase 7 get them in a
+    /// one-time background pass), [] when TMDB has none.
+    var keywords: [String]?
 
     /// Seasons that actually have files, in order.
     var seasonNumbers: [Int] {
@@ -98,6 +101,20 @@ struct MediaTitle: Codable, Hashable, Identifiable {
     static func formatRuntime(_ minutes: Int) -> String {
         minutes >= 60 ? "\(minutes / 60)h \(minutes % 60)m" : "\(minutes)m"
     }
+
+    /// Directors for movies, creators for shows.
+    var directors: [Person] {
+        let role = kind == .show ? "Creator" : "Director"
+        return crew.filter { $0.role == role }
+    }
+
+    /// Minutes for sorting by length: a movie's runtime, or a show's episodes added up.
+    var totalMinutes: Int {
+        switch kind {
+        case .show: return (runtime ?? 0) * max(playableEpisodes.count, 1)
+        case .movie, .other: return runtime ?? 0
+        }
+    }
 }
 
 struct WatchProgress: Codable, Hashable {
@@ -130,13 +147,23 @@ struct MediaRow: Identifiable {
     var id: String
     var title: String
     var style: Style
+    /// Every title in the row. The main page shows the first `visibleLimit`, then a Show all card.
     var items: [MediaRowItem]
+
+    static let visibleLimit = 10
+
+    var visibleItems: ArraySlice<MediaRowItem> { items.prefix(Self.visibleLimit) }
+    var hasMore: Bool { items.count > Self.visibleLimit }
+    /// The last place focus can go: the Show all card when there is one.
+    var lastIndex: Int { hasMore ? Self.visibleLimit : max(items.count - 1, 0) }
 }
 
-struct MediaRowItem: Identifiable {
+struct MediaRowItem: Identifiable, Equatable {
     var id: String
     var title: MediaTitle
     var resume: ResumeTarget?
+
+    static func == (lhs: MediaRowItem, rhs: MediaRowItem) -> Bool { lhs.id == rhs.id }
 }
 
 enum TMDBImage {

@@ -5,6 +5,9 @@ import SwiftUI
 /// Every row is exactly the same height and snaps into one spot just under the hero, so moving
 /// between rows never makes the list jump. The focused card's zoom is drawn on top of its
 /// neighbours and never changes the layout.
+///
+/// Rows show their first ten titles and end with a Show all card, which opens the whole row in
+/// a full-screen grid. Above the rows (↑ from the first row) sit All Movies, All Shows and Search.
 struct MediaBrowseView: View {
     @EnvironmentObject private var media: MediaLibrary
     @EnvironmentObject private var nav: NavState
@@ -15,8 +18,38 @@ struct MediaBrowseView: View {
     @State private var columns: [String: Int] = [:]
     /// The row sitting at the top of the list. Drives the scroll position and follows touch scrolling.
     @State private var scrolledRowID: String?
-    /// The Search button above the rows has focus (press up from the first row).
-    @State private var searchFocused = false
+    /// Which button above the rows has focus (press up from the first row), if any.
+    @State private var topFocus: TopButton?
+    /// The day's row shuffle, kept for the whole visit so rows never move while you look.
+    @State private var seed = MediaLibrary.daySeed()
+
+    enum TopButton: Hashable {
+        case allMovies, allShows, search
+
+        var title: String {
+            switch self {
+            case .allMovies: return "All Movies"
+            case .allShows: return "All Shows"
+            case .search: return "Search"
+            }
+        }
+
+        var symbol: String {
+            switch self {
+            case .allMovies: return "film"
+            case .allShows: return "tv"
+            case .search: return "magnifyingglass"
+            }
+        }
+    }
+
+    private var topButtons: [TopButton] {
+        var buttons: [TopButton] = []
+        if media.titles.contains(where: { $0.kind == .movie }) { buttons.append(.allMovies) }
+        if media.titles.contains(where: { $0.kind == .show }) { buttons.append(.allShows) }
+        buttons.append(.search)
+        return buttons
+    }
 
     private func rowIndex(in rows: [MediaRow]) -> Int {
         guard let id = focusedRowID, let index = rows.firstIndex(where: { $0.id == id }) else { return 0 }
@@ -24,20 +57,34 @@ struct MediaBrowseView: View {
     }
 
     private func column(for row: MediaRow) -> Int {
-        min(columns[row.id] ?? 0, max(row.items.count - 1, 0))
+        min(columns[row.id] ?? 0, row.lastIndex)
+    }
+
+    /// The Show all card at the end of a row.
+    private func isShowAll(_ index: Int, in row: MediaRow) -> Bool {
+        row.hasMore && index == MediaRow.visibleLimit
     }
 
     private func focusedItem(in rows: [MediaRow]) -> MediaRowItem? {
         guard !rows.isEmpty else { return nil }
         let row = rows[rowIndex(in: rows)]
         let col = column(for: row)
+        guard !isShowAll(col, in: row) else { return nil }
         return row.items.indices.contains(col) ? row.items[col] : nil
     }
 
+    /// The row whose Show all card has focus.
+    private func focusedShowAll(in rows: [MediaRow]) -> MediaRow? {
+        guard !rows.isEmpty else { return nil }
+        let row = rows[rowIndex(in: rows)]
+        return isShowAll(column(for: row), in: row) ? row : nil
+    }
+
     var body: some View {
-        let rows = media.rows()
+        let rows = media.rows(seed: seed)
         let currentRow = rowIndex(in: rows)
         let focused = focusedItem(in: rows)
+        let showAllRow = focusedShowAll(in: rows)
 
         GeometryReader { geo in
             let size = geo.size
@@ -55,19 +102,26 @@ struct MediaBrowseView: View {
                         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
                 } else {
                     VStack(alignment: .leading, spacing: 0) {
-                        BrowseHero(item: focused, resumeLabel: focused.flatMap { resumeLabel(for: $0) },
-                                   compact: !portrait && size.height < 460,
-                                   onPlay: { if let focused { play(focused) } },
-                                   onInfo: { if let focused { openDetail(focused) } })
-                            .frame(height: heroHeight, alignment: .bottomLeading)
-                            .padding(.horizontal, 28)
+                        Group {
+                            if let showAllRow, topFocus == nil {
+                                ShowAllHero(row: showAllRow, compact: !portrait && size.height < 460,
+                                            onOpen: { openGrid(for: showAllRow) })
+                            } else {
+                                BrowseHero(item: focused, resumeLabel: focused.flatMap { resumeLabel(for: $0) },
+                                           compact: !portrait && size.height < 460,
+                                           onPlay: { if let focused { play(focused) } },
+                                           onInfo: { if let focused { openDetail(focused) } })
+                            }
+                        }
+                        .frame(height: heroHeight, alignment: .bottomLeading)
+                        .padding(.horizontal, 28)
 
                         ScrollView(.vertical, showsIndicators: false) {
                             LazyVStack(alignment: .leading, spacing: 0) {
                                 ForEach(Array(rows.enumerated()), id: \.element.id) { index, row in
                                     MediaRowView(
                                         row: row,
-                                        focusedIndex: (index == currentRow && !searchFocused) ? column(for: row) : nil,
+                                        focusedIndex: (index == currentRow && topFocus == nil) ? column(for: row) : nil,
                                         rememberedIndex: column(for: row),
                                         metrics: metrics,
                                         progress: media.progress,
@@ -89,7 +143,7 @@ struct MediaBrowseView: View {
                                   oldPhase == .interacting || oldPhase == .decelerating,
                                   let id = scrolledRowID, id != focusedRowID else { return }
                             focusedRowID = id
-                            searchFocused = false
+                            topFocus = nil
                         }
                     }
                 }
@@ -108,7 +162,11 @@ struct MediaBrowseView: View {
                             .padding(.vertical, 8)
                             .glassEffect(.regular, in: .capsule)
                         }
-                        searchButton
+                        GlassEffectContainer(spacing: 10) {
+                            HStack(spacing: 10) {
+                                ForEach(topButtons, id: \.self) { button in topButton(button) }
+                            }
+                        }
                     }
                     .padding(.trailing, 28)
                 }
@@ -116,7 +174,10 @@ struct MediaBrowseView: View {
         }
         .onReceive(nav.sectionEvents) { handle($0, rows: rows) }
         .onAppear { updateBackdrop(focused) }
-        .onChange(of: focused?.id) { _, _ in updateBackdrop(focused) }
+        .onChange(of: focused?.id) { _, _ in
+            // The Show all card keeps the last title's backdrop.
+            if showAllRow == nil { updateBackdrop(focused) }
+        }
         .onChange(of: focusedRowID) { _, newID in
             guard let newID, newID != scrolledRowID else { return }
             withAnimation(.spring(response: 0.38, dampingFraction: 0.9)) { scrolledRowID = newID }
@@ -125,22 +186,23 @@ struct MediaBrowseView: View {
 
     private var titlesEmpty: Bool { media.titles.isEmpty }
 
-    private var searchButton: some View {
-        Button { openSearch() } label: {
+    private func topButton(_ button: TopButton) -> some View {
+        let focused = topFocus == button
+        return Button { activate(button) } label: {
             HStack(spacing: 8) {
-                Image(systemName: "magnifyingglass")
-                Text("Search")
-                if controller.controllerName != nil { ButtonGlyph("R3") }
+                Image(systemName: button.symbol)
+                Text(button.title)
+                if button == .search && controller.controllerName != nil { ButtonGlyph("R3") }
             }
             .font(.system(size: 15, weight: .bold, design: .rounded))
             .foregroundStyle(Theme.text)
         }
         .buttonStyle(.glass)
         .overlay {
-            Capsule().strokeBorder(Theme.focus, lineWidth: searchFocused ? 2.5 : 0)
+            Capsule().strokeBorder(Theme.focus, lineWidth: focused ? 2.5 : 0)
         }
-        .scaleEffect(searchFocused ? 1.08 : 1)
-        .animation(.spring(response: 0.25, dampingFraction: 0.75), value: searchFocused)
+        .scaleEffect(focused ? 1.08 : 1)
+        .animation(.spring(response: 0.25, dampingFraction: 0.75), value: focused)
     }
 
     private func resumeLabel(for item: MediaRowItem) -> String {
@@ -163,9 +225,34 @@ struct MediaBrowseView: View {
     // MARK: Actions
 
     private func openSearch() {
-        searchFocused = false
+        topFocus = nil
         withAnimation(.easeInOut(duration: 0.2)) { nav.showMediaSearch = true }
         Haptics.select()
+    }
+
+    private func activate(_ button: TopButton) {
+        switch button {
+        case .search:
+            openSearch()
+        case .allMovies:
+            Haptics.select()
+            withAnimation(.easeInOut(duration: 0.2)) {
+                nav.mediaGrid = MediaGridRequest(source: .allMovies, title: "All Movies")
+            }
+        case .allShows:
+            Haptics.select()
+            withAnimation(.easeInOut(duration: 0.2)) {
+                nav.mediaGrid = MediaGridRequest(source: .allShows, title: "All Shows")
+            }
+        }
+    }
+
+    /// Show all: every title in the row, in a full-screen grid.
+    private func openGrid(for row: MediaRow) {
+        Haptics.select()
+        withAnimation(.easeInOut(duration: 0.2)) {
+            nav.mediaGrid = MediaGridRequest(source: .row(row.id), title: row.title, items: row.items)
+        }
     }
 
     private func openDetail(_ item: MediaRowItem) {
@@ -185,8 +272,10 @@ struct MediaBrowseView: View {
     private func tap(rowIndex index: Int, itemIndex: Int, rows: [MediaRow]) {
         guard rows.indices.contains(index) else { return }
         let row = rows[index]
-        searchFocused = false
-        if index == rowIndex(in: rows), column(for: row) == itemIndex, row.items.indices.contains(itemIndex) {
+        topFocus = nil
+        if isShowAll(itemIndex, in: row) {
+            openGrid(for: row)
+        } else if index == rowIndex(in: rows), column(for: row) == itemIndex, row.items.indices.contains(itemIndex) {
             let item = row.items[itemIndex]
             if item.resume != nil { play(item) } else { openDetail(item) }
         } else {
@@ -206,17 +295,22 @@ struct MediaBrowseView: View {
             return
         }
 
-        if searchFocused {
+        if let top = topFocus {
+            let buttons = topButtons
+            let index = buttons.firstIndex(of: top) ?? 0
             switch button {
             case .a:
-                openSearch()
+                activate(top)
+            case .left, .right:
+                let next = index + (button == .left ? -1 : 1)
+                if buttons.indices.contains(next) { topFocus = buttons[next]; Haptics.tick() } else { Haptics.bump() }
             case .down, .b:
-                searchFocused = false
+                topFocus = nil
                 Haptics.tick()
             case .x:
                 Task { await media.scan() }
                 nav.showToast("Refreshing your library…")
-            case .up, .left, .right:
+            case .up:
                 Haptics.bump()
             default:
                 break
@@ -231,7 +325,8 @@ struct MediaBrowseView: View {
         switch button {
         case .up:
             if current == 0 {
-                searchFocused = true
+                // All Movies first; Search when the library has neither.
+                topFocus = topButtons.first
             } else {
                 focusedRowID = rows[current - 1].id
             }
@@ -244,18 +339,26 @@ struct MediaBrowseView: View {
                 Haptics.bump()
             }
         case .left, .right:
-            let next = min(max(col + (button == .left ? -1 : 1), 0), row.items.count - 1)
+            let next = min(max(col + (button == .left ? -1 : 1), 0), row.lastIndex)
             if next != col { columns[row.id] = next; Haptics.tick() } else { Haptics.bump() }
         case .l1, .r1:
-            let next = min(max(col + (button == .l1 ? -6 : 6), 0), row.items.count - 1)
+            let next = min(max(col + (button == .l1 ? -6 : 6), 0), row.lastIndex)
             columns[row.id] = next
             Haptics.tick()
         case .a:
+            if isShowAll(col, in: row) {
+                openGrid(for: row)
+                return
+            }
             guard row.items.indices.contains(col) else { return }
             let item = row.items[col]
             if item.resume != nil { play(item) } else { openDetail(item) }
         case .y:
-            if row.items.indices.contains(col) { play(row.items[col]) }
+            if isShowAll(col, in: row) {
+                Haptics.bump()
+            } else if row.items.indices.contains(col) {
+                play(row.items[col])
+            }
         case .x:
             Task { await media.scan() }
             nav.showToast("Refreshing your library…")
@@ -416,12 +519,19 @@ private struct MediaRowView: View {
             ScrollViewReader { proxy in
                 ScrollView(.horizontal, showsIndicators: false) {
                     LazyHStack(spacing: 12) {
-                        ForEach(Array(row.items.enumerated()), id: \.element.id) { index, item in
+                        ForEach(Array(row.visibleItems.enumerated()), id: \.element.id) { index, item in
                             MediaCard(item: item, style: row.style, width: cardWidth, height: metrics.cardHeight,
                                       focused: index == focusedIndex, progress: progress)
                                 .zIndex(index == focusedIndex ? 1 : 0)
                                 .id(item.id)
                                 .onTapGesture { onTap(index) }
+                        }
+                        if row.hasMore {
+                            ShowAllCard(count: row.items.count, width: min(cardWidth, metrics.posterWidth * 1.1),
+                                        height: metrics.cardHeight, focused: focusedIndex == MediaRow.visibleLimit)
+                                .zIndex(focusedIndex == MediaRow.visibleLimit ? 1 : 0)
+                                .id(Self.showAllID)
+                                .onTapGesture { onTap(MediaRow.visibleLimit) }
                         }
                     }
                     .padding(.horizontal, 28)
@@ -439,9 +549,17 @@ private struct MediaRowView: View {
         }
     }
 
+    private static let showAllID = "show-all"
+
     private func scroll(_ proxy: ScrollViewProxy, to index: Int, animated: Bool) {
-        guard row.items.indices.contains(index) else { return }
-        let id = row.items[index].id
+        let id: String
+        if row.hasMore && index == MediaRow.visibleLimit {
+            id = Self.showAllID
+        } else if row.items.indices.contains(index) {
+            id = row.items[index].id
+        } else {
+            return
+        }
         let anchor = UnitPoint(x: 0.05, y: 0.5)
         if animated {
             withAnimation(.spring(response: 0.3, dampingFraction: 0.88)) { proxy.scrollTo(id, anchor: anchor) }
@@ -540,6 +658,69 @@ private struct MediaCard: View {
                 .multilineTextAlignment(.center)
                 .padding(8)
         }
+    }
+}
+
+/// The last card in a row with more than ten titles.
+private struct ShowAllCard: View {
+    let count: Int
+    let width: CGFloat
+    let height: CGFloat
+    let focused: Bool
+
+    var body: some View {
+        VStack(spacing: 10) {
+            Image(systemName: "square.grid.3x3.fill")
+                .font(.system(size: min(width * 0.24, 30), weight: .semibold))
+            Text("Show all")
+                .font(.system(size: 15, weight: .bold, design: .rounded))
+            Text("\(count) titles")
+                .font(.system(size: 12, weight: .medium, design: .rounded))
+                .foregroundStyle(Theme.text.opacity(0.7))
+        }
+        .foregroundStyle(Theme.text)
+        .frame(width: width, height: height)
+        .glassEffect(.regular.interactive(), in: .rect(cornerRadius: 12))
+        .overlay {
+            RoundedRectangle(cornerRadius: 12, style: .continuous)
+                .strokeBorder(Theme.focus, lineWidth: focused ? 3 : 0)
+        }
+        .scaleEffect(focused ? 1.06 : 1)
+        .animation(.spring(response: 0.25, dampingFraction: 0.75), value: focused)
+        .contentShape(Rectangle())
+    }
+}
+
+/// The hero while a row's Show all card has focus.
+private struct ShowAllHero: View {
+    let row: MediaRow
+    let compact: Bool
+    let onOpen: () -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: compact ? 6 : 10) {
+            Spacer(minLength: 0)
+            Text(row.title)
+                .font(.system(size: compact ? 28 : 40, weight: .heavy, design: .rounded))
+                .lineLimit(2)
+                .minimumScaleFactor(0.6)
+            Text("All \(row.items.count) titles in a grid you can sort and filter by genre.")
+                .font(.system(size: 14, weight: .semibold, design: .rounded))
+                .foregroundStyle(Theme.text.opacity(0.8))
+            Button(action: onOpen) {
+                HStack(spacing: 8) {
+                    Image(systemName: "square.grid.3x3")
+                    Text("Show all")
+                    ButtonGlyph("A")
+                }
+                .font(.system(size: 15, weight: .bold, design: .rounded))
+                .foregroundStyle(Theme.onProminent)
+            }
+            .prominentGlassButton()
+            .padding(.top, 2)
+        }
+        .foregroundStyle(Theme.text)
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 }
 

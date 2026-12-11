@@ -146,7 +146,7 @@ struct SettingsView: View {
                 } header: {
                     Text("Browser")
                 } footer: {
-                    Text("The Browser keeps its own sign-ins, separate from the Discord panel. Bookmarks are in the Browser under X › Bookmarks. Desktop sites apply to new tabs; switch one tab with X › Request desktop site.")
+                    Text("The Browser keeps its own sign-ins, separate from the Discord panel. Bookmarks are in the Browser under X › Bookmarks. Desktop sites apply to new tabs (and tabs opened from them); switch one tab with X › Request desktop site.")
                 }
 
                 Section("Controls") {
@@ -160,7 +160,7 @@ struct SettingsView: View {
                     LabeledContent("Right stick click", value: "Search Watch or Music")
                     LabeledContent("X / Y in the player", value: "Audio / Subtitles list")
                     LabeledContent("↑ in the player", value: "Fit · Fill · Stretch")
-                    LabeledContent("Menu (≡)", value: "Guide")
+                    LabeledContent("Menu (≡)", value: "Guide, with Apple Music's Now Playing on top")
                     LabeledContent("View (⧉)", value: "Settings")
                 }
 
@@ -170,9 +170,10 @@ struct SettingsView: View {
                     LabeledContent("L2 or A / R2", value: "Click / right-click")
                     LabeledContent("L1 / R1", value: "Back / forward")
                     LabeledContent("B", value: "Back, or leave the Browser")
-                    LabeledContent("Y / X", value: "Address bar / menu")
+                    LabeledContent("Hold B", value: "Home")
+                    LabeledContent("Y / X", value: "Address bar / menu (and leave full screen)")
                     LabeledContent("D-pad", value: "↑↓ scroll a screen, ←→ switch tabs")
-                    LabeledContent("Menu (≡)", value: "Guide (to leave the Browser)")
+                    LabeledContent("Menu (≡)", value: "Guide (other tabs, Now Playing)")
                 }
 
                 Section {

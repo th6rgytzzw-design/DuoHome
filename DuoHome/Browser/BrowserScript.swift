@@ -13,6 +13,82 @@ enum BrowserScript {
         WKUserScript(source: source, injectionTime: .atDocumentStart, forMainFrameOnly: false, in: world)
     }
 
+    /// Layout width for desktop sites. Responsive sites (Reddit, Google) ask for a phone-width
+    /// layout with `<meta name="viewport" content="width=device-width">`, so a desktop user agent
+    /// alone still gets the mobile layout. In desktop mode this rewrites (or adds) that tag.
+    static let desktopWidth = 1280
+
+    /// Runs in every tab but only acts when the tab is in desktop mode, which it reads from the
+    /// tab's own user agent (the Mac one). So each tab follows its own setting, and switching a
+    /// tab's mode takes effect on its next load with no scripts to add or remove.
+    static var desktopViewportScript: WKUserScript {
+        WKUserScript(source: desktopViewportSource, injectionTime: .atDocumentStart, forMainFrameOnly: true, in: world)
+    }
+
+    /// The page-facing half of desktop mode: `navigator.platform` reads "MacIntel" like a Mac
+    /// (as Safari's desktop mode on iPad does), for sites that check it as well as the user agent.
+    static var desktopPlatformScript: WKUserScript {
+        WKUserScript(source: desktopPlatformSource, injectionTime: .atDocumentStart, forMainFrameOnly: false, in: .page)
+    }
+
+    static let desktopViewportSource = """
+(function () {
+  if (!/Macintosh/.test(navigator.userAgent) || !navigator.maxTouchPoints) return;
+  if (window.__duoDesktopViewport) return;
+  window.__duoDesktopViewport = true;
+  var WANT = 'width=\(desktopWidth)';
+  var added = null;
+
+  function isViewport(el) {
+    return el && el.tagName === 'META' && (el.getAttribute('name') || '').toLowerCase() === 'viewport';
+  }
+  function fix() {
+    var metas = document.getElementsByTagName('meta'), found = false;
+    for (var i = 0; i < metas.length; i++) {
+      if (!isViewport(metas[i])) continue;
+      found = true;
+      if (metas[i].getAttribute('content') !== WANT) metas[i].setAttribute('content', WANT);
+    }
+    if (!found && !added && (document.head || document.body)) {
+      added = document.createElement('meta');
+      added.setAttribute('name', 'viewport');
+      added.setAttribute('content', WANT);
+      (document.head || document.documentElement).appendChild(added);
+    } else if (added && !added.isConnected && !found) {
+      (document.head || document.documentElement).appendChild(added);
+    }
+  }
+  var queued = false;
+  function soon() {
+    if (queued) return;
+    queued = true;
+    Promise.resolve().then(function () { queued = false; fix(); });
+  }
+  new MutationObserver(function (records) {
+    for (var i = 0; i < records.length; i++) {
+      var r = records[i];
+      if (r.type === 'attributes') { if (isViewport(r.target)) { soon(); return; } continue; }
+      for (var j = 0; j < r.addedNodes.length; j++) {
+        var n = r.addedNodes[j];
+        if (isViewport(n) || n.tagName === 'HEAD' || n.tagName === 'BODY' ||
+            (n.querySelector && n.querySelector('meta'))) { soon(); return; }
+      }
+    }
+  }).observe(document, { childList: true, subtree: true, attributes: true, attributeFilter: ['content', 'name'] });
+  fix();
+  document.addEventListener('DOMContentLoaded', fix);
+})();
+"""
+
+    static let desktopPlatformSource = #"""
+(function () {
+  if (!/Macintosh/.test(navigator.userAgent) || !navigator.maxTouchPoints) return;
+  try {
+    Object.defineProperty(Navigator.prototype, 'platform', { get: function () { return 'MacIntel'; }, configurable: true });
+  } catch (e) {}
+})();
+"""#
+
     static let source = #"""
 (function () {
   if (window.__duo) return;
