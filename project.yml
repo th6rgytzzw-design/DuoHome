@@ -53,9 +53,11 @@ targets:
           - shortcuts
           - neostation
         ITSAppUsesNonExemptEncryption: false
-        # The Browser can open plain http:// sites.
+        # Live TV providers (Xtream Codes) and their channel logos are usually plain http://, and the
+        # Browser opens http:// sites too. (iOS ignores NSAllowsArbitraryLoads whenever
+        # NSAllowsArbitraryLoadsInWebContent is also set, so only this key is used.)
         NSAppTransportSecurity:
-          NSAllowsArbitraryLoadsInWebContent: true
+          NSAllowsArbitraryLoads: true
         # Needed for voice and video in the built-in Discord panel.
         NSMicrophoneUsageDescription: "Discord voice chat in DuoHome uses the microphone."
         NSCameraUsageDescription: "Discord video calls in DuoHome use the camera."

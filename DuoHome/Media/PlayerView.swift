@@ -140,28 +140,8 @@ final class VLCPlayback: ObservableObject {
     func setAudio(_ id: Int32) { player.currentAudioTrackIndex = id }
     func setSubtitle(_ id: Int32) { player.currentVideoSubTitleIndex = id }
 
-    /// Fit shows the whole picture, Fill crops it to the screen's shape, Stretch squeezes it to the
-    /// screen's shape. VLC copies the strings, so temporary C strings are fine here.
     func apply(_ fit: VideoFit, screen: CGSize) {
-        guard screen.width > 1, screen.height > 1 else { return }
-        let ratio = Self.ratioString(for: screen)
-        switch fit {
-        case .fit:
-            player.videoCropGeometry = nil
-            player.videoAspectRatio = nil
-        case .fill:
-            player.videoAspectRatio = nil
-            ratio.withCString { player.videoCropGeometry = UnsafeMutablePointer(mutating: $0) }
-        case .stretch:
-            player.videoCropGeometry = nil
-            ratio.withCString { player.videoAspectRatio = UnsafeMutablePointer(mutating: $0) }
-        }
-        player.scaleFactor = 0   // 0 = scale to the view
-    }
-
-    /// The screen's shape as "W:H" in whole points, e.g. "874:402".
-    private static func ratioString(for size: CGSize) -> String {
-        "\(Int(size.width.rounded())):\(Int(size.height.rounded()))"
+        player.apply(fit, screen: screen)
     }
 
     func stop() {
@@ -170,6 +150,28 @@ final class VLCPlayback: ObservableObject {
         player.stop()
         // Back to the mixable session UI sounds and background music use.
         AppAudio.useAmbient()
+    }
+}
+
+extension VLCMediaPlayer {
+    /// Fit shows the whole picture, Fill crops it to the screen's shape, Stretch squeezes it to the
+    /// screen's shape. VLC copies the strings, so temporary C strings are fine here. (Shared by
+    /// the video player and Live TV.)
+    func apply(_ fit: VideoFit, screen: CGSize) {
+        guard screen.width > 1, screen.height > 1 else { return }
+        let ratio = "\(Int(screen.width.rounded())):\(Int(screen.height.rounded()))"
+        switch fit {
+        case .fit:
+            videoCropGeometry = nil
+            videoAspectRatio = nil
+        case .fill:
+            videoAspectRatio = nil
+            ratio.withCString { videoCropGeometry = UnsafeMutablePointer(mutating: $0) }
+        case .stretch:
+            videoCropGeometry = nil
+            ratio.withCString { videoAspectRatio = UnsafeMutablePointer(mutating: $0) }
+        }
+        scaleFactor = 0   // 0 = scale to the view
     }
 }
 
@@ -625,8 +627,8 @@ enum TrackKind: Equatable {
 }
 
 /// A glass list of audio or subtitle tracks on the right of the player. Scroll and tap, or use
-/// ↑/↓ and A; X and Y switch between Audio and Subtitles; B closes.
-private struct TrackPanel: View {
+/// ↑/↓ and A; X and Y switch between Audio and Subtitles; B closes. (Live TV uses it too.)
+struct TrackPanel: View {
     let kind: TrackKind
     let options: [TrackOption]
     let current: Int32
