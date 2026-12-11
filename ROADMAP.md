@@ -142,9 +142,9 @@ Built-in emulators are dropped. The user mostly plays GameCube/Wii, PS2, DS, 3DS
 - Leave the Browser while a YouTube video plays: it should pause. Background music should pause while a page plays sound and come back after.
 - Relaunch DuoHome: the Browser's tabs come back.
 
-## Phase 7: Browser fixes and Watch cleanup 🧪 Built, waiting for testing on the Duo (PR open, not merged)
+## Phase 7: Browser fixes and Watch cleanup ✅ Done (tested on the Duo and merged, Dec 10, 2026)
 
-Built in two parts on the `phase-7` branch: **7a** (the "Fix first" items) and **7b** (Watch cleanup). Both build on GitHub Actions; the latest build is on Releases › latest.
+Built in two parts on the `phase-7` branch: **7a** (the "Fix first" items) and **7b** (Watch cleanup), merged into main as PR #5. Four small fixes found in testing are at the top of Phase 8.
 
 **Fix first (found testing Phase 6, Dec 10, 2026):** ✅ built in 7a. The user asked for these to be built at the start of Phase 7. With the Watch cleanup this is a big phase, so it can be split into 7a (these fixes) and 7b (Watch cleanup) if needed.
 
@@ -240,7 +240,9 @@ Built in two parts on the `phase-7` branch: **7a** (the "Fix first" items) and *
   - To check: on a movie with a long cast, the right stick reaches the cast photos, the crew and the versions list, and ↑ or the right stick goes back to Play.
 - **Collection posters on a movie's page.** Phase 7 shows "Part of … Collection" as text. Instead, show a row of posters for the other movies in the collection that are in the library, in release order, and make each one open that movie's page.
   - With the controller: ↓ from Play (after the scrolling above) reaches the row, ←/→ move along it and A opens the movie. B on that movie's page comes back to the one you came from.
-  - To decide: whether to also show the parts you don't have, dimmed (for example "The Return of the King, not in your library"). That needs the collection's TMDB ID, which the scan doesn't save yet. It could be saved on the next scan, or filled in by a background pass like the Phase 7 keywords, then read from `/collection/{id}`.
+  - Decided (Dec 10, 2026): **also show the parts you don't have, dimmed**, with "Not in your library" under them. They're in the row in release order with the rest, but A on one does nothing (or shows a toast) since there's no page for it.
+    - That needs the collection's TMDB ID, which the scan doesn't save yet. Save it from `belongs_to_collection` for new titles, and fill it in for existing movies with a background pass like the Phase 7 keywords.
+    - Then read the collection's parts (titles, years, posters) from `/collection/{id}` and cache them, so pages open instantly.
 
 A **Cloud** tab for GeForce NOW games played through CloudGear (the user plays GeForce NOW Ultimate in CloudGear for its maximum quality: 5K/120, AV1, HDR, 7.1).
 
@@ -320,4 +322,4 @@ A tab for the apartment's Apple Home setup, driven by the controller. (Needs a n
 - Phase 3 UI sounds: working. Background music: **doesn't play**. Player Audio/Subtitles menus: **can't scroll or select**. Both moved to Phase 4.
 - Phases 4 and 5: working, including the background music and track-list fixes. nx2apple game tiles are untested (no nx2apple games on hand yet).
 - Phase 6: the Browser works. Requesting desktop sites **doesn't** (Google and Reddit stay mobile); the fix is listed at the top of Phase 7.
-- Phase 7 (first look): four fixes found, listed at the top of Phase 8: space left under the Browser, X on Home should open details, the details page needs right-stick scrolling, and collection movies should show as posters.
+- Phase 7: **working** (desktop sites, the roomier Browser, hold B, Now Playing in the Guide, the Watch grids, Show all, 5-second details and the new rows). Four fixes found, listed at the top of Phase 8: space left under the Browser, X on Home should open details, the details page needs right-stick scrolling, and collection movies should show as posters (with the missing ones dimmed).
