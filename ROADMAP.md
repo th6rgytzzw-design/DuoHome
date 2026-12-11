@@ -1,6 +1,6 @@
 # DuoHome roadmap
 
-Phases 1–5 were ordered by how easy and certain each item is. From Phase 6 on, phases are in the order the user chose (Dec 10, 2026): sections and browser, Watch cleanup, Cloud, Live TV, offline, Smart Home, then Letterboxd (added Dec 10, 2026, as a later phase), then the Store (added Dec 11, 2026; the user chose to keep it last, as its own tab). Each phase fits in one session (Phases 7 and 8 were each built in two parts, a and b, in one session; Phase 9's Live TV was built as 9b and 9c in one session).
+Phases 1–5 were ordered by how easy and certain each item is. From Phase 6 on, phases are in the order the user chose (Dec 10, 2026): sections and browser, Watch cleanup, Cloud, Live TV, offline, Smart Home, then Letterboxd (added Dec 10, 2026, as a later phase), then the Store (added Dec 11, 2026; the user chose to keep it last, as its own tab). Each phase fits in one session (Phases 7 and 8 were each built in two parts, a and b, in one session; Phase 9's Live TV was built as 9b and 9c in one session). The user added an experimental quad box for Live TV to Phase 10 (Dec 11, 2026), as 10a, before offline downloads (10b).
 
 ## Phase 1: Quick wins ✅ Done (tested on the Duo, Dec 10, 2026)
 
@@ -321,7 +321,7 @@ Phase 9 starts with a quick change the user asked for (Dec 11, 2026), **9a**, th
 - Switch: Y, then L2/R2 to Installed, add an nx2apple game; it should land on Switch.
 - Home: X on a recently played game opens Games on All Games; on a cloud game, on Cloud.
 
-### 9b and 9c: Live TV (Xtream Codes) ✅ Built (Dec 11, 2026); not tested on the Duo yet (see the checks below)
+### 9b and 9c: Live TV (Xtream Codes) ✅ Done (tested on the Duo and merged, Dec 11, 2026; with the user's provider, Stream format must be HLS)
 
 **As planned:**
 
@@ -387,7 +387,43 @@ Watch gains two more pills along the top, so it reads: For You (today's rows) ·
 - Lock the phone or switch apps while watching, then come back: the same channel starts again.
 - A TorBox movie still plays normally, with Fit/Fill/Stretch and the Audio/Subtitles lists (that code was shared with Live TV).
 
-## Phase 10: Offline movies and shows (planned)
+## Phase 10: Quad box and offline movies and shows (planned)
+
+Two parts: **10a**, an experimental quad box for Live TV (asked for on Dec 11, 2026, for sports), then **10b**, offline movies and shows. If both don't fit in one session, 10a comes first.
+
+### 10a: Quad box (experimental)
+
+Up to four live channels on screen at once, for watching several games together. The user's plan allows 4 streams.
+
+- **Streams setting:** the **More than one stream at once** switch becomes **Streams at once: 1 to 4**. It defaults to 2 for anyone who had the switch on, and the Account section's number is shown next to it. The quad box gets as many boxes as that allows. Everything 9b does with two streams (the next channel starting behind the picture, the preview in the full-screen channel list) keeps working with 2 or more.
+- **Opening it:**
+  - **Quad box** in the full-screen banner (A, then ←/→).
+  - The channel you're watching goes in the first box, and the channel list opens for the next one.
+  - It also reopens your last quad box, with the same channels.
+- **Layouts:**
+  - **2×2**: four equal boxes.
+  - **1 + 3**: one big box with three small ones down the side.
+  - **Side by side** for two channels.
+  - Each box keeps 16:9, centered, so the inner display may show thin bars.
+- **Controls:**
+  - The d-pad moves between boxes. The highlighted box has a ring, its channel's name and what's on, and **the only sound**; the others are muted.
+  - **A**: that box full screen, and A again back to the quad box.
+  - **X**: the channel list to put a channel in that box.
+  - **L1/R1**: change that box's channel.
+  - **Y**: swap it into the big box (1 + 3).
+  - **R3**: change the layout.
+  - **B**: leave the quad box for normal full screen on the highlighted channel.
+- **Building it:**
+  - The live player grows from two VLC players to a pool of four, each with its own video view and its own stream.
+  - Small boxes get a shorter buffer and Fit.
+  - A box that fails shows "couldn't be played" in place without touching the others. That's likely when the plan is at its limit because another device is watching.
+- **Experimental, because:**
+  - Four streams decoding at once may be too much. Hardware decoders have limits, and the phone may get hot and the battery drain fast.
+  - Data use is about four times one channel, roughly 3–8 Mbps per HD stream.
+  - The first build will say in the banner if the phone drops frames or a stream stalls. If 4 is too many, the setting can be turned down to 3 or 2.
+- **What to check (when built):** four sports channels in 2×2 and 1 + 3, moving the sound between boxes, A to full screen and back, changing a box's channel, how warm the phone gets after 20 minutes, and what happens when a fifth device or app takes a stream.
+
+### 10b: Offline movies and shows
 
 - **Downloads:**
   - A Download button on movie pages, on each episode, and for a whole season.
@@ -525,5 +561,5 @@ Asked for on Dec 11, 2026: a Store page for finding new games to play with a con
 - Phase 7: **working** (desktop sites, the roomier Browser, hold B, Now Playing in the Guide, the Watch grids, Show all, 5-second details and the new rows). Four fixes found, listed at the top of Phase 8: space left under the Browser, X on Home should open details, the details page needs right-stick scrolling, and collection movies should show as posters (with the missing ones dimmed).
 - Phase 8: 8a **working** (Browser to the bottom edge, Home X → Details, right-stick scrolling, collection posters; Dec 11, 2026). Cloud: Steam games start in one press; other stores moved to Work in progress. Merged.
 - Cloud store test (Dec 11, 2026): the store-copy-only direct launch **starts** Phasmophobia (Steam). It **doesn't** start Apex Legends (EA app copy) or Hollow Knight (Game Pass; Steam copy only in NVIDIA's list). The game-id links weren't tried. Moved to Work in progress.
-- Phase 9b/9c, first look (Dec 11, 2026): the layout looks good, and Live TV and the TV Guide fill in from the user's provider. With the default stream format (Automatic, which means MPEG-TS `.ts`), **no channel played**: three channels failed in DuoHome, and the same three played in the UHF app. Switching **Settings › Live TV › Stream format to HLS (.m3u8) fixed it**. The rest of the 9b/9c checks are still to do.
+- Phase 9b/9c, first look (Dec 11, 2026): the layout looks good, and Live TV and the TV Guide fill in from the user's provider. With the default stream format (Automatic, which means MPEG-TS `.ts`), **no channel played**: three channels failed in DuoHome, and the same three played in the UHF app. Switching **Settings › Live TV › Stream format to HLS (.m3u8) fixed it**. With HLS, the rest of the 9b/9c checks **passed** ("everything looks good"). Merged.
 - CloudGear links (Dec 10, 2026): `cloudgear://` opens CloudGear; `cloudgear://open?url=<game's GeForce NOW link>` shows the game's page; `cloudgear://open?url=` + GeForce NOW's direct-launch address (store copy + game-id) **starts the game**. Every other form tried is "unsupported URL".
