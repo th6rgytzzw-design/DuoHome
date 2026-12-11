@@ -1,0 +1,12 @@
+name: Store probe (temporary)
+on:
+  push:
+    branches: [store-probe]
+  workflow_dispatch:
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Probe Apple and Steam store sources
+        run: python3 scripts/store-probe.py
