@@ -56,9 +56,30 @@ if [ -n "${PATCH_SDK:-}" ] && [ "$SDK_VER" != "$PATCH_SDK" ] \
   fi
 fi
 
-rm -rf Payload DuoHome.ipa
+rm -rf Payload DuoHome.ipa DuoHome-without-HomeKit.ipa
 mkdir -p Payload
 cp -R "$APP" Payload/
+
+# The same app without a signature, as every build before Phase 11 was: the fallback if a
+# sideloading tool refuses the HomeKit entitlement.
+zip -qry DuoHome-without-HomeKit.ipa Payload
+
+# DuoHome.ipa: ad-hoc signed with Support/DuoHome.entitlements (HomeKit), so sideloading tools
+# that keep an app's entitlements can ask for HomeKit when they re-sign it. Anything nested is
+# signed first, then the app.
+ENTITLEMENTS=Support/DuoHome.entitlements
+if [ -f "$ENTITLEMENTS" ]; then
+  if [ -d Payload/DuoHome.app/Frameworks ]; then
+    find Payload/DuoHome.app/Frameworks -maxdepth 1 \( -name "*.framework" -o -name "*.dylib" \) -print0 \
+      | while IFS= read -r -d '' nested; do codesign --force --sign - --timestamp=none "$nested" || echo "Could not sign $nested"; done
+  fi
+  if codesign --force --sign - --timestamp=none --entitlements "$ENTITLEMENTS" Payload/DuoHome.app; then
+    codesign -d --entitlements - Payload/DuoHome.app || true
+    INFO="$INFO, ad-hoc signed with the HomeKit entitlement (DuoHome-without-HomeKit.ipa is unsigned)"
+  else
+    echo "Ad-hoc signing failed; DuoHome.ipa is unsigned too"
+  fi
+fi
 zip -qry DuoHome.ipa Payload
 echo "$INFO" > build-info.txt
 echo "Built: $INFO"

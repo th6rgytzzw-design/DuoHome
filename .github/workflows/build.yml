@@ -40,6 +40,7 @@ jobs:
           name: DuoHome-ipa
           path: |
             DuoHome.ipa
+            DuoHome-without-HomeKit.ipa
             build-info.txt
 
       - name: Publish to the "latest" release
@@ -48,7 +49,7 @@ jobs:
         run: |
           INFO=$(cat build-info.txt)
           gh release delete latest --yes --cleanup-tag -R "$GITHUB_REPOSITORY" || true
-          gh release create latest DuoHome.ipa -R "$GITHUB_REPOSITORY" \
+          gh release create latest DuoHome.ipa DuoHome-without-HomeKit.ipa -R "$GITHUB_REPOSITORY" \
             --title "DuoHome (latest build)" \
             --notes "Built from commit ${GITHUB_SHA::7} — $INFO" \
             --prerelease

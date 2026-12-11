@@ -436,7 +436,7 @@ final class Letterboxd: ObservableObject {
         films = merged
         exportCount = data.export.count
         unmatched = data.misses.compactMap { key in
-            data.export[key].map { $0.year.map { y in "\($0.name) (\(y))" } ?? $0.name }
+            data.export[key].map { record in record.year.map { "\(record.name) (\($0))" } ?? record.name }
         }.sorted()
     }
 
