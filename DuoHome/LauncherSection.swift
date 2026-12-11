@@ -277,9 +277,9 @@ struct LauncherSection: View {
     }
 }
 
-/// A game on the Games shelf: portrait box art (or its tile art), with its console and when you
+/// A game on the Games shelf (and in Cloud): portrait box art (or its tile art), with its console and when you
 /// last played it.
-private struct GameBoxCard: View {
+struct GameBoxCard: View {
     let item: LauncherItem
     let art: UIImage?
     let width: CGFloat

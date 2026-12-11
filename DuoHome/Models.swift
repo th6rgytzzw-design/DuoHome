@@ -5,6 +5,9 @@ import UIKit
 
 enum ItemCategory: String, Codable, CaseIterable, Identifiable {
     case game, emulator, media, app
+    /// GeForce NOW games played through CloudGear. They have their own tab (Cloud) instead of a
+    /// shelf in Games.
+    case cloud
 
     var id: String { rawValue }
 
@@ -14,6 +17,7 @@ enum ItemCategory: String, Codable, CaseIterable, Identifiable {
         case .emulator: return "Emulators"
         case .media: return "Media"
         case .app: return "Apps"
+        case .cloud: return "Cloud"
         }
     }
 
@@ -23,6 +27,7 @@ enum ItemCategory: String, Codable, CaseIterable, Identifiable {
         case .emulator: return "Emulator"
         case .media: return "Media"
         case .app: return "App"
+        case .cloud: return "Cloud game"
         }
     }
 
@@ -32,16 +37,21 @@ enum ItemCategory: String, Codable, CaseIterable, Identifiable {
         case .emulator: return "arcade.stick.console.fill"
         case .media: return "play.rectangle.fill"
         case .app: return "square.grid.2x2.fill"
+        case .cloud: return "cloud.fill"
         }
     }
+
+    /// Games-like tiles: they say Play, get art from SteamGridDB and count as played.
+    var isPlayable: Bool { self == .game || self == .emulator || self == .cloud }
 }
 
 enum Shelf: Hashable {
     case all
     case category(ItemCategory)
 
+    /// The Games tab's shelves. Cloud games live in their own tab, so they have no shelf here.
     static var allShelves: [Shelf] {
-        [.all] + ItemCategory.allCases.map { .category($0) }
+        [.all] + ItemCategory.allCases.filter { $0 != .cloud }.map { .category($0) }
     }
 
     var title: String {
@@ -56,7 +66,7 @@ enum Shelf: Hashable {
 
 enum LaunchMethod: String, Codable, CaseIterable, Identifiable {
     // Order matters: it's the order the editor lists them in, and Bundle ID is the default.
-    case bundleID, shortcut, url, rewindBox
+    case bundleID, shortcut, url, rewindBox, cloudGear
 
     var id: String { rawValue }
 
@@ -66,6 +76,7 @@ enum LaunchMethod: String, Codable, CaseIterable, Identifiable {
         case .shortcut: return "Shortcut"
         case .url: return "URL scheme"
         case .rewindBox: return "RewindBox game"
+        case .cloudGear: return "CloudGear game"
         }
     }
 
@@ -79,6 +90,8 @@ enum LaunchMethod: String, Codable, CaseIterable, Identifiable {
             return "Opens the app directly with no Shortcuts hop. Only works for apps that register a URL scheme, like infuse://. For apps you build yourself, you can add one to their Info.plist."
         case .rewindBox:
             return "Opens this game straight in RewindBox. Type its name as RewindBox's library shows it and pick its console. This needs the DuoHome play-link patch in your RewindBox build (see the README); without it, RewindBox opens to its library instead."
+        case .cloudGear:
+            return "A GeForce NOW game played in CloudGear. It starts straight away once it has the store you play it on (filled in from NVIDIA's list; pick another here if you own it elsewhere) and its GeForce NOW game-id (paste the game's GeForce NOW link, from its page in CloudGear or on play.geforcenow.com). A Quick Launch link (a cloudgear:// link or any web address) wins over both. With nothing to go on, it just opens CloudGear."
         }
     }
 }
@@ -109,12 +122,19 @@ struct LauncherItem: Identifiable, Codable, Equatable {
     var steamGridID: Int? = nil
     /// A `GameConsole` raw value, or empty.
     var platform: String = ""
+    /// Cloud games: the game's GeForce NOW game-id (a UUID, from the game's link), if known.
+    var cloudGameID: String = ""
+    /// Cloud games: the GeForce NOW ID of the store copy you play (its `cmsId`, from NVIDIA's
+    /// list), and that store's name.
+    var cloudCmsID: String = ""
+    var cloudStore: String = ""
     var lastLaunched: Date? = nil
     var launchCount: Int = 0
 
     enum CodingKeys: String, CodingKey {
         case id, name, category, method, target, shortcutInput, fallbackShortcut, accentHex, hasArt
-        case hasBoxArt, hasHero, hasLogo, steamGridID, platform, lastLaunched, launchCount
+        case hasBoxArt, hasHero, hasLogo, steamGridID, platform, cloudGameID, cloudCmsID, cloudStore
+        case lastLaunched, launchCount
     }
 
     var console: GameConsole? { GameConsole(rawValue: platform) }
@@ -162,6 +182,14 @@ extension LauncherItem {
         hasLogo = (try? c.decodeIfPresent(Bool.self, forKey: .hasLogo)) ?? false
         steamGridID = (try? c.decodeIfPresent(Int.self, forKey: .steamGridID)) ?? nil
         platform = (try? c.decodeIfPresent(String.self, forKey: .platform)) ?? ""
+        cloudGameID = (try? c.decodeIfPresent(String.self, forKey: .cloudGameID)) ?? ""
+        cloudCmsID = (try? c.decodeIfPresent(String.self, forKey: .cloudCmsID)) ?? ""
+        cloudStore = (try? c.decodeIfPresent(String.self, forKey: .cloudStore)) ?? ""
+        // The first Phase 8 builds kept the list's store-copy ID in cloudGameID.
+        if cloudCmsID.isEmpty, !cloudGameID.isEmpty, cloudGameID.allSatisfy(\.isNumber) {
+            cloudCmsID = cloudGameID
+            cloudGameID = ""
+        }
         lastLaunched = try c.decodeIfPresent(Date.self, forKey: .lastLaunched)
         launchCount = try c.decodeIfPresent(Int.self, forKey: .launchCount) ?? 0
     }
@@ -301,7 +329,7 @@ enum Haptics {
 
 /// The tabs along the top, in L2/R2 order.
 enum AppSection: Int, CaseIterable, Identifiable {
-    case home, games, watch, music, browser
+    case home, games, cloud, watch, music, browser
 
     var id: Int { rawValue }
 
@@ -309,6 +337,7 @@ enum AppSection: Int, CaseIterable, Identifiable {
         switch self {
         case .home: return "Home"
         case .games: return "Games"
+        case .cloud: return "Cloud"
         case .watch: return "Watch"
         case .music: return "Music"
         case .browser: return "Browser"
@@ -319,6 +348,7 @@ enum AppSection: Int, CaseIterable, Identifiable {
         switch self {
         case .home: return "house.fill"
         case .games: return "gamecontroller.fill"
+        case .cloud: return "cloud.fill"
         case .watch: return "film.fill"
         case .music: return "music.note"
         case .browser: return "safari.fill"

@@ -151,6 +151,90 @@ enum InstalledApps {
         return Unmanaged<AnyObject>.fromOpaque(raw).takeUnretainedValue() as? UIImage
     }
 
+    // MARK: URL schemes
+
+    private typealias ProxyForIDFn = @convention(c) (AnyObject, Selector, NSString) -> UnsafeRawPointer?
+
+    /// The URL schemes an installed app registers (its Info.plist `CFBundleURLTypes`), found
+    /// through private iOS APIs, several ways in turn. Nil if iOS wouldn't say; slow-ish (it can
+    /// ask about every scheme on the phone), so call it off the main thread.
+    static func urlSchemes(bundleID: String) -> [String]? {
+        var schemes: [String] = []
+        var answered = false
+
+        if let proxy = applicationProxy(bundleID: bundleID) {
+            // 1. Its Info.plist, if the sandbox lets us read the app's bundle.
+            if let url = object(proxy, "bundleURL") as? URL,
+               let types = Bundle(url: url)?.object(forInfoDictionaryKey: "CFBundleURLTypes") as? [[String: Any]] {
+                answered = true
+                schemes += types.flatMap { ($0["CFBundleURLSchemes"] as? [String]) ?? [] }
+            }
+            // 2. The same key through Launch Services.
+            if schemes.isEmpty, let types = infoValue(proxy, key: "CFBundleURLTypes") as? [[String: Any]] {
+                answered = true
+                schemes += types.flatMap { ($0["CFBundleURLSchemes"] as? [String]) ?? [] }
+            }
+            // 3. Older iOS versions list them directly.
+            if schemes.isEmpty, let claimed = object(proxy, "claimedURLSchemes") as? [String] {
+                answered = true
+                schemes += claimed
+            }
+        }
+
+        // 4. Ask which apps handle each scheme iOS knows about.
+        if schemes.isEmpty, let workspace = defaultWorkspace() {
+            let known = ((object(workspace, "publicURLSchemes") as? [String]) ?? [])
+                + ((object(workspace, "privateURLSchemes") as? [String]) ?? [])
+            let handlersSel = NSSelectorFromString("applicationsAvailableForHandlingURLScheme:")
+            if !known.isEmpty && workspace.responds(to: handlersSel) {
+                answered = true
+                for scheme in Set(known) {
+                    guard let handlers = workspace.perform(handlersSel, with: scheme)?.takeUnretainedValue() as? [NSObject]
+                    else { continue }
+                    let matches = handlers.contains {
+                        (string($0, "applicationIdentifier") ?? string($0, "bundleIdentifier")) == bundleID
+                    }
+                    if matches { schemes.append(scheme) }
+                }
+            }
+        }
+
+        guard answered else { return nil }
+        var seen = Set<String>()
+        return schemes.filter { seen.insert($0.lowercased()).inserted }.sorted()
+    }
+
+    private static func defaultWorkspace() -> NSObject? {
+        guard let cls: AnyClass = NSClassFromString("LSApplicationWorkspace") else { return nil }
+        let defaultSel = NSSelectorFromString("defaultWorkspace")
+        guard let defaultMethod = class_getClassMethod(cls, defaultSel) else { return nil }
+        let getDefault = unsafeBitCast(method_getImplementation(defaultMethod), to: DefaultWorkspaceFn.self)
+        guard let raw = getDefault(cls as AnyObject, defaultSel) else { return nil }
+        return Unmanaged<AnyObject>.fromOpaque(raw).takeUnretainedValue() as? NSObject
+    }
+
+    private static func applicationProxy(bundleID: String) -> NSObject? {
+        guard let cls: AnyClass = NSClassFromString("LSApplicationProxy") else { return nil }
+        let sel = NSSelectorFromString("applicationProxyForIdentifier:")
+        guard let method = class_getClassMethod(cls, sel) else { return nil }
+        let getProxy = unsafeBitCast(method_getImplementation(method), to: ProxyForIDFn.self)
+        guard let raw = getProxy(cls as AnyObject, sel, bundleID as NSString) else { return nil }
+        return Unmanaged<AnyObject>.fromOpaque(raw).takeUnretainedValue() as? NSObject
+    }
+
+    /// `-[LSBundleProxy objectForInfoDictionaryKey:ofClass:]`, if this iOS has it.
+    private static func infoValue(_ proxy: NSObject, key: String) -> Any? {
+        let sel = NSSelectorFromString("objectForInfoDictionaryKey:ofClass:")
+        guard proxy.responds(to: sel) else { return nil }
+        return proxy.perform(sel, with: key as NSString, with: NSArray.self)?.takeUnretainedValue()
+    }
+
+    private static func object(_ target: NSObject, _ selectorName: String) -> Any? {
+        let sel = NSSelectorFromString(selectorName)
+        guard target.responds(to: sel) else { return nil }
+        return target.perform(sel)?.takeUnretainedValue()
+    }
+
     private static func string(_ object: NSObject, _ selectorName: String) -> String? {
         let sel = NSSelectorFromString(selectorName)
         guard object.responds(to: sel) else { return nil }

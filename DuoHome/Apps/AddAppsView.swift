@@ -1,24 +1,39 @@
 import SwiftUI
 import UIKit
 
-/// The Add screen (Y in Games, +, or the Guide). Three tabs:
+/// The Add screen (Y in Games or Cloud, +, or the Guide). Four tabs:
 /// - App Store: search the store; apps are added with their real icon and bundle ID, so they
 ///   open instantly with no shortcut.
 /// - Installed: the apps on this iPhone, sideloaded ones included (nx2apple games, Kodi…).
 /// - RewindBox game: one tile per game, opening it straight in RewindBox.
+/// - Cloud: GeForce NOW games from NVIDIA's list (or any name), played through CloudGear.
 ///
 /// Controller on the results: d-pad moves, A adds, Y changes the shelf it goes on, X or ↑ from
 /// the top row goes to the keyboard, L2/R2 (or L1/R1) switch tabs, View adds a tile by hand,
 /// B closes.
 struct AddAppsView: View {
     enum Tab: Int, CaseIterable {
-        case appStore, installed, rewindBox
+        case appStore, installed, rewindBox, cloud
 
         var title: String {
             switch self {
             case .appStore: return "App Store"
             case .installed: return "Installed"
             case .rewindBox: return "RewindBox game"
+            case .cloud: return "Cloud"
+            }
+        }
+    }
+
+    /// A result on the Cloud tab: a game from NVIDIA's list, or the name as typed.
+    private enum CloudResult {
+        case game(GFNGame)
+        case typed(String)
+
+        var name: String {
+            switch self {
+            case .game(let game): return game.title
+            case .typed(let name): return name
             }
         }
     }
@@ -26,13 +41,14 @@ struct AddAppsView: View {
     @EnvironmentObject private var store: LibraryStore
     @EnvironmentObject private var nav: NavState
     @EnvironmentObject private var controller: ControllerInput
+    @ObservedObject private var catalog = GFNCatalog.shared
 
     let defaultCategory: ItemCategory?
 
     @StateObject private var keyboard = KeyboardModel(submitLabel: "Search")
     @State private var keyboardOpen: Bool
     @State private var systemEditing: Bool
-    @State private var tab: Tab = .appStore
+    @State private var tab: Tab
     @State private var focus = 0
     @State private var gridColumns = 4
     @State private var storeResults: [StoreApp] = []
@@ -44,11 +60,28 @@ struct AddAppsView: View {
     /// Shelf choices made with Y, by result key.
     @State private var shelfChoice: [String: ItemCategory] = [:]
     @State private var adding: Set<String> = []
+    /// GeForce NOW matches for the current text, worked out once per change.
+    @State private var cloudMatches: [GFNGame] = []
 
     init(startsWithControllerKeyboard: Bool, defaultCategory: ItemCategory?) {
         self.defaultCategory = defaultCategory
         _keyboardOpen = State(initialValue: startsWithControllerKeyboard)
         _systemEditing = State(initialValue: !startsWithControllerKeyboard)
+        // Opened from the Cloud tab, it starts on Cloud.
+        _tab = State(initialValue: defaultCategory == .cloud ? .cloud : .appStore)
+    }
+
+    /// The shelf App Store and installed apps default to. Cloud isn't one of those shelves.
+    private var appShelfDefault: ItemCategory? { defaultCategory == .cloud ? nil : defaultCategory }
+
+    private var cloudResults: [CloudResult] {
+        guard !query.isEmpty else { return [] }
+        var results = cloudMatches.map { CloudResult.game($0) }
+        let typedKey = GFNCatalog.fold(query)
+        if !typedKey.isEmpty && !cloudMatches.contains(where: { $0.key == typedKey }) {
+            results.append(.typed(query))
+        }
+        return results
     }
 
     private var query: String { keyboard.text.trimmingCharacters(in: .whitespacesAndNewlines) }
@@ -68,13 +101,14 @@ struct AddAppsView: View {
         case .appStore: return storeResults.count
         case .installed: return installedMatches.count
         case .rewindBox: return GameConsole.rewindBox.count
+        case .cloud: return cloudResults.count
         }
     }
 
     var body: some View {
         SearchScreen(
             keyboard: keyboard,
-            placeholder: tab == .rewindBox ? "Game name, as RewindBox shows it" : "App name",
+            placeholder: placeholder,
             tabs: Tab.allCases.map(\.title),
             selectedTab: tab.rawValue,
             heading: heading,
@@ -102,7 +136,24 @@ struct AddAppsView: View {
         .onChange(of: keyboard.text) { _, _ in
             focus = 0
             if tab == .appStore { scheduleSearch() }
+            updateCloudMatches()
         }
+        .onChange(of: catalog.state) { _, _ in updateCloudMatches() }
+        .task {
+            if tab == .cloud { await catalog.load() }
+        }
+    }
+
+    private var placeholder: String {
+        switch tab {
+        case .rewindBox: return "Game name, as RewindBox shows it"
+        case .cloud: return "GeForce NOW game"
+        case .appStore, .installed: return "App name"
+        }
+    }
+
+    private func updateCloudMatches() {
+        cloudMatches = query.isEmpty ? [] : catalog.search(query)
     }
 
     // MARK: Text
@@ -119,6 +170,10 @@ struct AddAppsView: View {
             return query.isEmpty ? "\(installed.count) apps on this iPhone" : "\(installedMatches.count) matches"
         case .rewindBox:
             return query.isEmpty ? "Type the game's name first" : "Add “\(query)” for…"
+        case .cloud:
+            if query.isEmpty { return "Search GeForce NOW games" }
+            if catalog.state == .loading && cloudMatches.isEmpty { return "Loading GeForce NOW's games…" }
+            return cloudMatches.isEmpty ? "Not in GeForce NOW's list" : "\(cloudMatches.count) GeForce NOW games"
         }
     }
 
@@ -133,12 +188,19 @@ struct AddAppsView: View {
             return "Apps that aren't from the App Store (like nx2apple Switch games) go to Games. Press Y or hold to pick another shelf."
         case .rewindBox:
             return "Pick its console. The tile opens the game straight in RewindBox once your RewindBox build has the DuoHome play-link patch (see the README). Until then it opens RewindBox."
+        case .cloud:
+            if catalog.state == .failed {
+                return "Couldn't load GeForce NOW's game list. You can still add any name: type it and press A."
+            }
+            return query.isEmpty
+                ? "Cloud games go to the Cloud tab and open in CloudGear, with box art from SteamGridDB. To start one straight away, paste its GeForce NOW link (Cloud › X). Not in the list? Type its name and add it anyway."
+                : nil
         }
     }
 
     private var resultHints: [(glyph: String, text: String)] {
         switch tab {
-        case .rewindBox:
+        case .rewindBox, .cloud:
             return [("A", "Add"), ("X", "Keyboard"), ("L2", "Tabs"), ("B", "Close")]
         default:
             return [("A", "Add"), ("Y", "Shelf"), ("X", "Keyboard"), ("L2", "Tabs"), ("⧉", "By hand"), ("B", "Close")]
@@ -180,7 +242,7 @@ struct AddAppsView: View {
                 SearchResultTile(
                     title: app.name,
                     subtitle: app.bundleID,
-                    chip: shelf(for: key, fallback: defaultCategory ?? app.suggestedCategory).singular,
+                    chip: shelf(for: key, fallback: appShelfDefault ?? app.suggestedCategory).singular,
                     badge: adding.contains(key) ? "Adding…" : (isOnHome(bundleID: app.bundleID) ? "Added" : nil),
                     width: width,
                     focused: focused
@@ -212,12 +274,46 @@ struct AddAppsView: View {
                         .padding(8)
                 }
             }
+        case .cloud:
+            let results = cloudResults
+            if results.indices.contains(index) {
+                let result = results[index]
+                let typed: Bool = { if case .typed = result { return true } else { return false } }()
+                SearchResultTile(
+                    title: typed ? "Add “\(result.name)”" : result.name,
+                    subtitle: cloudSubtitle(result),
+                    badge: isCloudGameAdded(result.name) ? "Added" : nil,
+                    width: width,
+                    focused: focused,
+                    cornerRadius: 0.12
+                ) {
+                    VStack(spacing: width * 0.05) {
+                        Image(systemName: typed ? "plus" : "cloud.fill")
+                            .font(.system(size: width * 0.2, weight: .semibold))
+                            .foregroundStyle(Theme.text.opacity(0.55))
+                        Text(result.name)
+                            .font(.system(size: max(11, width * 0.1), weight: .bold, design: .rounded))
+                            .foregroundStyle(Theme.text.opacity(0.85))
+                            .multilineTextAlignment(.center)
+                            .lineLimit(3)
+                            .minimumScaleFactor(0.7)
+                            .padding(.horizontal, 8)
+                    }
+                }
+            }
+        }
+    }
+
+    private func cloudSubtitle(_ result: CloudResult) -> String {
+        switch result {
+        case .game(let game): return game.available ? game.subtitle : "Under maintenance"
+        case .typed: return "Not in the list; add it anyway"
         }
     }
 
     @ViewBuilder
     private func shelfMenu(key: String) -> some View {
-        ForEach(ItemCategory.allCases) { category in
+        ForEach(ItemCategory.allCases.filter { $0 != .cloud }) { category in
             Button {
                 shelfChoice[key] = category
             } label: {
@@ -230,6 +326,11 @@ struct AddAppsView: View {
 
     private func shelf(for key: String, fallback: ItemCategory) -> ItemCategory {
         shelfChoice[key] ?? fallback
+    }
+
+    private func isCloudGameAdded(_ name: String) -> Bool {
+        let key = GFNCatalog.fold(name)
+        return store.items.contains { $0.category == .cloud && GFNCatalog.fold($0.name) == key }
     }
 
     private func isOnHome(bundleID: String) -> Bool {
@@ -279,7 +380,35 @@ struct AddAppsView: View {
         case .rewindBox:
             let consoles = GameConsole.rewindBox
             if consoles.indices.contains(index) { addRewindBoxGame(consoles[index]) }
+        case .cloud:
+            let results = cloudResults
+            if results.indices.contains(index) { addCloudGame(results[index]) }
         }
+    }
+
+    /// A GeForce NOW game for the Cloud tab. Art comes from SteamGridDB by name.
+    private func addCloudGame(_ result: CloudResult) {
+        let name = result.name.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !name.isEmpty else { return }
+        if isCloudGameAdded(name) {
+            Haptics.bump()
+            nav.showToast("\(name) is already in Cloud.")
+            return
+        }
+        var item = LauncherItem(name: name, category: .cloud, method: .cloudGear, target: "")
+        // Both IDs GeForce NOW's direct launch needs, when the catalog has them.
+        if case .game(let game) = result {
+            if let appID = game.appID { item.cloudGameID = appID }
+            if let variant = GFNGame.preferred(game.variants) {
+                item.cloudCmsID = variant.id
+                item.cloudStore = variant.store
+            }
+        }
+        store.upsert(item)
+        Haptics.select()
+        nav.showToast("Added \(name) to Cloud.")
+        let id = item.id
+        Task { @MainActor in await ArtFetcher.shared.fillIn(id, store: store) }
     }
 
     private func addStoreApp(_ app: StoreApp) {
@@ -302,7 +431,7 @@ struct AddAppsView: View {
             store.upsert(item)
             adding.remove(key)
             nav.showToast("Added \(app.name) to \(category.title).")
-            if category == .game || category == .emulator {
+            if category.isPlayable {
                 await ArtFetcher.shared.fillIn(item.id, store: store)
             }
         }
@@ -322,7 +451,7 @@ struct AddAppsView: View {
         Task { @MainActor in
             // App Store apps get their store icon and shelf; sideloaded ones use their own icon.
             let listing = await AppCatalog.lookup(bundleID: app.bundleID)
-            let category = chosen ?? defaultCategory ?? listing?.suggestedCategory ?? app.suggestedCategory
+            let category = chosen ?? appShelfDefault ?? listing?.suggestedCategory ?? app.suggestedCategory
             var item = LauncherItem(name: listing?.name ?? app.name, category: category, method: .bundleID, target: app.bundleID)
             var icon: UIImage?
             if let listing { icon = await AppCatalog.icon(for: listing) }
@@ -334,7 +463,7 @@ struct AddAppsView: View {
             store.upsert(item)
             adding.remove(key)
             nav.showToast("Added \(item.name) to \(category.title).")
-            if category == .game || category == .emulator {
+            if category.isPlayable {
                 await ArtFetcher.shared.fillIn(item.id, store: store)
             }
         }
@@ -368,7 +497,13 @@ struct AddAppsView: View {
 
     private func addManually() {
         var item = LauncherItem.blank()
-        if let defaultCategory { item.category = defaultCategory }
+        if tab == .cloud || defaultCategory == .cloud {
+            // A cloud game typed in by hand opens in CloudGear.
+            item.category = .cloud
+            item.method = .cloudGear
+        } else if let defaultCategory {
+            item.category = defaultCategory
+        }
         Haptics.select()
         nav.editing = item
     }
@@ -384,6 +519,9 @@ struct AddAppsView: View {
         case .appStore: scheduleSearch()
         case .installed: loadInstalledIfNeeded()
         case .rewindBox: break
+        case .cloud:
+            updateCloudMatches()
+            Task { @MainActor in await catalog.load() }
         }
     }
 
@@ -405,11 +543,11 @@ struct AddAppsView: View {
             let matches = installedMatches
             guard matches.indices.contains(index) else { return }
             key = "installed-\(matches[index].bundleID)"
-            fallback = defaultCategory ?? matches[index].suggestedCategory
-        case .rewindBox:
+            fallback = appShelfDefault ?? matches[index].suggestedCategory
+        case .rewindBox, .cloud:
             return
         }
-        let all = ItemCategory.allCases
+        let all = ItemCategory.allCases.filter { $0 != .cloud }
         let current = shelf(for: key, fallback: fallback)
         let next = all[((all.firstIndex(of: current) ?? 0) + 1) % all.count]
         shelfChoice[key] = next

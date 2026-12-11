@@ -45,11 +45,28 @@ final class BrowserCanvas: UIView {
         newWebView.frame = bounds
         newWebView.autoresizingMask = [.flexibleWidth, .flexibleHeight]
         insertSubview(newWebView, belowSubview: cursor)
+        applyBottomInset()
+    }
+
+    override func safeAreaInsetsDidChange() {
+        super.safeAreaInsetsDidChange()
+        applyBottomInset()
+    }
+
+    /// The page reaches the bottom edge of the screen. Its scroll view gets the home-indicator
+    /// strip as a bottom inset, so the end of a page can still scroll up clear of it.
+    private func applyBottomInset() {
+        guard let scrollView = webView?.scrollView else { return }
+        let bottom = safeAreaInsets.bottom
+        guard scrollView.contentInset.bottom != bottom else { return }
+        scrollView.contentInset.bottom = bottom
+        scrollView.verticalScrollIndicatorInsets.bottom = bottom
     }
 
     override func layoutSubviews() {
         super.layoutSubviews()
         webView?.frame = bounds
+        applyBottomInset()
         guard bounds.width > 0, bounds.height > 0 else { return }
         if !placedCursor {
             placedCursor = true

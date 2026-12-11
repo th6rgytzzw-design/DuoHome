@@ -1,6 +1,6 @@
 # DuoHome roadmap
 
-Phases 1–5 were ordered by how easy and certain each item is. From Phase 6 on, phases are in the order the user chose (Dec 10, 2026): sections and browser, Watch cleanup, Cloud, Live TV, offline, Smart Home. Each phase fits in one session (Phase 7 was built as 7a and 7b in one session).
+Phases 1–5 were ordered by how easy and certain each item is. From Phase 6 on, phases are in the order the user chose (Dec 10, 2026): sections and browser, Watch cleanup, Cloud, Live TV, offline, Smart Home, then Letterboxd (added Dec 10, 2026, as a later phase). Each phase fits in one session (Phases 7 and 8 were each built in two parts, a and b, in one session).
 
 ## Phase 1: Quick wins ✅ Done (tested on the Duo, Dec 10, 2026)
 
@@ -221,41 +221,75 @@ Built in two parts on the `phase-7` branch: **7a** (the "Fix first" items) and *
 - The main page keeps the same row order while you're in Watch, and should be in a different order tomorrow.
 - A movie from a collection (say a Lord of the Rings film) shows "Part of …" on its page.
 
-## Phase 8: Cloud (planned)
+## Phase 8: Fixes and Cloud 🔧 Built (Dec 10–11, 2026); Steam cloud games launch in one press, other stores moved to Work in progress
 
-**Fix first (found testing Phase 7, Dec 10, 2026):** the user asked for these to be built at the start of Phase 8. If that makes the phase too big, split it into 8a (these fixes) and 8b (Cloud).
+Built in two parts on the `phase-8` branch, like Phase 7: **8a** (the four "Fix first" items) and **8b** (the Cloud tab). Both build on GitHub Actions; the PR to main waits for testing on the Duo.
+
+**Fix first (found testing Phase 7, Dec 10, 2026):** ✅ built in 8a. The user asked for these to be built at the start of Phase 8.
 
 - **The Browser doesn't reach the bottom of the screen.** There's still a strip of unused space under the page.
   - Likely cause: the app's layout stays inside the bottom safe area (the home-indicator strip), and the Browser adds a little bottom padding of its own on top of the root's 6-point vertical padding.
   - Fix: in the Browser, let the page run into the bottom safe area (`ignoresSafeArea(edges: .bottom)` on the page, with the hint bar floating over it rather than stacked under it), and drop the bottom padding. The toolbar stays where it is.
-  - To check: the page reaches the bottom edge in landscape and portrait, in normal and full-screen mode, and the hint bar doesn't cover anything you need to click.
 - **Home: X should open the details page, not jump to Watch.** On a movie or show in Continue Watching & Recently Added, the hero shows "A Resume" and "X Watch", and X switches to the Watch tab.
   - Fix: for movies and shows, X opens the title's page (the same page as A on a new title) and the button reads "Details". A still resumes or plays, and Y still plays straight away. Games and music keep X as "All games" and "Music".
-  - Update the hint bar, Settings › Controls and the README to match.
 - **Scroll the details page with the right stick.** On a movie's page, focus only reaches the Play button (and on a show, the episodes), so the cast, crew and versions further down can only be reached by touch.
-  - Fix:
-    - The right stick scrolls the page smoothly. `ControllerInput` gets a right-stick-only stream that leaves the left stick and d-pad as normal (the Browser's stream takes over the left stick, so it doesn't fit here).
-    - D-pad ↓ past the last thing you can focus also scrolls down, a screen at a time, and ↑ comes back.
-    - On shows the same applies to the cast and crew under the episode list.
-  - To check: on a movie with a long cast, the right stick reaches the cast photos, the crew and the versions list, and ↑ or the right stick goes back to Play.
-- **Collection posters on a movie's page.** Phase 7 shows "Part of … Collection" as text. Instead, show a row of posters for the other movies in the collection that are in the library, in release order, and make each one open that movie's page.
-  - With the controller: ↓ from Play (after the scrolling above) reaches the row, ←/→ move along it and A opens the movie. B on that movie's page comes back to the one you came from.
-  - Decided (Dec 10, 2026): **also show the parts you don't have, dimmed**, with "Not in your library" under them. They're in the row in release order with the rest, but A on one does nothing (or shows a toast) since there's no page for it.
-    - That needs the collection's TMDB ID, which the scan doesn't save yet. Save it from `belongs_to_collection` for new titles, and fill it in for existing movies with a background pass like the Phase 7 keywords.
-    - Then read the collection's parts (titles, years, posters) from `/collection/{id}` and cache them, so pages open instantly.
+  - Fix: the right stick scrolls the page smoothly, through a right-stick-only stream in `ControllerInput`; d-pad ↓ past the last thing you can focus scrolls a screen at a time, and ↑ comes back. Shows too.
+- **Collection posters on a movie's page.** Phase 7 shows "Part of … Collection" as text. Instead, show a row of posters for the other movies in the collection, in release order, each opening that movie's page; B comes back.
+  - Decided (Dec 10, 2026): **also show the parts you don't have, dimmed**, with "Not in your library" under them. That needs the collection's TMDB ID (saved for new titles, filled in for existing movies with a background pass like the Phase 7 keywords) and the collection's parts from `/collection/{id}`, cached so pages open instantly.
 
-A **Cloud** tab for GeForce NOW games played through CloudGear (the user plays GeForce NOW Ultimate in CloudGear for its maximum quality: 5K/120, AV1, HDR, 7.1).
+**Cloud (as planned):** a **Cloud** tab for GeForce NOW games played through CloudGear (the user plays GeForce NOW Ultimate in CloudGear for its maximum quality: 5K/120, AV1, HDR, 7.1). One tile per game with SteamGridDB art, on a shelf like Games (last played, most recent first), a Recent Cloud Games row on Home, an Add › Cloud tab that searches by name, and launching through CloudGear. Playing in DuoHome's own browser isn't the goal: CloudGear is what unlocks GeForce NOW's top quality on iPhone.
 
-- **One tile per game,** with box art, banner and logo from SteamGridDB, on a grid like the Games shelf (last played, most recent first). A Recent Cloud Games row joins Home.
-- **Adding games:** an Add › Cloud tab that searches by name.
-  - It could use NVIDIA's public supported-games list, so only GeForce NOW titles show up. That needs checking: it's an unofficial JSON file.
-  - You can also type any name.
-- **Launching:** CloudGear has **Quick Launch bookmarks**, made from a game's page (Share › Save quick launch) or during play, that go straight into a game. Its Home Screen widgets launch them from outside the app.
-  - Its documentation names no URL scheme or Shortcuts action for other apps, but the widgets show the app can be opened straight into a bookmark.
-  - **Step 1 (quick test):** find how. DuoHome can list the URL schemes an installed app registers through the same private API as Add › Installed, or ask CloudGear's developer (Bitwise Solutions) for a launch link or a Shortcuts "Open bookmark" action.
-  - **If there's a link:** each tile goes straight into its game in one press.
-  - **Fallback that works today:** the tile opens CloudGear by bundle ID, with the background music faded and the game marked as played. You pick the matching Quick Launch bookmark there (one extra press).
-- Playing in DuoHome's own browser isn't the goal: CloudGear is what unlocks GeForce NOW's top quality on iPhone.
+**CloudGear launching, what's known (Dec 10, 2026):**
+
+- CloudGear (App Store bundle ID `com.bitwise.CloudGear`, by Bitwise Solutions) has **Quick Launch bookmarks**, saved from its menu while playing (Save quick launch). Its Home Screen widgets (Quick Launch, Quick Launch Grid) open them.
+- From the user: game shortcuts made in CloudGear work as widgets and **show up in Spotlight**, but there's no link to copy, and **no CloudGear action in Shortcuts**. CloudGear's support pages name no URL scheme either.
+- Spotlight results like that are usually indexed by the app itself, and only it can open them. A widget, though, opens its app through a link, so CloudGear probably has a URL scheme.
+- **Tested by the user (Dec 10, 2026): `cloudgear://` opens CloudGear, and `cloudgear://open?url=<encoded address>` opens that address in it.** With a game's GeForce NOW link (new or older form) it shows the game's page, not the game. Chrome-style (`cloudgear://play.geforcenow.com/…`), the whole link after `cloudgear://`, `open-url?url=`, `?url=`, `url?url=`, `x-callback-url/open?url=`, `launch?game-id=`, `geforcenow?game-id=`, `quicklaunch?name=` and `bookmark?name=` all give "unsupported URL".
+- GeForce NOW's own apps launch a game directly with a route of `#?cmsId=<store copy ID>&launchSource=External&shortName=&parentGameId=<game-id>` (people use it for desktop and Steam Deck shortcuts). The `cmsId` is per store copy, and NVIDIA's public list has one entry per store copy whose `id` looks like exactly that (Cyberpunk 2077: GOG 100838211, Epic 100856911, Steam 101606111).
+- **Tested by the user (Dec 10, 2026): `cloudgear://open?url=` + `https://play.geforcenow.com/mall/#?cmsId=<store copy>&launchSource=External&shortName=&parentGameId=<game-id>` starts the game in CloudGear.** One press from DuoHome.
+- **The game-id isn't in any public list.** GeForce NOW's GraphQL catalog (`games.geforce.com/graphql`), which has it, answers `403 FORBIDDEN` to anonymous requests (checked from a GitHub runner, Dec 11, 2026); other projects now sign in to GeForce NOW or pass a region `vpcId` to read it. DuoHome doesn't try to get around that. So the store copy comes from NVIDIA's static public list, and the game-id from the game's GeForce NOW link, pasted in once per game.
+- **Tested by the user (Dec 11, 2026): the direct launch works with just the store copy** (`#?cmsId=<store copy>&launchSource=External`, no game-id) for Phasmophobia, owned on Steam. Hollow Knight (owned through Xbox PC Game Pass) and Apex Legends (owned on the EA app) didn't start: NVIDIA's list has only a Steam copy of Hollow Knight (100055211) and Apex under "Origin" (100272911) and Steam (100901811), and DuoHome picked Steam for both, a copy the user doesn't own. The list has no Xbox copies at all (its stores are Steam, Epic, Ubisoft Connect, Origin, GOG and blank).
+- **Store choice (after that test):** the store-only link is on by default for games without a game-id. Settings › Cloud has **Store to pick first** (Steam, EA app, Epic, Ubisoft Connect, GOG; Steam by default) for games on several stores, "Origin" shows as "EA app", the Cloud hero shows each game's store, and the tile editor and tester take any store copy ID by hand. The tester gained two "just the game-id" links (`#?cmsId=&…&parentGameId=<game-id>` and `#?launchSource=External&parentGameId=<game-id>`), in case GeForce NOW picks your own copy from the game-id: the hope for Xbox and Game Pass games.
+- GeForce NOW's own game links are `https://play.geforcenow.com/games?game-id=<game-id>` (NVIDIA's GeForce NOW SDK docs; the older `/mall/#/deeplink?game-id=` form is still seen). The game-id is a UUID from the game page's address, **not** the number in NVIDIA's public game list, and there's no public list that maps names to it. So a link pattern built on the GeForce NOW link needs each game's link pasted in once.
+- Asking Bitwise Solutions for the launch link (or a Shortcuts "Open bookmark" action) is the other route.
+
+**What was built (8a, the fixes):**
+
+- **Browser to the bottom edge:** in the Browser the root no longer pads the bottom, and the page ignores the bottom safe area, so it runs under the home indicator. The page's scroll view gets the home-indicator strip as a bottom inset, so the end of a page can still scroll clear of it. The hint bar floats over the bottom of the page, just above the home indicator, instead of taking room under it.
+- **Home X → Details:** on a movie or show, X opens its page and the hero button reads **Details**; A still resumes or plays and Y plays straight away. Games keep "All games" and music "Music". The hint bar follows the focused item (A Resume / Details / Play, Y Play on movies and shows, X Details / All games / Music). Settings › Controls and the README match.
+- **Scrolling details pages:** `ControllerInput` has a right-stick-only stream (`rightStick`) next to the Browser's, sharing one display link; the left stick and d-pad keep sending directions. A small `PageScroller` drives the `UIScrollView` behind the page's SwiftUI `ScrollView` directly, so scrolling doesn't redraw the page. On movie and show pages the right stick scrolls (faster the further it's pushed). ↓ past the last focusable thing (Play, the last episode or the collection row) pages a screen at a time and ↑ pages back; ↑ on Play with the page scrolled down goes back to the very top.
+- **Collection row:** movies now save their collection's TMDB ID. Movies matched before Phase 8 get it in a background pass after launch (only movies that have a collection; one request each, saved every 40), and then every collection's parts are fetched from `/collection/{id}` and cached in `collections.json`, refreshed monthly. A page opened before the pass gets there fetches its own. The row (named after the collection) sits under the movie's details: the other parts in release order, the ones you don't have dimmed and grey with "Not in your library" (A on one says so in a toast). ↓ from Play reaches it, ←/→ move, A opens a movie's page on top, and B comes back to the poster you were on. Until the parts are cached, the row shows just the parts in your library.
+
+**What was built (8b, Cloud):**
+
+- **Cloud tab** between Games and Watch: **Home · Games · Cloud · Watch · Music · Browser**. Box art like the Games shelf, most recently played first, with the banner as the backdrop and the logo in place of the name. The hero says how the game will open (straight into the game, with your link pattern, or "Opens CloudGear; pick it from Quick Launch"). A plays, X edits the tile, Y adds, L1/R1 jump five. Cloud games have their own tab, so they're not in Games (not even its All shelf). Cloud has its own wallpaper slot (starting from Home's).
+- **Add › Cloud** (Y in Cloud opens straight to it): searches NVIDIA's public GeForce NOW list (`static.nvidiagrid.net/…/gfnpc-en-US.json`; checked Dec 10, 2026: about 400 KB, one entry per store copy with `id`, `title`, `store`, `publisher`, `genres`, `status`). Store copies are merged into one result per game showing its stores, cached for a day. It's unofficial, so the last card is always **Add "whatever you typed"**. New cloud games get box art, a banner and a logo from SteamGridDB.
+- **Launching:** a new **CloudGear game** launch method. A tile opens, in order: its own **Quick Launch link** (in the tile editor), the **link pattern** from Settings › Cloud filled in for the game (`{name}`, `{id}` = its GeForce NOW ID, `{gfn}` = its GeForce NOW web link `play.geforcenow.com/mall/#/deeplink?game-id=…`, unverified), or **CloudGear itself by bundle ID** (the fallback that works today: pick the Quick Launch bookmark there). Background music fades and the game counts as played either way.
+- **Settings › Cloud:** CloudGear's bundle ID, the link pattern (with a "Try it with …" button), **Find CloudGear's URL schemes** (private API, tried several ways: the app's Info.plist, Launch Services, and asking which app handles each scheme iOS knows), a Try button per scheme, and a box to open any link.
+- **Link tester** (added after the user found that `cloudgear://` opens the app): paste one game's GeForce NOW link (or its game-id) and Settings › Cloud builds twelve likely `cloudgear://` links for it: Chrome-style `cloudgear://play.geforcenow.com/games?game-id=…`, the whole link after `cloudgear://`, `open?url=`, `open-url?url=`, `?url=`, `url?url=`, `x-callback-url/open?url=`, `open?url=` with the older link, `launch?game-id=`, `geforcenow?game-id=`, `quicklaunch?name=` and `bookmark?name=`, plus the address after any extra scheme the finder turns up. Each has **Try** and **Use for all games** (which makes it the link pattern, and saves the game-id to the cloud game of the same name). Patterns gained `{gfn-raw}`, `{gfn-path}` and `{gfn-old}` next to `{gfn}`, and `{gfn}` now uses NVIDIA's documented link form.
+- **A game link per tile:** the tile editor for a cloud game has a "GeForce NOW game link" field with a Paste button; it keeps the game-id from whatever's pasted. Until a game has one, a pattern that needs it can't open that game straight, so the Cloud hero says what's missing and Settings lists which games still need it.
+- **Second round, after the first test:** the tester now only builds `cloudgear://open?url=` links. The baseline (the game's link, which shows its page) plus nine GeForce NOW addresses that might start the game: the direct-launch route on `/mall/` (with store copy and game-id, with just the store copy, as External or as GeForceNOW), the same on `/mall/#/streamer`, the route without `/mall/`, the game's link with its store copy, with `action=play`, and the older link with `action=launch`.
+  - **Store copies:** Add › Cloud keeps every store copy of a game with its ID, and a cloud tile saves the one you play (Steam first by default). The tile editor and the tester have a **Store** picker; patterns use it as `{cms}`. Tiles from the first builds move the list number they saved into the store field.
+  - **`{enc:…}`** in a pattern fills in what's inside and URL-encodes it as a whole, so any address can go after `?url=`.
+  - **A web address as a tile's Quick Launch link** opens in CloudGear (wrapped in `cloudgear://open?url=`), for addresses copied from CloudGear itself.
+- **Home** gains a **Recent Cloud Games** row (or "Cloud Games" A–Z until one has been played). X there jumps to Cloud.
+
+- **One-press launch (after the tester found the link):** the direct-launch link is the default link pattern (a saved page-only pattern from testing is upgraded to it; clearing the field still means "just open CloudGear"). Store copies come from NVIDIA's static list (12-hour cache) and are filled in by name for games added earlier, at launch and when Cloud opens; game-ids come from a pasted game link. (A build that read GeForce NOW's GraphQL catalog for game-ids was replaced once that catalog turned out to refuse anonymous requests.) The hero reads "Starts straight away in CloudGear", or says what a game is missing. Settings › Cloud has "Use the direct-launch link" if the pattern was changed, the store-only switch, and the tester (direct launch first, marked tested).
+
+**What to check on the Duo:**
+
+- Browser: the page reaches the very bottom of the screen in landscape and portrait, and in full screen (X › Full screen). The hint bar floats just above the home indicator and disappears after a few seconds. Scroll to the end of a long page: the last line can still come up clear of the home indicator.
+- Home: on a movie or show, the hero reads "A Resume / X Details" (or "A Details / X Details" for a new title) and X opens its page; B returns to Home. On a game X still reads "All games", on music "Music". The hint bar changes with the focused item.
+- Movie page: the right stick scrolls down to the cast, crew and versions and back up. ↓ from Play goes to the collection row (if there is one), then further ↓ pages down a screen at a time; ↑ comes back the same way. A show: ↓ through the episodes, then on down to the cast.
+- Collection: open a Lord of the Rings or Harry Potter film (anything in a collection). The row shows the other films in release order, the ones you don't have dimmed with "Not in your library". A on one you have opens its page; B comes back to the same poster. A on a dimmed one shows a note. (Right after updating, older movies may show only the parts you have for a minute while the background pass runs.)
+- Cloud tab: L2/R2 reach it between Games and Watch, and the Guide lists it. Y opens Add on its Cloud tab: search "Cyberpunk" or "Fortnite", add a couple, and add one by a typed name. Box art, a banner and a logo arrive (with a SteamGridDB key).
+- Play a cloud game: CloudGear opens (background music fades), and back in DuoHome the game is first in Cloud and in Home's Recent Cloud Games row.
+- Settings › Cloud › **Find CloudGear's URL schemes**: what does it list (or say)? Any extra scheme (besides `cloudgear`) is worth noting.
+- **Apex Legends:** in Cloud, press X on it and set Store to EA app, then play it: does it start? (Or set Settings › Cloud › Store to pick first to EA app before adding EA games.)
+- **Hollow Knight (Game Pass):** paste its GeForce NOW link into the tester and Try the two "just the game-id" links. Does either start the Game Pass copy? Then try the first link (game-id plus a store copy) with the Steam copy to see what GeForce NOW does.
+- **A Steam game you own** (like Phasmophobia): press A from Cloud and from Home's Recent Cloud Games; it should start with no extra press.
+- **One-press launch:** a cloud game with its GeForce NOW link pasted (Cloud › X) starts in CloudGear with no extra press, from Cloud and from Home's Recent Cloud Games. The hero says "Starts straight away in CloudGear".
+- A game you own on a store other than Steam: press X, change Store, and play it.
 
 ## Phase 9: Live TV (Xtream Codes) (planned)
 
@@ -308,8 +342,27 @@ A tab for the apartment's Apple Home setup, driven by the controller. (Needs a n
   - Scenes, and camera tiles: Scrypted/Blink cameras in Apple Home, through HomeKit's live camera view.
 - **Movie mode:** a scene that runs automatically when something starts playing in Watch (for example, dim the lights), and another when it stops. Each can be picked or turned off in Settings.
 
+## Phase 12: Letterboxd (planned)
+
+The user rates movies on Letterboxd. Their own rating goes on movie pages, and a button opens the film on Letterboxd for the community average.
+
+- **Your rating on movie pages:** your stars (★★★½) next to the TMDB rating in the info line, and when you last logged it ("Watched Mar 3, 2026"), with a heart if the export says you liked it. Movies only.
+- **Where your ratings come from:**
+  - **Your RSS feed**, for anything new: `letterboxd.com/<username>/rss/` lists your latest diary entries (about the last 50) with your rating, watched date, rewatch flag and the film's **TMDB ID** (`tmdb:movieId`), so it matches the library exactly. DuoHome reads it on launch and every few hours, and keeps what it has seen, so ratings build up over time.
+  - **A one-time import of your Letterboxd export** (letterboxd.com › Settings › Data › Export your data), for everything older. The export is a ZIP; the Files app unzips it, then pick `ratings.csv` (plus `diary.csv` for watch dates and the likes file for hearts) in Settings › Letterboxd. Those files have no TMDB IDs, only name, year and Letterboxd link, so they're matched to the library by title and year (TMDB search for the rest), with a count of any that didn't match.
+  - Newer wins: an RSS entry replaces an imported rating for the same film.
+- **"Open on Letterboxd"** on movie pages, for the average score: Letterboxd's API is by application only, so DuoHome doesn't fetch the average itself. The button opens `letterboxd.com/tmdb/<TMDB ID>/`, which Letterboxd sends on to the film's page (in the Letterboxd app if it's installed, otherwise in DuoHome's Browser). With a controller, → from Play reaches it.
+- **Settings › Letterboxd:** your username, the import, when the feed was last read, and how many films have a rating.
+- **Maybe later:** Watch rows from your ratings ("Your 5 Stars", "Liked on Letterboxd", "Rated Below 2½"), and showing the average on the page itself by reading it from the film's public page (no API, so it could break when Letterboxd changes its site).
+
 ## Work in progress
 
+- **Cloud games from stores other than Steam** (moved here from Phase 8, Dec 11, 2026): Steam games start in one press (Phasmophobia, store copy only). Apex Legends (owned on the EA app, set to its "Origin"/EA app copy) and Hollow Knight (owned through Xbox PC Game Pass; NVIDIA's list only has its Steam copy) don't start with the store-only link. Still to try, in Settings › Cloud's tester with the game's GeForce NOW link pasted:
+  - the full direct launch (game-id plus the EA app copy) for Apex;
+  - the two "just the game-id" links for Hollow Knight, in case GeForce NOW picks your own copy;
+  - for Game Pass, the Xbox copy's ID if it can be found (a streaming page address with `cmsId=` in it, for example), typed into Cloud › X › "Or another store copy ID".
+  - Other leads: GeForce NOW may need the EA or Xbox account linked first (it is, if the games play when started inside CloudGear); asking Bitwise Solutions how CloudGear's Quick Launch starts non-Steam games.
+  - **Workaround for now:** set the game's Quick Launch link (Cloud › X) to `cloudgear://`. Its own link wins, so it just opens CloudGear, where you pick its Quick Launch bookmark.
 - **Discord in the Guide:** a more seamless integration when you press Menu, rather than a separate tile or full-screen panel. Ideas to explore: a Discord row in the Guide with unread counts and your voice channel, and the web client as a side panel next to the current tab. Details to be decided.
 
 ## Test results (Dec 10, 2026)
@@ -323,3 +376,6 @@ A tab for the apartment's Apple Home setup, driven by the controller. (Needs a n
 - Phases 4 and 5: working, including the background music and track-list fixes. nx2apple game tiles are untested (no nx2apple games on hand yet).
 - Phase 6: the Browser works. Requesting desktop sites **doesn't** (Google and Reddit stay mobile); the fix is listed at the top of Phase 7.
 - Phase 7: **working** (desktop sites, the roomier Browser, hold B, Now Playing in the Guide, the Watch grids, Show all, 5-second details and the new rows). Four fixes found, listed at the top of Phase 8: space left under the Browser, X on Home should open details, the details page needs right-stick scrolling, and collection movies should show as posters (with the missing ones dimmed).
+- Phase 8: built (8a and 8b both build on GitHub Actions); not fully tested on the Duo yet. See Phase 8's "What to check on the Duo".
+- Cloud store test (Dec 11, 2026): the store-copy-only direct launch **starts** Phasmophobia (Steam). It **doesn't** start Apex Legends (EA app copy) or Hollow Knight (Game Pass; Steam copy only in NVIDIA's list). The game-id links weren't tried. Moved to Work in progress.
+- CloudGear links (Dec 10, 2026): `cloudgear://` opens CloudGear; `cloudgear://open?url=<game's GeForce NOW link>` shows the game's page; `cloudgear://open?url=` + GeForce NOW's direct-launch address (store copy + game-id) **starts the game**. Every other form tried is "unsupported URL".

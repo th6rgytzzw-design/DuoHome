@@ -27,11 +27,15 @@ final class MediaLibrary: ObservableObject {
         didSet { rowCache = nil }
     }
     @Published private(set) var lastScan: Date?
+    /// TMDB collections by ID, with all their parts (see the Collections section below).
+    @Published private(set) var collections: [Int: MediaCollection] = [:]
 
     /// The main page's rows, kept until the library, watch progress or the day's shuffle changes
     /// (see MediaRows.swift).
     var rowCache: (seed: UInt64, rows: [MediaRow])?
     private var fillingKeywords = false
+    private var fillingCollections = false
+    private var loadingCollections: Set<Int> = []
 
     // Settings. Passwords and keys live in the Keychain.
     @Published var server: String = "" { didSet { UserDefaults.standard.set(server, forKey: "media.server") } }
@@ -43,6 +47,7 @@ final class MediaLibrary: ObservableObject {
     private var cachedSearchIndex: MediaSearchIndex?
     private let libraryURL: URL
     private let progressURL: URL
+    private let collectionsURL: URL
     private var progressSaveTask: Task<Void, Never>?
 
     private struct MatchRef: Codable {
@@ -61,6 +66,7 @@ final class MediaLibrary: ObservableObject {
         try? FileManager.default.createDirectory(at: support, withIntermediateDirectories: true)
         libraryURL = support.appendingPathComponent("media-library.json")
         progressURL = support.appendingPathComponent("watch-progress.json")
+        collectionsURL = support.appendingPathComponent("collections.json")
 
         server = UserDefaults.standard.string(forKey: "media.server") ?? "https://webdav.torbox.app"
         username = UserDefaults.standard.string(forKey: "media.username") ?? "torbox"
@@ -126,6 +132,16 @@ final class MediaLibrary: ObservableObject {
            let saved = try? Self.decoder.decode([String: WatchProgress].self, from: data) {
             progress = saved
         }
+        if let data = try? Data(contentsOf: collectionsURL),
+           let saved = try? Self.decoder.decode([MediaCollection].self, from: data) {
+            collections = Dictionary(saved.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        }
+    }
+
+    private func saveCollections() {
+        let list = collections.values.sorted { $0.id < $1.id }
+        guard let data = try? Self.encoder.encode(list) else { return }
+        try? data.write(to: collectionsURL, options: .atomic)
     }
 
     private func saveLibrary() {
@@ -459,7 +475,15 @@ final class MediaLibrary: ObservableObject {
         } catch {
             scanState = .failed(error.localizedDescription)
         }
-        Task { @MainActor [weak self] in await self?.fillMissingKeywords() }
+        Task { @MainActor [weak self] in await self?.runBackgroundPasses() }
+    }
+
+    /// Fills in what older scans didn't save: keywords (Phase 7), then collection IDs and each
+    /// collection's parts (Phase 8). Each pass finds nothing to do once it has run.
+    @MainActor
+    func runBackgroundPasses() async {
+        await fillMissingKeywords()
+        await fillMissingCollections()
     }
 
     // MARK: Keywords
@@ -503,6 +527,145 @@ final class MediaLibrary: ObservableObject {
             try? await Task.sleep(nanoseconds: 60_000_000)
         }
         apply()
+    }
+
+    // MARK: Collections
+
+    /// One-time background pass, then a monthly refresh: movies matched before Phase 8 get their
+    /// collection's TMDB ID (only movies that have a collection need one), then every collection
+    /// in the library has its parts fetched and cached, so movie pages open with the whole series.
+    @MainActor
+    func fillMissingCollections() async {
+        guard !fillingCollections, !tmdbKey.isEmpty else { return }
+        fillingCollections = true
+        defer { fillingCollections = false }
+        let tmdb = TMDBClient(key: tmdbKey)
+
+        let missing = titles.filter {
+            $0.kind == .movie && $0.collection != nil && $0.collectionID == nil && $0.tmdbID != nil
+        }
+        // nil means TMDB no longer lists the movie in a collection.
+        var found: [String: Int?] = [:]
+
+        func apply() {
+            guard !found.isEmpty else { return }
+            titles = titles.map { title in
+                guard let result = found[title.id] else { return title }
+                var updated = title
+                if let id = result {
+                    updated.collectionID = id
+                } else {
+                    updated.collection = nil
+                }
+                return updated
+            }
+            found = [:]
+            saveLibrary()
+        }
+
+        for (index, title) in missing.enumerated() {
+            guard let id = title.tmdbID else { continue }
+            // A failed request leaves the movie as it was, to be tried again next launch.
+            do {
+                let result = try await tmdb.collectionID(movieID: id)
+                found[title.id] = .some(result)
+            } catch {}
+            if (index + 1) % 40 == 0 { apply() }
+            try? await Task.sleep(nanoseconds: 60_000_000)
+        }
+        apply()
+
+        let monthAgo = Date().addingTimeInterval(-30 * 86_400)
+        let ids = Set(titles.compactMap(\.collectionID))
+            .filter { id in (collections[id]?.fetchedAt ?? .distantPast) < monthAgo }
+        for id in ids.sorted() {
+            await loadCollection(id)
+            try? await Task.sleep(nanoseconds: 60_000_000)
+        }
+    }
+
+    /// Fetches one collection's parts from TMDB and caches them.
+    @MainActor
+    func loadCollection(_ id: Int) async {
+        guard !tmdbKey.isEmpty, !loadingCollections.contains(id) else { return }
+        loadingCollections.insert(id)
+        defer { loadingCollections.remove(id) }
+        guard let details = try? await TMDBClient(key: tmdbKey).collection(id: id) else { return }
+        collections[id] = MediaCollection(details: details)
+        saveCollections()
+    }
+
+    /// For a movie page that opens before the background pass has reached it: find the
+    /// collection's ID if it's missing, then its parts.
+    @MainActor
+    func prepareCollection(for title: MediaTitle) async {
+        guard title.kind == .movie, !tmdbKey.isEmpty else { return }
+        var collectionID = title.collectionID
+        if collectionID == nil, title.collection != nil, let tmdbID = title.tmdbID {
+            // nil means TMDB no longer lists the movie in a collection; a failed request changes nothing.
+            let result: Int?
+            do {
+                result = try await TMDBClient(key: tmdbKey).collectionID(movieID: tmdbID)
+            } catch {
+                return
+            }
+            collectionID = result
+            titles = titles.map { other in
+                guard other.id == title.id else { return other }
+                var updated = other
+                if let result { updated.collectionID = result } else { updated.collection = nil }
+                return updated
+            }
+            saveLibrary()
+        }
+        if let collectionID, collections[collectionID] == nil {
+            await loadCollection(collectionID)
+        }
+    }
+
+    /// The collection's name for a movie's page.
+    func collectionName(for title: MediaTitle) -> String? {
+        if let id = title.collectionID, let collection = collections[id] { return collection.name }
+        return title.collection
+    }
+
+    /// The other movies in a movie's collection, in release order: every part TMDB lists, with
+    /// the ones in your library marked so they can open. Until the parts are cached, just the
+    /// ones in your library.
+    func collectionEntries(for title: MediaTitle) -> [CollectionEntry] {
+        guard title.kind == .movie, title.collection != nil || title.collectionID != nil else { return [] }
+
+        if let id = title.collectionID, let collection = collections[id] {
+            let parts = collection.parts
+                .filter { $0.tmdbID != title.tmdbID }
+                .sorted { a, b in
+                    // Dated parts in release order; announced ones without a date go last.
+                    let first = a.releaseDate ?? ""
+                    let second = b.releaseDate ?? ""
+                    if first.isEmpty != second.isEmpty { return !first.isEmpty }
+                    if first != second { return first < second }
+                    return a.title < b.title
+                }
+            return parts.map { part in
+                let owned = self.title(withID: "movie-\(part.tmdbID)")
+                return CollectionEntry(id: "part-\(part.tmdbID)",
+                                       title: owned?.title ?? part.title,
+                                       year: part.year ?? owned?.year,
+                                       posterPath: part.posterPath ?? owned?.posterPath,
+                                       libraryTitleID: owned?.id)
+            }
+        }
+
+        return titles
+            .filter { other in
+                guard other.kind == .movie, other.id != title.id else { return false }
+                if let id = title.collectionID, other.collectionID == id { return true }
+                if let name = title.collection, other.collection == name { return true }
+                return false
+            }
+            .sorted { ($0.year ?? 9999) < ($1.year ?? 9999) }
+            .map { CollectionEntry(id: "part-\($0.id)", title: $0.title, year: $0.year,
+                                   posterPath: $0.posterPath, libraryTitleID: $0.id) }
     }
 
     private func unmatchedTitle(id: String, name: String, year: Int?, files: [MediaFile], added: Date) -> MediaTitle {

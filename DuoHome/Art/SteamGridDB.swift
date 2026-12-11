@@ -157,12 +157,12 @@ final class ArtFetcher: ObservableObject {
         return added
     }
 
-    /// Every game and emulator tile that's missing art.
+    /// Every game, emulator and cloud game tile that's missing art.
     @MainActor
     func fillInAllGames(store: LibraryStore) async -> Int {
         var total = 0
         let ids = store.items
-            .filter { $0.category == .game || $0.category == .emulator }
+            .filter { $0.category.isPlayable }
             .filter { !$0.hasBoxArt || !$0.hasHero || !$0.hasLogo || !$0.hasArt }
             .map(\.id)
         for id in ids {

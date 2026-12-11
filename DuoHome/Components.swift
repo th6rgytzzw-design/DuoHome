@@ -290,7 +290,7 @@ struct HeroDetails: View {
                         Button(action: onPlay) {
                             HStack(spacing: 8) {
                                 ButtonGlyph("A")
-                                Text(item.category == .game || item.category == .emulator ? "Play" : "Open")
+                                Text(item.category.isPlayable ? "Play" : "Open")
                             }
                             .font(.system(size: 17, weight: .bold, design: .rounded))
                             .foregroundStyle(Theme.onProminent)

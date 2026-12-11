@@ -15,18 +15,24 @@ struct EditorView: View {
     @State private var photo: PhotosPickerItem?
     @State private var confirmDelete = false
     @State private var testMessage: String?
+    /// Cloud games: the game's GeForce NOW link (or game-id) as typed or pasted.
+    @State private var cloudLinkText: String
     @ObservedObject private var fetcher = ArtFetcher.shared
+    @ObservedObject private var catalog = GFNCatalog.shared
 
     init(item: LauncherItem, isNew: Bool, initialArt: UIImage?) {
         self.isNew = isNew
         _item = State(initialValue: item)
         _art = State(initialValue: initialArt)
+        _cloudLinkText = State(initialValue: CloudGear.isGameLinkID(item.cloudGameID)
+                                ? CloudGear.geForceNowLink(gameID: item.cloudGameID) : "")
     }
 
     private var canSave: Bool {
         !item.name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
     }
 
+    /// Tiles that can say which console they're for.
     private var isGameLike: Bool {
         item.category == .game || item.category == .emulator || item.method == .rewindBox
     }
@@ -34,7 +40,8 @@ struct EditorView: View {
     private var hasLaunchTarget: Bool {
         let target = item.target.trimmingCharacters(in: .whitespacesAndNewlines)
         let fallback = item.fallbackShortcut.trimmingCharacters(in: .whitespacesAndNewlines)
-        return !target.isEmpty || (item.method == .bundleID && !fallback.isEmpty)
+        // Cloud games always have somewhere to go: CloudGear itself.
+        return !target.isEmpty || (item.method == .bundleID && !fallback.isEmpty) || item.method == .cloudGear
     }
 
     var body: some View {
@@ -122,6 +129,34 @@ struct EditorView: View {
                             .keyboardType(.URL)
                             .textInputAutocapitalization(.never)
                             .autocorrectionDisabled()
+                    case .cloudGear:
+                        HStack {
+                            TextField("GeForce NOW game link", text: $cloudLinkText)
+                                .keyboardType(.URL)
+                                .textInputAutocapitalization(.never)
+                                .autocorrectionDisabled()
+                            Button("Paste") {
+                                if let text = UIPasteboard.general.url?.absoluteString ?? UIPasteboard.general.string {
+                                    cloudLinkText = text
+                                }
+                            }
+                            .buttonStyle(.borderless)
+                        }
+                        if !cloudLinkText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+                            && CloudGear.gameID(from: cloudLinkText) == nil {
+                            Text("No game-id in that link. Copy the address of the game's own GeForce NOW page; it has game-id= in it.")
+                                .font(.footnote)
+                                .foregroundStyle(.secondary)
+                        }
+                        if CloudGear.isGameLinkID(item.cloudGameID) {
+                            LabeledContent("game-id", value: item.cloudGameID)
+                                .font(.footnote.monospaced())
+                        }
+                        cloudStorePicker
+                        TextField("Quick Launch link (optional)", text: $item.target)
+                            .keyboardType(.URL)
+                            .textInputAutocapitalization(.never)
+                            .autocorrectionDisabled()
                     }
                     Button {
                         test()
@@ -160,6 +195,20 @@ struct EditorView: View {
             .onChange(of: item.method) { oldMethod, newMethod in
                 carryTarget(from: oldMethod, to: newMethod)
             }
+            .onChange(of: cloudLinkText) { _, text in
+                // A pasted GeForce NOW link keeps just its game-id (and its store copy, if it
+                // names one); clearing the field clears the game-id.
+                if let store = CloudGear.storeID(from: text) {
+                    item.cloudCmsID = store
+                    item.cloudStore = storeName(for: store) ?? item.cloudStore
+                }
+                if let id = CloudGear.gameID(from: text) {
+                    item.cloudGameID = id
+                } else if text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
+                          CloudGear.isGameLinkID(item.cloudGameID) {
+                    item.cloudGameID = ""
+                }
+            }
             .onChange(of: photo) { _, newValue in
                 guard let newValue else { return }
                 Task { @MainActor in
@@ -181,13 +230,48 @@ struct EditorView: View {
         }
     }
 
+    /// Cloud games: which store's copy you play, from NVIDIA's list (or typed in when the game
+    /// isn't in it). Link patterns use its ID as {cms}.
+    @ViewBuilder
+    private var cloudStorePicker: some View {
+        let variants = catalog.game(named: item.name)?.variants ?? []
+        if variants.isEmpty {
+            TextField("Store copy ID (cmsId), if you know it", text: $item.cloudCmsID)
+                .keyboardType(.numberPad)
+                .task { await catalog.load() }
+        } else {
+            Picker("Store", selection: $item.cloudCmsID) {
+                if !variants.contains(where: { $0.id == item.cloudCmsID }) {
+                    Text(item.cloudCmsID.isEmpty ? "Choose" : item.cloudCmsID).tag(item.cloudCmsID)
+                }
+                ForEach(variants, id: \.id) { variant in
+                    Text(variant.available ? variant.store : "\(variant.store) (maintenance)").tag(variant.id)
+                }
+            }
+            .onChange(of: item.cloudCmsID) { _, id in
+                item.cloudStore = storeName(for: id) ?? item.cloudStore
+            }
+            // A copy the list doesn't have (an Xbox or Game Pass copy, say), by its ID.
+            TextField("Or another store copy ID", text: $item.cloudCmsID)
+                .keyboardType(.numberPad)
+                .font(.footnote)
+        }
+    }
+
+    private func storeName(for storeID: String) -> String? {
+        catalog.game(named: item.name)?.variants.first { $0.id == storeID }?.store
+    }
+
     /// Switching a shortcut tile to Bundle ID keeps its shortcut as the fallback, and back again.
     private func carryTarget(from oldMethod: LaunchMethod, to newMethod: LaunchMethod) {
         switch (oldMethod, newMethod) {
         case (_, .rewindBox):
             item.target = item.name
             item.category = .game
-        case (.rewindBox, _):
+        case (_, .cloudGear):
+            item.target = ""
+            item.category = .cloud
+        case (.rewindBox, _), (.cloudGear, _):
             item.target = ""
         case (.shortcut, .bundleID):
             if item.fallbackShortcut.isEmpty { item.fallbackShortcut = item.target }
@@ -215,8 +299,7 @@ struct EditorView: View {
         }
         store.upsert(saved)
         // New games get their box art, banner and logo filled in from SteamGridDB.
-        let gameLike = saved.category == .game || saved.category == .emulator
-        if isNew && gameLike && SteamGridDB.isConfigured {
+        if isNew && saved.category.isPlayable && SteamGridDB.isConfigured {
             let id = saved.id
             let store = self.store
             Task { @MainActor in await ArtFetcher.shared.fillIn(id, store: store) }
@@ -277,6 +360,8 @@ struct EditorView: View {
                 testMessage = "Couldn't open that bundle ID. Check it in your sideloading app, or add a fallback shortcut."
             case (false, .rewindBox):
                 testMessage = "Couldn't open RewindBox. Check that it's installed."
+            case (false, .cloudGear):
+                testMessage = "Couldn't open CloudGear. Check that it's installed, and its bundle ID in Settings › Cloud."
             }
         }
     }
