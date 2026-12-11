@@ -88,9 +88,9 @@ Built-in emulators are dropped. The user mostly plays GameCube/Wii, PS2, DS, 3DS
 - Add an nx2apple game from Installed and launch it.
 - Add a RewindBox game: before the patch it opens RewindBox. After building RewindBox with the patch, it should open the game.
 
-## Phase 6: New sections and a controller web browser 🧪 Built (Dec 10, 2026), waiting for testing on the Duo
+## Phase 6: New sections and a controller web browser ✅ Done (merged Dec 10, 2026; desktop-site fix moved to Phase 7)
 
-6a and 6b were built together on the `phase-6` branch. Install the build from Releases › latest; it merges into main once it's tested.
+6a and 6b were built together and merged into main (PR #4). The Browser was tested on the Duo and works, except for requesting desktop sites, which is the first fix in Phase 7. The rest of the "what to check" list below can be ticked off while testing Phase 7.
 
 **6a. Sections: Home · Games · Watch · Music · Browser** (Movies & TV is renamed Watch here.)
 
@@ -144,7 +144,7 @@ Built-in emulators are dropped. The user mostly plays GameCube/Wii, PS2, DS, 3DS
 
 ## Phase 7: Watch cleanup (planned)
 
-**Fix first (found testing Phase 6, Dec 10, 2026):** the user asked for these to be built at the start of Phase 7.
+**Fix first (found testing Phase 6, Dec 10, 2026):** the user asked for these to be built at the start of Phase 7. With the Watch cleanup this is a big phase, so it can be split into 7a (these fixes) and 7b (Watch cleanup) if needed.
 
 - **Desktop sites don't work.** X › Request desktop site still shows the mobile Google and Reddit.
   - Likely cause: the toggle only swaps the user agent and WebKit's content mode, then reloads. Responsive sites still lay out to the phone-width viewport their `<meta name="viewport" content="width=device-width">` asks for, so they look mobile whatever the user agent says.
