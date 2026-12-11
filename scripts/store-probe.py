@@ -1,156 +1,73 @@
 #!/usr/bin/env python3
-"""Phase 13 quick checks, round 5 (temporary): exact shapes the app will parse."""
-import html, json, re, urllib.parse, urllib.request
+"""Phase 13 quick checks, round 6 (temporary): cheaper controller checks and batch sizes."""
+import json, re, time, urllib.parse, urllib.request
 
 IOS_UA = "DuoHome/1 CFNetwork/3826.500.111 Darwin/25.0.0"
-SAFARI_UA = ("Mozilla/5.0 (iPhone; CPU iPhone OS 26_0 like Mac OS X) AppleWebKit/605.1.15 "
-             "(KHTML, like Gecko) Version/26.0 Mobile/15E148 Safari/604.1")
 
 
-def get(url, ua=IOS_UA, accept="*/*"):
-    req = urllib.request.Request(url, headers={"User-Agent": ua, "Accept": accept, "Accept-Language": "en-US"})
+def get(url, headers=None):
+    h = {"User-Agent": IOS_UA, "Accept": "*/*", "Accept-Language": "en-US"}
+    h.update(headers or {})
+    req = urllib.request.Request(url, headers=h)
     try:
         with urllib.request.urlopen(req, timeout=30) as r:
-            return r.status, r.read()
+            return r.status, r.read(), dict(r.headers)
     except urllib.error.HTTPError as e:
-        return e.code, e.read()
+        return e.code, e.read(), dict(e.headers)
 
 
 def section(t):
     print("\n" + "#" * 8 + " " + t, flush=True)
 
 
-def script_body(raw):
-    m = re.search(r'<script type="application/json" id="serialized-server-data">(.*?)</script>', raw, flags=re.S)
-    return m.group(1) if m else None
+section("1. Product pages: where the controller marks sit, and the rendered ribbon")
+for name, tid in [("Asphalt", 805603214), ("Balatro", 6502453075), ("Stardew", 1406710800), ("Genshin", 1517783697)]:
+    st, body, hd = get(f"https://apps.apple.com/us/app/id{tid}", {"Accept": "text/html"})
+    raw = body.decode("utf-8", "replace")
+    script = raw.find('id="serialized-server-data"')
+    k = raw.find('"key":"controller"')
+    t = raw.find('"type":"controllers"')
+    print(f"{name}: {len(raw)} bytes; script at {script}; key:controller at {k}; type:controllers at {t}")
+    for word in [">Controller<", ">Language<", ">Size<", ">Age Rating<", ">Developer<", "gamecontroller"]:
+        i = raw.find(word)
+        print(f"   {word!r} first at {i}" + (f": …{raw[max(0, i - 160):i + 60]}…".replace("\n", " ") if 0 <= i < script and word in ('>Controller<', '>Language<') else ""))
+st, body, hd = get("https://apps.apple.com/us/app/id805603214", {"Accept": "text/html", "Range": "bytes=0-199999"})
+print("Range request:", st, len(body), "Content-Range:", hd.get("Content-Range"), "Content-Length:", hd.get("Content-Length"))
 
-
-def short(o, n=700):
-    return json.dumps(o, ensure_ascii=False)[:n]
-
-
-section("1. NVIDIA list: fields and steamUrl")
-st, body = get("https://static.nvidiagrid.net/supported-public-game-list/locales/gfnpc-en-US.json")
-lst = json.loads(body)
-print(st, len(lst), "entries; keys:", sorted(lst[0].keys()))
-steam = [e for e in lst if (e.get("store") or "").lower() == "steam"]
-print("steam entries:", len(steam), "with steamUrl:", sum(1 for e in steam if e.get("steamUrl")))
-for e in steam[:3]:
-    print("  ", short(e, 400))
-others = [e for e in lst if (e.get("store") or "").lower() != "steam"][:2]
-for e in others:
-    print("  non-steam:", short(e, 300))
-stat = {}
+section("2. Steam GetItems batch sizes")
+lst = json.loads(get("https://static.nvidiagrid.net/supported-public-game-list/locales/gfnpc-en-US.json")[1])
+ids = []
 for e in lst:
-    stat[e.get("status")] = stat.get(e.get("status"), 0) + 1
-print("statuses:", stat)
-g = {}
-for e in steam:
-    for x in e.get("genres") or []:
-        g[x] = g.get(x, 0) + 1
-print("steam genres:", sorted(g.items(), key=lambda kv: -kv[1])[:40])
+    m = re.search(r"/app/(\d+)", e.get("steamUrl") or "")
+    if m and int(m.group(1)) not in ids:
+        ids.append(int(m.group(1)))
+print("steam app ids in NVIDIA's list:", len(ids))
+for n in [50, 100, 200, 400]:
+    inp = {"ids": [{"appid": a} for a in ids[:n]], "context": {"language": "english", "country_code": "US"},
+           "data_request": {"include_basic_info": True, "include_reviews": True, "include_release": True,
+                            "include_assets": True, "include_tag_count": 8, "include_all_purchase_options": False}}
+    url = "https://api.steampowered.com/IStoreBrowseService/GetItems/v1/?input_json=" + urllib.parse.quote(json.dumps(inp))
+    t0 = time.time()
+    st, body, hd = get(url)
+    try:
+        items = json.loads(body)["response"].get("store_items", [])
+        ok = sum(1 for i in items if i.get("success") == 1)
+        free = sum(1 for i in items if i.get("is_free"))
+        nobpo = sum(1 for i in items if not i.get("best_purchase_option") and not i.get("is_free"))
+        print(f"  {n} ids (url {len(url)} chars): {st}, {time.time() - t0:.1f}s, {len(items)} items, success {ok}, free {free}, no price and not free {nobpo}, {len(body)} bytes")
+        if n == 50:
+            odd = [i for i in items if not i.get("best_purchase_option") and not i.get("is_free")][:3]
+            for i in odd:
+                print("     no price:", i.get("appid"), i.get("name"), i.get("success"), json.dumps(i.get("release"))[:120])
+            print("     sample item:", json.dumps(items[1])[:900])
+    except Exception as ex:
+        print(f"  {n} ids: {st} {ex} {body[:200]}")
 
-section("2. Games page: shelf titles, See All, lockup icon")
-st, body = get("https://apps.apple.com/us/iphone/games", ua=SAFARI_UA, accept="text/html")
-raw = body.decode("utf-8", "replace")
-sb = script_body(raw)
-print("script starts:", sb[:200].replace("\n", " "))
-print("has &quot;:", "&quot;" in sb[:5000], " json.loads without unescape:", end=" ")
-try:
-    json.loads(sb); print("ok")
-except Exception as ex:
-    print("fails", str(ex)[:80])
-data = json.loads(html.unescape(sb))
-print("top keys:", sorted(data.keys()), "data[0] keys:", sorted(data["data"][0].keys()), "data[0].data keys:", sorted(data["data"][0]["data"].keys())[:20])
-shelves = data["data"][0]["data"]["shelves"]
-for s in shelves[2:4] + [x for x in shelves if "Duo" in json.dumps(x.get("header"))][:1]:
-    print("header:", short(s.get("header"), 500))
-    print("footerAction:", short(s.get("footerAction"), 300))
-    print("id:", s.get("id"), "marker:", s.get("marker"))
-    it = s["items"][0]
-    print("lockup keys:", sorted(it.keys()))
-    print("icon:", short(it.get("icon"), 500))
-    print("subtitle/rating/ratingCount/offer:", it.get("subtitle"), it.get("rating"), it.get("ratingCount"),
-          short(it.get("offerDisplayProperties") or it.get("buttonAction", {}).get("offerDisplayProperties"), 300))
-    print("buttonAction keys:", sorted((it.get("buttonAction") or {}).keys()))
-cb = [x for x in shelves if x.get("contentType") == "categoryBrick"]
-if cb:
-    print("category brick 0:", short(cb[0]["items"][0], 600))
-
-section("3. Room page structure")
-st, body = get("https://apps.apple.com/us/iphone/room/6756757320", ua=SAFARI_UA, accept="text/html")
-raw = body.decode("utf-8", "replace")
-data = json.loads(html.unescape(script_body(raw)))
-d0 = data["data"][0]["data"]
-print("room data keys:", sorted(d0.keys()))
-for k, v in d0.items():
-    if isinstance(v, list):
-        print(f"  list {k}: {len(v)}; first keys {sorted(v[0].keys())[:20] if v and isinstance(v[0], dict) else v[:2]}")
-if "shelves" in d0:
-    for s in d0["shelves"][:4]:
-        items = s.get("items") or []
-        print("  shelf", s.get("contentType"), len(items), "first:", short(items[0], 200) if items else None)
-print("title:", d0.get("title"), short(d0.get("pageMetrics"), 100))
-
-section("4. Product page JSON: escaping, ribbon, description")
-st, body = get("https://apps.apple.com/us/app/id805603214", accept="text/html")
-raw = body.decode("utf-8", "replace")
-sb = script_body(raw)
-print("raw contains '\"key\":\"controller\"':", '"key":"controller"' in sb, "| with &quot;:", "&quot;key&quot;:&quot;controller&quot;" in sb,
-      "| '\"type\":\"controllers\"':", '"type":"controllers"' in sb)
-data = json.loads(html.unescape(sb))
-sm = data["data"][0]["data"].get("shelfMapping", {})
-print("shelfMapping keys:", sorted(sm.keys()))
-rib = sm.get("informationRibbon", {}).get("items", [])
-print("ribbon item 6:", short(rib[6] if len(rib) > 6 else rib, 500))
-desc = sm.get("productDescription") or sm.get("description")
-print("productDescription:", short(desc, 400))
-
-section("5. iTunes lookup: several ids, an Arcade game")
-st, body = get("https://itunes.apple.com/lookup?id=805603214,1098342019,1559490508,6502453075&country=us")
-res = json.loads(body).get("results", [])
-print(st, len(res), "results")
-for r in res:
-    print("  ", r.get("trackId"), r.get("trackName"), "price", r.get("price"), r.get("formattedPrice"), "genres", r.get("genres"),
-          "kind", r.get("kind"), "rating", r.get("averageUserRating"), r.get("userRatingCount"), "size", r.get("fileSizeBytes"),
-          "age", r.get("contentAdvisoryRating"), "shots", len(r.get("screenshotUrls") or []), "ipad", len(r.get("ipadScreenshotUrls") or []))
-print("keys:", sorted(res[0].keys()) if res else None)
-
-section("6. iTunes search restricted to games")
-for q in ["racing", "zelda", "balatro"]:
-    st, body = get("https://itunes.apple.com/search?" + urllib.parse.urlencode({"term": q, "entity": "software", "country": "us", "genreId": 6014, "limit": 200}))
+section("3. iTunes lookup with many ids")
+feed = json.loads(get("https://itunes.apple.com/us/rss/topfreeapplications/limit=200/genre=6014/json")[1])["feed"]["entry"]
+tids = [e["id"]["attributes"]["im:id"] for e in feed]
+for n in [50, 100]:
+    st, body, hd = get("https://itunes.apple.com/lookup?country=us&id=" + ",".join(tids[:n]))
     res = json.loads(body).get("results", [])
-    gen = {}
-    for r in res:
-        gen[r.get("primaryGenreName")] = gen.get(r.get("primaryGenreName"), 0) + 1
-    print(f"  {q}: {len(res)} results; primary genres {gen}")
-
-section("7. Chart feed entry: images and category id")
-st, body = get("https://itunes.apple.com/us/rss/toppaidapplications/limit=200/genre=6014/json")
-e = json.loads(body)["feed"]["entry"][0]
-print(short(e, 1500))
-
-section("8. Steam featuredcategories item; tag list")
-st, body = get("https://store.steampowered.com/api/featuredcategories?cc=us&l=english")
-fc = json.loads(body)
-print("specials item:", short(fc["specials"]["items"][0], 600))
-print("new_releases item:", short(fc["new_releases"]["items"][0], 300))
-st, body = get("https://api.steampowered.com/IStoreService/GetTagList/v1/?language=english")
-print("GetTagList no key:", st, body[:300])
-st, body = get("https://store.steampowered.com/search/results/?query&start=0&count=5&specials=1&infinite=1&cc=us&category1=998")
-try:
-    j = json.loads(body)
-    print("search specials games only:", j.get("total_count"), re.findall(r'data-ds-appid="(\d+)"', j.get("results_html", ""))[:5])
-    m = re.search(r'data-discount="(\d+)"', j.get("results_html", ""))
-    print("  has data-discount attr:", bool(m))
-except Exception as ex:
-    print("search:", st, ex, body[:200])
-
-section("9. Steam appdetails keys for the game page")
-st, body = get("https://store.steampowered.com/api/appdetails?appids=367520&cc=us&l=english")
-d = json.loads(body)["367520"]["data"]
-print("keys:", sorted(d.keys()))
-print("short_description:", d.get("short_description", "")[:200])
-print("screenshot 0:", short((d.get("screenshots") or [{}])[0], 300))
-print("genres:", d.get("genres"))
-print("metacritic:", d.get("metacritic"), "release:", d.get("release_date"), "controller:", d.get("controller_support"))
+    print(f"  {n} ids: {st}, {len(res)} results, {len(body)} bytes")
+print("  first feed entry id attrs:", feed[0]["id"]["attributes"], "category:", feed[0]["category"]["attributes"])
