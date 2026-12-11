@@ -65,7 +65,6 @@ struct HomeSummaryView: View {
                             }
                         }
                         .frame(height: listHeight)
-                        .scrollClipDisabled()
                         .onChange(of: focusedRowID) { _, id in
                             withAnimation(.spring(response: 0.36, dampingFraction: 0.9)) {
                                 proxy.scrollTo(id, anchor: .top)
@@ -336,12 +335,17 @@ struct HomeRowMetrics {
     let cardHeight: CGFloat
 
     init(listHeight: CGFloat, width: CGFloat, portrait: Bool) {
-        let perRow = listHeight / 3
         let padding: CGFloat = 10
-        let fromHeight = perRow - 26 - 4 - 38 - padding * 2
-        let maxHeight = portrait ? width * 0.42 : 240
         cardPadding = padding
-        cardHeight = min(max(fromHeight, 84), maxHeight)
+        if portrait {
+            // Tall screens fit all three rows.
+            let fromHeight = listHeight / 3 - 26 - 4 - 38 - padding * 2
+            cardHeight = min(max(fromHeight, 84), width * 0.42)
+        } else {
+            // Like Watch: about a row and a half shows, and the focused row scrolls up under
+            // the hero, so the cards stay big enough to read.
+            cardHeight = min(max(listHeight * 0.42, 96), 240)
+        }
     }
 
     var rowHeight: CGFloat { titleHeight + titleGap + cardPadding * 2 + cardHeight + captionHeight }
