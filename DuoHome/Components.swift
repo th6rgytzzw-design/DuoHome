@@ -132,7 +132,7 @@ struct SectionTabs: View {
             GlassEffectContainer(spacing: 8) {
                 HStack(spacing: 8) {
                     if showTriggerHints { ButtonGlyph("L2").foregroundStyle(Theme.text.opacity(0.6)) }
-                    ForEach(AppSection.allCases) { section in
+                    ForEach(AppSection.shown) { section in
                         let active = section == selected
                         Button { onSelect(section) } label: {
                             Label(section.title, systemImage: section.symbol)

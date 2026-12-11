@@ -43,6 +43,22 @@ struct SettingsView: View {
         return "\(count) · " + ByteCountFormatter.string(fromByteCount: downloads.bytesUsed, countStyle: .file)
     }
 
+    private var smartHomeStatus: String {
+        let smartHome = SmartHome.shared
+        if smartHome.loaded && !smartHome.homes.isEmpty {
+            return smartHome.homes.count == 1 ? (smartHome.home?.name ?? "1 home") : "\(smartHome.homes.count) homes"
+        }
+        if HomeKitCheck.signatureHasHomeKit() == false { return "No HomeKit in this copy" }
+        return smartHome.started ? "Connecting…" : "Not connected"
+    }
+
+    private var letterboxdStatus: String {
+        let letterboxd = Letterboxd.shared
+        let rated = letterboxd.ratedCount
+        if rated > 0 { return "\(rated) rated" }
+        return letterboxd.username.isEmpty ? "Not set up" : letterboxd.username
+    }
+
     private var version: String {
         let short = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "?"
         let build = Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "?"
@@ -113,6 +129,16 @@ struct SettingsView: View {
                             Label("Downloads", systemImage: "arrow.down.circle")
                         }
                     }
+                    NavigationLink {
+                        LetterboxdSettingsView()
+                            .environmentObject(media)
+                    } label: {
+                        LabeledContent {
+                            Text(letterboxdStatus)
+                        } label: {
+                            Label("Letterboxd", systemImage: "star.leadinghalf.filled")
+                        }
+                    }
                 } header: {
                     Text("Watch (TorBox WebDAV)")
                 } footer: {
@@ -164,6 +190,22 @@ struct SettingsView: View {
 
                 Section {
                     NavigationLink {
+                        SmartHomeSettingsView()
+                    } label: {
+                        LabeledContent {
+                            Text(smartHomeStatus)
+                        } label: {
+                            Label("Smart Home", systemImage: "homekit")
+                        }
+                    }
+                } header: {
+                    Text("Smart Home")
+                } footer: {
+                    Text("The HomeKit check (does this copy of DuoHome have HomeKit?), and movie mode: a scene when something starts playing in Watch, another when it stops.")
+                }
+
+                Section {
+                    NavigationLink {
                         CloudSettingsView()
                     } label: {
                         Label("Cloud and CloudGear", systemImage: "cloud")
@@ -207,14 +249,15 @@ struct SettingsView: View {
                     LabeledContent("B", value: "Back / close")
                     LabeledContent("X", value: "Details or see all (Home), manage (Games), refresh (Watch)")
                     LabeledContent("Y", value: "Add (Games), play (Home, Watch), favorite (Live TV), pause (Music), subtitles (player)")
-                    LabeledContent("L1 / R1", value: "Games shelves (All Games · Native · Cloud · Switch · PS2 · Wii · GameCube), seasons, skip tracks")
-                    LabeledContent("L2 / R2", value: "Home · Games · Watch · Music · Browser")
+                    LabeledContent("L1 / R1", value: "Games shelves (All Games · Native · Cloud · Switch · PS2 · Wii · GameCube), seasons, skip tracks, Smart Home rooms")
+                    LabeledContent("L2 / R2", value: "Home · Games · Watch · Music · Smart Home (when HomeKit works) · Browser")
                     LabeledContent("Right stick", value: "Scroll movie and show pages (and the Browser)")
                     LabeledContent("Right stick click", value: "Search Watch or Music")
                     LabeledContent("↑ from the top of Watch", value: "For You · Live TV · TV Guide · All Movies · All Shows · Search")
                     LabeledContent("X / Y in the player", value: "Audio / Subtitles list")
                     LabeledContent("↑ in the player", value: "Fit · Fill · Stretch")
-                    LabeledContent("Menu (≡)", value: "Guide, with Apple Music's Now Playing on top")
+                    LabeledContent("Menu (≡)", value: "Guide, with downloads and Apple Music's Now Playing on top")
+                    LabeledContent("→ from Play (movie page)", value: "Open on Letterboxd")
                     LabeledContent("View (⧉)", value: "Settings")
                 }
 
@@ -236,6 +279,15 @@ struct SettingsView: View {
                     LabeledContent("Y", value: "Swap it into the big (first) box")
                     LabeledContent("R3", value: "Layout: 2×2 · 1 + 3 · Side by side")
                     LabeledContent("B", value: "Leave for normal full screen on that channel")
+                }
+
+                Section("Smart Home controls") {
+                    LabeledContent("↑ / ↓", value: "Move between tiles")
+                    LabeledContent("A", value: "Turn on or off, run a scene, watch a camera")
+                    LabeledContent("← / →", value: "Dim a light (fan speed, blind position, temperature)")
+                    LabeledContent("L1 / R1", value: "Scenes · rooms · Cameras")
+                    LabeledContent("X / Y", value: "Refresh / next home")
+                    LabeledContent("Camera", value: "←→ camera, Y sound, B close")
                 }
 
                 Section("Browser controls") {

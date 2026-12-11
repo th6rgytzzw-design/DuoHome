@@ -1,3 +1,4 @@
+import Combine
 import SwiftUI
 import UIKit
 
@@ -16,23 +17,28 @@ struct RootView: View {
     @AppStorage("profileName") private var profileName = "Player 1"
 
     @State private var guideIndex = 0
+    /// Something is downloading right now (the Guide's downloads card shows). Kept apart from
+    /// `Downloads` itself, whose progress ticks would redraw the whole root twice a second.
+    @State private var downloadsActive = false
 
     private var guideRows: [GuideRow] {
         let recent = store.items
             .filter { $0.lastLaunched != nil }
             .sorted { ($0.lastLaunched ?? .distantPast) > ($1.lastLaunched ?? .distantPast) }
             .prefix(3)
-        // Apple Music's Now Playing card sits on top whenever a song is loaded (playing or paused).
-        var rows: [GuideRow] = music.nowPlaying != nil ? [.nowPlaying] : []
-        rows += AppSection.allCases.map { GuideRow.section($0) } + [.discord, .discordApp]
+        // The downloads card sits on top while something downloads; Apple Music's Now Playing card
+        // under it whenever a song is loaded (playing or paused).
+        var rows: [GuideRow] = downloadsActive ? [.downloads] : []
+        if music.nowPlaying != nil { rows.append(.nowPlaying) }
+        rows += AppSection.shown.map { GuideRow.section($0) } + [.discord, .discordApp]
         rows += recent.map { GuideRow.recent($0) }
         rows += [.add, .settings]
         return rows
     }
 
-    /// The Guide opens on its first "Go to" row; the Now Playing card is one ↑ away.
+    /// The Guide opens on its first "Go to" row; the Now Playing and downloads cards are above it.
     private var firstGuideIndex: Int {
-        guideRows.firstIndex { $0 != .nowPlaying } ?? 0
+        guideRows.firstIndex { $0 != .nowPlaying && $0 != .downloads } ?? 0
     }
 
     /// The Browser hides the header and tab pills to give the page more room.
@@ -70,6 +76,7 @@ struct RootView: View {
                         case .games: LauncherSection()
                         case .watch: WatchView()
                         case .music: MusicView()
+                        case .smartHome: SmartHomeView()
                         case .browser: BrowserView()
                         }
                     }
@@ -131,6 +138,13 @@ struct RootView: View {
                         .zIndex(2)
                 }
 
+                if let camera = nav.cameraViewer {
+                    CameraViewerView(startID: camera)
+                        .frame(width: size.width, height: size.height)
+                        .transition(.opacity)
+                        .zIndex(2)
+                }
+
                 if nav.showAddApps {
                     AddAppsView(startsWithControllerKeyboard: controller.controllerName != nil,
                                 defaultCategory: nav.addAppsCategory,
@@ -155,10 +169,33 @@ struct RootView: View {
         .onChange(of: nav.showGuide) { _, open in
             if open { guideIndex = firstGuideIndex }
         }
-        .onChange(of: music.nowPlaying != nil) { _, loaded in
-            // The card coming or going moves every row below it; keep the same row highlighted.
-            guard nav.showGuide else { return }
-            guideIndex = loaded ? guideIndex + 1 : max(guideIndex - 1, 0)
+        .onChange(of: guideRows.map(\.id)) { old, new in
+            // A card coming or going moves every row below it; keep the same row highlighted
+            // (or, if the highlighted card went away, the row that took its place).
+            guard nav.showGuide, old.indices.contains(guideIndex), !new.isEmpty else { return }
+            if let index = new.firstIndex(of: old[guideIndex]) {
+                guideIndex = index
+            } else {
+                guideIndex = min(guideIndex, new.count - 1)
+            }
+        }
+        .onReceive(Downloads.shared.$items.map { $0.values.contains { $0.state == .downloading } }.removeDuplicates()) {
+            downloadsActive = $0
+        }
+        .onChange(of: live.coversScreen) { _, full in
+            // Movie mode counts Live TV full screen (and the quad box) as watching.
+            if full { MovieMode.shared.started(.liveTV) } else { MovieMode.shared.stopped(.liveTV) }
+        }
+        .onChange(of: nav.browserRequest) { _, url in
+            guard let url else { return }
+            nav.browserRequest = nil
+            // Out from under a movie page (or anything else on top), into a new Browser tab.
+            nav.mediaRoute = nil
+            nav.showGuide = false
+            nav.mediaGrid = nil
+            nav.showMediaSearch = false
+            browser.newTab(url: url)
+            switchSection(to: .browser)
         }
         .modifier(AppLifecycleHooks())
         .sheet(item: $nav.editing) { item in
@@ -191,6 +228,16 @@ struct RootView: View {
         .task {
             // Downloads still running from before carry on; ones that were cut off start again.
             await Downloads.shared.reconnect()
+        }
+        .task {
+            // Your Letterboxd diary feed: now, then every few hours while DuoHome is open.
+            Letterboxd.shared.media = media
+            await Letterboxd.shared.keepFeedFresh()
+        }
+        .task {
+            // Movie mode runs scenes as soon as something plays, so HomeKit starts at launch when
+            // it's set up (otherwise only when Smart Home opens).
+            SmartHome.shared.startForMovieModeIfNeeded()
         }
         .task {
             if media.isConfigured && media.needsRefresh {
@@ -269,7 +316,7 @@ struct RootView: View {
     }
 
     private func switchSection(by delta: Int) {
-        let all = AppSection.allCases
+        let all = AppSection.shown
         guard let i = all.firstIndex(of: nav.section) else { return }
         switchSection(to: all[(i + delta + all.count) % all.count])
     }
@@ -284,7 +331,7 @@ struct RootView: View {
         switch nav.section {
         case .watch, .music: nav.openAddApps(category: .media)
         case .games: nav.openAddApps(for: nav.currentGamesShelf)
-        case .home, .browser: nav.openAddApps(category: nil)
+        case .home, .browser, .smartHome: nav.openAddApps(category: nil)
         }
     }
 
@@ -325,6 +372,12 @@ struct RootView: View {
         switch row {
         case .nowPlaying:
             break
+        case .downloads:
+            // The first download's page, where X pauses or carries on.
+            Haptics.select()
+            if let group = Downloads.shared.activeGroups.first {
+                nav.mediaRoute = MediaRoute(titleID: group.titleID, autoplay: nil)
+            }
         case .section(let section):
             switchSection(to: section)
         case .discord:

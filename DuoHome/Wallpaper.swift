@@ -10,7 +10,7 @@ import UIKit
 
 enum WallpaperSlot: String, CaseIterable, Identifiable {
     // "media" is the Watch tab; the raw value stays so saved wallpapers keep working.
-    case all, home, games, cloud, media, music, browser
+    case all, home, games, cloud, media, music, browser, smartHome
 
     var id: String { rawValue }
 
@@ -23,12 +23,13 @@ enum WallpaperSlot: String, CaseIterable, Identifiable {
         case .media: return "Watch"
         case .music: return "Music"
         case .browser: return "Browser"
+        case .smartHome: return "Smart Home"
         }
     }
 
     /// (`cloud` is left over from Phase 8's Cloud tab, now a Games shelf; it's kept so saved
     /// settings still load.)
-    static let tabs: [WallpaperSlot] = [.home, .games, .media, .music, .browser]
+    static let tabs: [WallpaperSlot] = [.home, .games, .media, .music, .smartHome, .browser]
 
     static func forSection(_ section: AppSection) -> WallpaperSlot {
         switch section {
@@ -36,6 +37,7 @@ enum WallpaperSlot: String, CaseIterable, Identifiable {
         case .games: return .games
         case .watch: return .media
         case .music: return .music
+        case .smartHome: return .smartHome
         case .browser: return .browser
         }
     }
@@ -140,13 +142,14 @@ final class WallpaperSettings: ObservableObject {
         seedNewTabs()
     }
 
-    /// Games and Browser became tabs in Phase 6, and Cloud in Phase 8. Until they have their own
-    /// wallpaper they start from Home's, which is what the launcher (now Games) used to show.
+    /// Games and Browser became tabs in Phase 6, Cloud in Phase 8 and Smart Home in Phase 11.
+    /// Until they have their own wallpaper they start from Home's, which is what the launcher
+    /// (now Games) used to show.
     private func seedNewTabs() {
         guard perTab, let home = configs[.home] else { return }
         let homePhoto = photoURL(for: .home)
         var changed = false
-        for slot in [WallpaperSlot.games, .cloud, .browser] where configs[slot] == nil {
+        for slot in [WallpaperSlot.games, .cloud, .browser, .smartHome] where configs[slot] == nil {
             configs[slot] = home
             changed = true
             if home.kind == .photo, FileManager.default.fileExists(atPath: homePhoto.path) {

@@ -65,6 +65,8 @@ targets:
         NSAppleMusicUsageDescription: "DuoHome shows what's playing in Apple Music and lets you control it with your controller."
         # VLC can look for media servers on your network.
         NSLocalNetworkUsageDescription: "DuoHome's video player can stream from devices on your network."
+        # Smart Home tab and movie mode (Phase 11).
+        NSHomeKitUsageDescription: "DuoHome shows your Apple Home rooms, accessories, scenes and cameras, and can run a scene when a movie starts."
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.duohome.app
@@ -72,6 +74,9 @@ targets:
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         GENERATE_INFOPLIST_FILE: NO
         CODE_SIGN_STYLE: Automatic
+        # HomeKit (Smart Home). The GitHub build is unsigned, so scripts/ci-build.sh ad-hoc signs
+        # the app with this file for sideloading tools to carry over.
+        CODE_SIGN_ENTITLEMENTS: Support/DuoHome.entitlements
         OTHER_LDFLAGS: ["$(inherited)", "-ObjC"]
 
 schemes:

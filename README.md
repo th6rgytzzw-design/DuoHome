@@ -4,7 +4,7 @@ All encompassing duo launcher.
 
 A full-screen, controller-first launcher for the iPhone Duo. You get one console-style home for your games, emulators, sideloaded apps, movies, music and the web, and you can drive it all with a controller.
 
-Five tabs, switched with **L2/R2**: **Home** (what you've been watching, playing and listening to), **Games** (your games and apps, on shelves: All Games, Native, Cloud, Switch, PS2, Wii and GameCube), **Watch** (your TorBox movies and shows, which you can also download for offline, plus live TV, a TV guide and a quad box from your IPTV provider), **Music** (Apple Music) and **Browser**.
+Six tabs, switched with **L2/R2**: **Home** (what you've been watching, playing and listening to), **Games** (your games and apps, on shelves: All Games, Native, Cloud, Switch, PS2, Wii and GameCube), **Watch** (your TorBox movies and shows, which you can also download for offline, with your Letterboxd ratings, plus live TV, a TV guide and a quad box from your IPTV provider), **Music** (Apple Music), **Smart Home** (your Apple Home's rooms, lights, scenes and cameras) and **Browser**.
 
 **One thing iOS won't allow:** no app can replace the real Home Screen. DuoHome is an app that opens your other apps. A Shortcuts automation can bring you back to it whenever you close a game, which makes it feel like a console.
 
@@ -16,7 +16,7 @@ Five tabs, switched with **L2/R2**: **Home** (what you've been watching, playing
 2. Upload everything in this folder and keep the folder structure. On your Windows laptop, use **Add file › Upload files** and drag the folder's contents in.
    - Check that `.github/workflows/build.yml` came along, because hidden folders sometimes get skipped. If it's missing, use **Add file › Create new file**, name it `.github/workflows/build.yml`, and paste in the contents.
 3. Open the **Actions** tab. **Build IPA** runs on every push. You can also start it with **Run workflow**. It takes about 5 minutes.
-4. On your phone, open the repo's **Releases › latest** and download `DuoHome.ipa`.
+4. On your phone, open the repo's **Releases › latest** and download `DuoHome.ipa`. (The same release has `DuoHome-without-HomeKit.ipa`: see "Install it".)
 
 iPhone Duo only fills its inner display for apps built with the iOS 27.1 SDK. GitHub's Xcode 27 machines keep running out of capacity, so the workflow builds on an Intel machine with Xcode 26 and marks the app binary as built with the iOS 27.1 SDK. A build takes about 5 minutes.
 
@@ -25,6 +25,13 @@ iPhone Duo only fills its inner display for apps built with the iOS 27.1 SDK. Gi
 ## 2. Install it
 
 Sideload `DuoHome.ipa` the same way you install your other apps (Sideloadly, SideStore, AltStore, and so on).
+
+**Two files in each release (since Phase 11):**
+
+- `DuoHome.ipa` asks for the **HomeKit** entitlement, which the Smart Home tab needs. The build signs it ad hoc with that entitlement, so a sideloading tool that keeps an app's entitlements can ask your Apple ID for HomeKit when it re-signs it. **Settings › Smart Home › HomeKit check** tells you if it worked.
+  - **Which tools keep it:** [Impactor](https://github.com/claration/Impactor) (Windows, macOS or Linux, over USB) asks Apple for every capability the app's entitlements name, HomeKit included, and a free Apple ID can have HomeKit. Xcode does too. The first test (Dec 11, 2026) found the tool used then dropped it; SideStore and Sideloadly don't ask for HomeKit.
+  - Until HomeKit is there, the **Smart Home tab is hidden**; everything else works.
+- `DuoHome-without-HomeKit.ipa` is the same app without that signature, like every build before Phase 11. Use it if your sideloading tool refuses `DuoHome.ipa`. Everything except Smart Home works the same.
 
 ## 3. Add your apps and games
 
@@ -167,8 +174,19 @@ Save movies and episodes on the phone and watch them with no connection, in the 
 - **The Downloads row** in Watch lists what's saved (or on its way), newest first, and posters everywhere get a small mark: a ring while downloading, a filled arrow once saved.
 - Downloads run in the background: they keep going when you switch apps or lock the phone, and pick up where they stopped after a dropped connection (DuoHome tries again a few times, then marks it "Didn't finish"; tap it in Settings or press X on the page to carry on).
 - Play uses the downloaded copy whenever there is one, so it works offline. Posters, backdrops, logos and episode stills for downloaded titles are saved with them, so their pages look right offline too, and a title stays in your library even after you remove it from TorBox.
+- **In the Guide (Menu):** while something is downloading, a card at the very top shows it with a progress bar, the percentage and about how long is left ("About 12 min left", worked out from the last half minute or so). Two downloads show one under the other, more show "+3 more", and a season shows as "Season 2: 4 of 10". It's one ↑ above Now Playing; **A** opens the title's page (where X pauses or carries on). It disappears when nothing is downloading.
 - **Settings › Watch › Downloads:** space used and free, **Wi-Fi only** (on by default), the version to download, every download (tap to pause or carry on, swipe to remove) and **Remove all downloads**.
 - Files download at full size, since nothing re-encodes them: a 1080p episode is roughly 1–4 GB and a 4K remux can be 40–80 GB. DuoHome won't start a download that would leave less than 1 GB free. Downloads aren't included in iCloud backups, and reinstalling DuoHome under a different bundle ID loses them, like the rest of its data.
+
+### Your Letterboxd ratings
+
+Movie pages show your own Letterboxd rating next to the TMDB rating in the info line ("★ 8.4 · You ★★★★½ ♥"), with a heart if you liked it, and a line under it with when you last logged it ("Watched Mar 3, 2026 · Letterboxd").
+
+- **Your diary feed:** DuoHome reads `letterboxd.com/<you>/rss/` when it opens and every 3 hours. The feed has your latest 50 or so diary entries, each with the film's TMDB ID, so they match your movies exactly. Everything it has seen is kept, so ratings build up over time.
+- **Your export, once, for everything older:** on letterboxd.com go to **Settings › Data › Export your data**, save the ZIP to Files, then in **Settings › Watch › Letterboxd** tap **Import your export** and pick the ZIP (or its unzipped folder, or `ratings.csv` with `diary.csv` and `likes/films.csv`). The export has no TMDB IDs, so films are matched by title and year: first to your library, then with a TMDB search. Settings shows how many matched and lists any TMDB couldn't find.
+- Where the feed and the export disagree, whichever is newer wins.
+- **Open on Letterboxd:** the button next to Play (or **→** from Play with a controller) opens the film on Letterboxd for its average rating: in the Letterboxd app if it's installed, otherwise in DuoHome's Browser. DuoHome doesn't show the average itself: Letterboxd's API is by application only.
+- **Settings › Watch › Letterboxd:** your username (already set to AChawluk), **Read my feed now**, the import and its matching, and how many films have a rating.
 
 **Grids (All Movies, All Shows, Show all):** the d-pad moves, **A** opens the page, **Y** plays, **X** changes the sort (name, date added, release year, rating or length, plus the row's own order for Show all), **L1/R1** pick a genre, **L2/R2** jump a few rows and **B** closes. Touch the Sort button or the genre pills too. Rest on a title for 5 seconds and it grows to show the overview, year, rating, runtime, genres, director and top cast; move on and it shrinks back.
 
@@ -247,9 +265,24 @@ Tap a playlist or album (or press A) to open its songs in a floating window. Pic
 
 **Controls:** A opens the selected playlist or album, Y pauses, and L1/R1 skip to the previous or next track. In the song window, ↑/↓ move, A plays from the selected song, X shuffles and B closes it.
 
-**From anywhere:** press **Menu** for the Guide. While Apple Music has a song loaded (playing or paused), a Now Playing card sits at the top with the art, the time left and the controls. Press ↑ to reach it: **A** plays or pauses, and **←/→** or **L1/R1** skip.
+**From anywhere:** press **Menu** for the Guide. While Apple Music has a song loaded (playing or paused), a Now Playing card sits at the top with the art, the time left and the controls (under the downloads card, while something downloads). Press ↑ to reach it: **A** plays or pauses, and **←/→** or **L1/R1** skip.
 
 **Search:** tap **Search** in the Music tab or click the right stick. The **Apple Music** tab searches Apple's catalog for songs, albums and artists and plays them through the Music app (this needs an Apple Music subscription; albums play in order and artists play their best-known songs). The **Your library** tab searches your playlists, albums, artists and songs. A plays, Y pauses, L2/R2 switch tabs.
+
+## Smart Home (Apple Home)
+
+The **Smart Home** tab (between Music and Browser) shows your Apple Home through HomeKit, driven by the controller. It needs the HomeKit entitlement to survive sideloading (see "Install it"). Where it didn't, the tab is hidden and **Settings › Smart Home › HomeKit check** shows what's missing.
+
+The first time you open it, iOS asks to let DuoHome use your Home data.
+
+- **Pills along the top:** **Scenes**, then each room, then **Cameras**. **L1/R1** move between them.
+- **Tiles:** a glass tile per light, switch, outlet, fan, blind, thermostat, lock, garage door and sensor (an accessory with several parts, like a power strip, gets one per part), with its state ("On · 60%", "21°", "Locked", "Motion"). Names lose the room's name, like the Home app ("Bedroom Lamp" in the Bedroom is "Lamp").
+- **Controller:** ↑/↓ move, **A** turns a light or switch on or off (opens or closes a blind, runs a scene, watches a camera), **←/→** dim a light by 10% (a fan's speed, a blind's position, a thermostat by half a degree; dimming a light that's off turns it on), **X** reads everything again, **Y** switches homes if you have more than one.
+- **The panel beside the tiles** shows the highlighted one bigger, with a slider for touch, the accessories a scene changes, or a camera's latest snapshot.
+- **Cameras** (your Scrypted/Blink cameras in Apple Home): **A** opens the camera live and full screen through HomeKit. **←/→** switch cameras, **Y** turns the sound on or off, **B** closes. Background music pauses while one plays.
+- Locks and garage doors show their state but don't open from DuoHome; use the Home app for those.
+
+**Movie mode (Settings › Smart Home):** pick a scene to run when a movie or show starts playing in Watch (for example lights dimmed), and another for when it stops. The "stopped" scene waits 6 seconds, so going straight into the next episode doesn't flash the lights. **Live TV full screen counts too** (on by default) includes Live TV and the quad box. Make the scenes in the Home app first.
 
 ## Look and feel
 
@@ -320,12 +353,13 @@ Press **Menu** to open the Guide, then choose **Discord**. It opens Discord's ow
 | B | Close menus (in the Browser: back a page, or hold it to go Home) |
 | X | Manage the selected tile (Games); on Home, a movie's page (Details) or the game's or album's tab; on a movie or show page, download |
 | Y | Add, in Games, aimed at the shelf (App Store, installed apps, emulator games, GeForce NOW games); play, on a movie or show in Home; favorite, on a live channel |
-| L1 / R1 (or up / down) | Switch shelf in Games: All Games · Native · Cloud · Switch · PS2 · Wii · GameCube |
-| L2 / R2 | Switch tabs: Home · Games · Watch · Music · Browser (in the Browser, L2/R2 click; use Menu) |
+| L1 / R1 (or up / down) | Switch shelf in Games: All Games · Native · Cloud · Switch · PS2 · Wii · GameCube; in Smart Home, Scenes · rooms · Cameras |
+| L2 / R2 | Switch tabs: Home · Games · Watch · Music · Smart Home (when HomeKit works) · Browser (in the Browser, L2/R2 click; use Menu) |
+| ← / → | In Smart Home, dim the highlighted light; on a movie page, → from Play reaches Open on Letterboxd |
 | Right stick | Scroll a movie's or show's page (and the Browser) |
 | Right stick click | Search Watch or Music; change the layout in the quad box |
 | ↑ from the top (Watch) | The Watch pills: For You · Live TV · TV Guide · All Movies · All Shows · Search |
-| Menu (≡) | Guide: Now Playing, tabs, Discord, recently played, add, settings |
+| Menu (≡) | Guide: downloads in progress, Now Playing, tabs, Discord, recently played, add, settings |
 | View (⧉) | Settings |
 
 Touch works too: tap to select, tap again to open, and press and hold to manage.
@@ -338,7 +372,8 @@ In Games, the **All** shelf sorts by recently played, so whatever you played las
 
 ```
 project.yml                  XcodeGen spec (bundle ID, Info.plist, icon)
-.github/workflows/build.yml  Cloud build → unsigned DuoHome.ipa
+.github/workflows/build.yml  Cloud build → DuoHome.ipa (ad hoc signed with HomeKit) and DuoHome-without-HomeKit.ipa
+Support/DuoHome.entitlements The HomeKit entitlement
 scripts/ci-build.sh          Build script the workflow runs
 DuoHome/
   DuoHomeApp.swift           App entry, hides status bar + home indicator
@@ -359,7 +394,9 @@ Extras/RewindBox/            Patch that adds play links to RewindBox, with instr
   Media/                     Watch: the pills (WatchView), TorBox, TMDB, rows (MediaRows), grids, search, detail pages and collections, VLC player, downloads (Downloads, DownloadViews)
   LiveTV/                    Live TV: Xtream Codes client, channels and favorites, XMLTV guide, the live player (corner preview, full screen and the quad box), TV Guide, Settings › Live TV
   Music/                     Apple Music control, playlists and albums, song window
-  GuideView.swift            Slide-out Guide panel (Menu button), with Apple Music's Now Playing card
+  Letterboxd/                Your Letterboxd feed and export (CSV and ZIP reading), matching, Settings › Letterboxd
+  SmartHome/                 The Smart Home tab: HomeKit homes and tiles, cameras, the HomeKit check, movie mode, Settings › Smart Home
+  GuideView.swift            Slide-out Guide panel (Menu button), with the downloads and Now Playing cards
   Discord.swift              Built-in Discord web client panel
   EditorView.swift           Add / edit a tile
   SettingsView.swift         Controls, return-automation help, backup

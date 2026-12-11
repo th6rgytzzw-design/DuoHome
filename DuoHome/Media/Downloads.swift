@@ -32,6 +32,67 @@ struct DownloadItem: Codable, Identifiable, Hashable {
     var attempts = 0
 
     var isActive: Bool { state == .queued || state == .downloading }
+
+    /// The season, for an episode ("2x4" → 2).
+    var season: Int? {
+        guard let episodeID, let part = episodeID.split(separator: "x").first else { return nil }
+        return Int(part)
+    }
+
+    /// The episode number, for an episode ("2x4" → 4).
+    var episodeNumber: Int? {
+        guard let episodeID, let part = episodeID.split(separator: "x").last else { return nil }
+        return Int(part)
+    }
+}
+
+/// Downloads shown together in the Guide: a movie, or the episodes of one season.
+struct DownloadGroup: Identifiable {
+    let id: String
+    let titleID: String
+    let season: Int?
+    let items: [DownloadItem]
+    let startedAt: Date
+
+    static func key(for item: DownloadItem) -> String {
+        item.season.map { "\(item.titleID)#s\($0)" } ?? item.id
+    }
+
+    /// Downloading first, then waiting, then saved; episodes in order within each.
+    static func order(_ a: DownloadItem, _ b: DownloadItem) -> Bool {
+        func rank(_ item: DownloadItem) -> Int {
+            switch item.state {
+            case .downloading: return 0
+            case .queued: return 1
+            default: return 2
+            }
+        }
+        if rank(a) != rank(b) { return rank(a) < rank(b) }
+        return (a.episodeNumber ?? 0, a.addedAt) < (b.episodeNumber ?? 0, b.addedAt)
+    }
+}
+
+enum DownloadTimeLeft: Equatable {
+    /// Not enough to go on yet.
+    case estimating
+    /// No new bytes for a while (no connection, or waiting for Wi-Fi).
+    case waiting
+    case seconds(Double)
+
+    var text: String {
+        switch self {
+        case .estimating: return "Working out time left…"
+        case .waiting: return "Waiting for a connection…"
+        case .seconds(let seconds):
+            if seconds < 60 { return "Less than a minute left" }
+            let minutes = Int((seconds / 60).rounded(.up))
+            if minutes < 60 { return "About \(minutes) min left" }
+            // Over an hour, to the nearest 5 minutes.
+            let rounded = Int((Double(minutes) / 5).rounded()) * 5
+            let h = rounded / 60, m = rounded % 60
+            return m == 0 ? "About \(h) hr left" : "About \(h) hr \(m) min left"
+        }
+    }
 }
 
 /// Which copy of a movie Download saves when there's more than one.
@@ -97,6 +158,16 @@ final class Downloads: NSObject, ObservableObject {
 
     private var retryTasks: [String: Task<Void, Never>] = [:]
     private var reconciled = false
+
+    // Download speed, for the time left (main thread only).
+    /// Recent (time, bytes saved) readings for each download in progress, newest last.
+    private var speedSamples: [String: [(time: Date, bytes: Int64)]] = [:]
+    /// When each download last got new bytes.
+    private var lastBytesAt: [String: Date] = [:]
+    /// When each download was (re)started, to tell "just started" from "stuck".
+    private var startedAt: [String: Date] = [:]
+    /// How far back the speed is worked out from.
+    static let speedWindow: TimeInterval = 30
 
     struct DownloadFailure: Error {
         let message: String
@@ -260,6 +331,7 @@ final class Downloads: NSObject, ObservableObject {
             items[href]?.state = .downloading
             return
         }
+        resetSpeed(for: href)
         if let data = resumeData(for: href) {
             removeResumeData(for: href)
             let task = session.downloadTask(withResumeData: data)
@@ -302,6 +374,7 @@ final class Downloads: NSObject, ObservableObject {
         retryTasks[href] = nil
         items[href]?.state = .paused
         save()
+        clearSpeed(for: href)
         for task in await session.allTasks where task.taskDescription == href {
             if let download = task as? URLSessionDownloadTask {
                 let data = await download.cancelByProducingResumeData()
@@ -327,6 +400,7 @@ final class Downloads: NSObject, ObservableObject {
         retryTasks[href] = nil
         items[href] = nil
         written[href] = nil
+        clearSpeed(for: href)
         save()
         for task in await session.allTasks where task.taskDescription == href { task.cancel() }
         removeResumeData(for: href)
@@ -342,6 +416,95 @@ final class Downloads: NSObject, ObservableObject {
     @MainActor
     func removeAll() async {
         for href in Array(items.keys) { await remove(href) }
+    }
+
+    // MARK: Speed and time left
+
+    private func resetSpeed(for href: String) {
+        speedSamples[href] = nil
+        lastBytesAt[href] = nil
+        startedAt[href] = Date()
+    }
+
+    private func clearSpeed(for href: String) {
+        speedSamples[href] = nil
+        lastBytesAt[href] = nil
+        startedAt[href] = nil
+    }
+
+    private func recordSpeed(_ href: String, bytes: Int64, at time: Date) {
+        var list = speedSamples[href] ?? []
+        // Started over (a new link): the old readings don't count.
+        if let last = list.last, bytes < last.bytes { list.removeAll() }
+        if list.last?.bytes != bytes { lastBytesAt[href] = time }
+        list.append((time: time, bytes: bytes))
+        // Keep one reading from just before the window, so the window is always full.
+        while list.count > 2, time.timeIntervalSince(list[1].time) > Self.speedWindow { list.removeFirst() }
+        speedSamples[href] = list
+        if startedAt[href] == nil { startedAt[href] = time }
+    }
+
+    /// Bytes a second over the last ~30 seconds, once there are at least 5 seconds to go on.
+    /// Quiet time since the last reading counts, so a stall slows the estimate down.
+    func speed(for href: String, now: Date = Date()) -> Double? {
+        guard let list = speedSamples[href], let first = list.first, let last = list.last,
+              last.time.timeIntervalSince(first.time) >= 5 else { return nil }
+        let from = max(first.time, now.addingTimeInterval(-Self.speedWindow * 1.5))
+        let elapsed = now.timeIntervalSince(from)
+        guard elapsed > 0 else { return nil }
+        // Bytes since `from` (readings are steps, so take the last one at or before it).
+        let base = list.last { $0.time <= from }?.bytes ?? first.bytes
+        return max(Double(last.bytes - base), 0) / elapsed
+    }
+
+    /// Downloads in progress, gathered for the Guide's card: one group per movie, and one per
+    /// season of a show (with any of that season's episodes already saved in the same batch).
+    /// Only while something is actually downloading (waiting or paused ones don't count).
+    var activeGroups: [DownloadGroup] {
+        let downloading = items.values.filter { $0.state == .downloading }
+        guard !downloading.isEmpty else { return [] }
+        let active = items.values.filter { $0.isActive }
+        var groups: [String: [DownloadItem]] = [:]
+        for item in active { groups[DownloadGroup.key(for: item), default: []].append(item) }
+        // Only groups with something downloading right now.
+        let keys = Set(downloading.map(DownloadGroup.key(for:)))
+        return keys.compactMap { key -> DownloadGroup? in
+            guard let running = groups[key], let first = running.first else { return nil }
+            let batchStart = running.map(\.addedAt).min() ?? Date()
+            // Episodes from the same season saved since this batch started count toward "4 of 10".
+            let saved = first.episodeID == nil ? [] : items.values.filter {
+                $0.state == .done && DownloadGroup.key(for: $0) == key && ($0.completedAt ?? .distantPast) >= batchStart
+            }
+            let all = (running + saved).sorted { DownloadGroup.order($0, $1) }
+            return DownloadGroup(id: key, titleID: first.titleID, season: first.season, items: all, startedAt: batchStart)
+        }
+        .sorted { $0.startedAt < $1.startedAt }
+    }
+
+    /// Saved and total bytes over a group, for its progress bar.
+    func progress(of group: DownloadGroup) -> (done: Int64, total: Int64) {
+        group.items.reduce((done: Int64(0), total: Int64(0))) { sum, item in
+            let total = item.totalBytes > 0 ? item.totalBytes : max(item.file.size, 0)
+            let done = item.state == .done ? total : min(written[item.id] ?? item.bytesWritten, total)
+            return (sum.done + done, sum.total + total)
+        }
+    }
+
+    /// What the Guide's card says about time: an estimate, or why there isn't one yet.
+    func timeLeft(for group: DownloadGroup, now: Date = Date()) -> DownloadTimeLeft {
+        let running = group.items.filter(\.isActive)
+        let speeds = running.compactMap { speed(for: $0.id, now: now) }
+        let lastBytes = running.compactMap { lastBytesAt[$0.id] }.max()
+        let started = running.compactMap { startedAt[$0.id] }.min()
+        // Nothing new for 20 seconds (or nothing at all 20 seconds after starting): it's waiting.
+        if let since = lastBytes ?? started, now.timeIntervalSince(since) > 20 { return .waiting }
+        let bytesPerSecond = speeds.reduce(0, +)
+        guard !speeds.isEmpty, bytesPerSecond > 1 else { return .estimating }
+        let remaining = running.reduce(Int64(0)) { sum, item in
+            let total = item.totalBytes > 0 ? item.totalBytes : max(item.file.size, 0)
+            return sum + max(total - (written[item.id] ?? item.bytesWritten), 0)
+        }
+        return .seconds(Double(remaining) / bytesPerSecond)
     }
 
     // MARK: Launch
@@ -382,6 +545,7 @@ final class Downloads: NSObject, ObservableObject {
         }
         // Keep how far it got, for "Paused 34%" and the space it takes.
         if let soFar = written.removeValue(forKey: href) { item.bytesWritten = soFar }
+        clearSpeed(for: href)
         if case .success(let saved)? = outcome {
             item.state = .done
             item.localName = saved.name
@@ -502,6 +666,7 @@ extension Downloads: URLSessionDownloadDelegate {
         lastProgress[href] = now
         DispatchQueue.main.async { [weak self] in
             guard let self, self.items[href] != nil else { return }
+            self.recordSpeed(href, bytes: totalBytesWritten, at: now)
             self.written[href] = totalBytesWritten
             if self.items[href]?.state == .queued { self.items[href]?.state = .downloading }
             if totalBytesExpectedToWrite > 0, self.items[href]?.totalBytes != totalBytesExpectedToWrite {

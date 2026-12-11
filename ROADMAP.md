@@ -1,6 +1,6 @@
 # DuoHome roadmap
 
-Phases 1–5 were ordered by how easy and certain each item is. From Phase 6 on, phases are in the order the user chose (Dec 10, 2026): sections and browser, Watch cleanup, Cloud, Live TV, offline, Smart Home, then Letterboxd (added Dec 10, 2026, as a later phase), then the Store (added Dec 11, 2026; the user chose to keep it last, as its own tab). Each phase fits in one session (Phases 7 and 8 were each built in two parts, a and b, in one session; Phase 9's Live TV was built as 9b and 9c in one session). The user added an experimental quad box for Live TV to Phase 10 (Dec 11, 2026), as 10a, before offline downloads (10b).
+Phases 1–5 were ordered by how easy and certain each item is. From Phase 6 on, phases are in the order the user chose (Dec 10, 2026): sections and browser, Watch cleanup, Cloud, Live TV, offline, Smart Home, then Letterboxd (added Dec 10, 2026, as a later phase), then the Store (added Dec 11, 2026; the user chose to keep it last, as its own tab). Each phase fits in one session (Phases 7 and 8 were each built in two parts, a and b, in one session; Phase 9's Live TV was built as 9b and 9c in one session). The user added an experimental quad box for Live TV to Phase 10 (Dec 11, 2026), as 10a, before offline downloads (10b). Phases 11 and 12 were built together on the `phase-11` branch (Dec 11, 2026), with downloads in the Guide, and merged the same day; Smart Home stays hidden until HomeKit survives sideloading.
 
 ## Phase 1: Quick wins ✅ Done (tested on the Duo, Dec 10, 2026)
 
@@ -505,9 +505,31 @@ Up to four live channels on screen at once, for watching several games together.
 - **Space:** Settings › Downloads shows space used and free; a 4K remux bigger than your free space should say there isn't room.
 - Normal streaming of a title you haven't downloaded still works, with Fit/Fill/Stretch and the Audio/Subtitles lists.
 
-## Phases 11 and 12, built together (planned)
+## Phases 11 and 12, built together ✅ Merged (Dec 11, 2026): downloads in the Guide and Letterboxd tested and working; Smart Home waits for HomeKit (hidden until then)
 
 The user chose (Dec 11, 2026) to build Phase 11 (Smart Home) and Phase 12 (Letterboxd) in the same round, plus **downloads in the Guide** (below). Phase 11 starts with its quick HomeKit test; if that test shows sideloading drops the HomeKit entitlement, the Smart Home tab waits and the rest goes ahead. If everything doesn't fit in one session, the order is: downloads in the Guide, then Letterboxd, then Smart Home.
+
+**How it went:** all three were built, in that order, on the `phase-11` branch, and build on GitHub Actions. The HomeKit test can only run on the Duo (no device here), so it ships in the same build as the Smart Home tab instead of before it: **Settings › Smart Home › HomeKit check**. If it shows the entitlement was dropped, the tab only shows that result and the rest of the build is unaffected. To give the entitlement a chance, the build now signs `DuoHome.ipa` ad hoc with it, and publishes the unsigned app as `DuoHome-without-HomeKit.ipa` in case a sideloading tool refuses the first.
+
+**What to check on the Duo (Phases 11 and 12):**
+
+- **Install:** `DuoHome.ipa` from Releases › latest. Does your sideloading tool install it? If it refuses (an error about HomeKit or entitlements), install `DuoHome-without-HomeKit.ipa` instead and note which tool and error.
+- **HomeKit check (do this first):** Settings › Smart Home › **Connect to Apple Home**. Allow access when iOS asks. What do the four lines say (Signed with HomeKit, Profile allows HomeKit, HomeKit access, Homes) and the line at the bottom? "HomeKit works: 1 home, N accessories" means the rest of the Smart Home checks can go ahead.
+- **Downloads in the Guide:** start a movie download, then press Menu: the card is on top with the poster, title, a moving bar, the percentage and "Working out time left…", then "About N min left" within a few seconds. ↑↓ reach it (the Guide still opens on its first tab row). A opens the movie's page. Download a season: "Season 2: 1 of 10" and so on. With two titles downloading, both show; with three, "+1 more". Pause everything: the card goes away (with the Guide open, the highlight stays on the same row). Airplane Mode in the middle: "Waiting for a connection…" after about 20 seconds.
+- **Letterboxd feed:** Settings › Watch › Letterboxd: the username is AChawluk and "Feed last read" is recent ("Read 50 diary entries"). Open a movie you logged recently (Disclosure Day, or The Hunger Games: Sunrise on the Reaping if they're in your library): the info line ends "You ★★★" and the line under it says "Watched Dec 7, 2026 · Letterboxd".
+- **Letterboxd export:** export your data on letterboxd.com, save the ZIP to Files, and Import it in Settings › Watch › Letterboxd. The summary gives counts of films, ratings, diary films and likes, then "Matching with TMDB…" counts up and ends with how many matched. Older movies in your library now show your stars, hearts on ones you liked, and their last watched date. Do any look wrong (the wrong film, or a rating that changed later)? The "Not found on TMDB" list shows what didn't match.
+- **Open on Letterboxd:** on a movie's page, → from Play highlights the button (and the hint line shows "→ Letterboxd"); A opens the film: in the Letterboxd app if it's installed, otherwise a new Browser tab on the film's page. Touch the button too.
+- **Smart Home tab** (if the check worked): L2/R2 reach it between Music and Browser, and the Guide lists it. Pills: Scenes, your rooms, Cameras; L1/R1 move between them. In a room with WiZ bulbs: A turns one on and off, ←/→ dim it in 10% steps (the bar and "On · 60%" follow), dimming an off bulb turns it on. The panel shows the highlighted tile bigger; drag its slider by touch. Do the bulbs answer quickly?
+- **Scenes:** A on a scene runs it ("Running …"); the panel lists what it changes.
+- **Cameras:** the Cameras pill (Blink cameras through Scrypted): the panel shows a snapshot with its time. A opens it live and full screen; how long until the picture shows? ←/→ switch cameras, Y turns sound on, B closes. Does background music pause and come back?
+- **Movie mode:** make two scenes in the Home app (say "Movie": lights dimmed, and "Movie over"). Settings › Smart Home › Movie mode: turn it on and pick them. Play a movie: the first scene runs; close the player: the second runs about 6 seconds later. Play an episode through to the next one: the lights shouldn't change in between. Live TV full screen does the same (turn "Live TV full screen counts too" off to stop that).
+- Everything else still works: the Watch rows and pages, downloads, Live TV, the Browser.
+
+**First test on the Duo (Dec 11, 2026):** downloads in the Guide and Letterboxd worked. The HomeKit check said **Signed with HomeKit: No** and **Profile allows HomeKit: No**, with HomeKit access Allowed: the sideloading tool dropped the entitlement, so, as planned, the Smart Home tab waits and the rest goes ahead.
+
+- **What changed after the test:** the Smart Home tab is now hidden (from L2/R2, the tab pills and the Guide) when this copy's signature plainly lacks HomeKit; Settings › Smart Home › HomeKit check stays, and points to Impactor.
+- **Next try for HomeKit:** install `DuoHome.ipa` with **Impactor** (github.com/claration/Impactor) from the Windows laptop over USB. Impactor reads the app's entitlements and asks Apple to turn on every capability they name on the App ID, skipping only a short list of ones free accounts can't have (HomeKit isn't on it; checked in its source, `plume_core/src/developer/v1/capabilities.rs`). Apple's capability table lists HomeKit for free Apple Developer accounts too. Then run the HomeKit check again: both lines should say Yes, and the tab appears. SideStore and Sideloadly don't ask for HomeKit (NX2Apple's notes on entitlements say the same for the memory entitlement).
+- **If that doesn't work either:** Xcode on the Mac mini with your Apple ID (Personal Team) can sign it with HomeKit. Without HomeKit at all, a later version could reach the WiZ bulbs directly on the local network and run Apple Home scenes through Shortcuts, with no entitlement; cameras would need Scrypted's own web view.
 
 ### Downloads in the Guide (asked for Dec 11, 2026)
 
@@ -518,7 +540,14 @@ While a movie or episode is downloading, the Guide (Menu) shows a **current down
 - **Controller:** A on the card opens the downloading title's page (where X pauses or carries on); with several, the first one's page. Settings › Watch › Downloads has the full list.
 - **Building it:** `Downloads` keeps a rolling download speed (bytes over the last ~30 seconds) for each active download and overall, for the time left. A new `GuideRow.downloads` sits before `.nowPlaying`, shown only while any item is `.downloading` (waiting or paused ones don't count); the root keeps the same row highlighted when the card comes or goes, as it does for Now Playing.
 
-## Phase 11: Smart Home (planned; needs a quick test first; building with Phase 12)
+**What was built:**
+
+- **Speed:** `Downloads` records (time, bytes) readings for each download as progress comes in (about twice a second) and keeps the last 30 seconds. The speed counts quiet time since the last reading, so a stall slows the estimate instead of freezing it. It needs 5 seconds of readings first ("Working out time left…"); nothing new for 20 seconds reads "Waiting for a connection…".
+- **Groups:** a movie is its own line; a show's episodes downloading from one season are one line ("Severance", "Season 2: 4 of 10", counting episodes from that season saved since the batch started), and one episode alone reads "Severance · S2:E4" with the episode's name under it. Time left is the bytes left over the group's combined speed (two files download at a time). Lines are in the order they started; the first two show, then "+N more".
+- **The card:** poster, title, detail line, a progress bar, "34% · About 12 min left" (to the nearest 5 minutes past an hour). It ticks every second. Its group header reads "Downloading".
+- **The root:** a `downloadsActive` flag, fed from `Downloads.$items` (only when something starts or stops downloading, so progress doesn't redraw the root). When rows come or go with the Guide open, the highlight stays on the same row (or, if the highlighted card went away, the row that took its place); this replaced the Now Playing-only adjustment. A, or tapping the card, closes the Guide and opens the first title's page.
+
+## Phase 11: Smart Home ✅ Built and merged with Phase 12 (Dec 11, 2026); waiting for HomeKit (the first install dropped the entitlement; next: Impactor)
 
 A tab for the apartment's Apple Home setup, driven by the controller. (Needs a name that doesn't clash with the Home tab: "Rooms" or "Smart Home".)
 
@@ -528,7 +557,20 @@ A tab for the apartment's Apple Home setup, driven by the controller. (Needs a n
   - Scenes, and camera tiles: Scrypted/Blink cameras in Apple Home, through HomeKit's live camera view.
 - **Movie mode:** a scene that runs automatically when something starts playing in Watch (for example, dim the lights), and another when it stops. Each can be picked or turned off in Settings.
 
-## Phase 12: Letterboxd (planned; building with Phase 11)
+**Decided when building (Dec 11, 2026):** the tab is named **Smart Home** (the user's choice), between Music and Browser. The quick test is in the same build as the tab, since it can only run on the Duo (see "How it went" above).
+
+**What was built:**
+
+- **Signing:** `Support/DuoHome.entitlements` (HomeKit) is set as the project's entitlements, and `scripts/ci-build.sh` now ad hoc signs the app with it (anything nested first) after the SDK patch: that's `DuoHome.ipa`. The unsigned app, as before, is also zipped as `DuoHome-without-HomeKit.ipa`, and the workflow publishes both. Checked in the build log: the signature carries `com.apple.developer.homekit`. `NSHomeKitUsageDescription` is in the Info.plist.
+- **HomeKit check** (Settings › Smart Home): whether the running app's signature has the entitlement (Security's `SecTaskCopyValueForEntitlement`, found at run time), whether the provisioning profile the sideloading tool embedded (`embedded.mobileprovision`) allows it, with the profile's name, team and expiry, HomeKit permission, and each home's rooms, accessories, scenes and cameras, then a one-line verdict. HomeKit isn't started when the signature plainly lacks the entitlement (the tab says why, with a "Try anyway" button).
+- **The tab:** HomeKit starts (and iOS asks permission) the first time Smart Home opens. Pills: Scenes (Apple's built-in ones first, automation-owned ones hidden), each room with something in it (the default room last), and Cameras. One tile per supported service: lights, switches, outlets, fans and air purifiers, blinds, thermostats and heater-coolers, locks, garage doors, and temperature, humidity, light, motion, occupancy, contact, leak, smoke, CO and air quality sensors; cameras get their own tile. Accessories with one service use the accessory's name, others each service's name, minus the room's name. Unreachable ones are dimmed ("No response").
+- **Controls:** ↑/↓ move, A toggles (power, a fan's Active, a blind 0/100; runs a scene; opens a camera), ←/→ change brightness, fan speed or blind position by a tenth of the range, or a thermostat by half a degree (from the characteristic's own min, max and step). Values show straight away and are written after 0.18 seconds of no presses, so a run of presses is one write. Locks and garage doors are read-only ("Open the Home app…"). X reads every value again; Y switches homes. Every value is read when the home loads and HomeKit notifications keep tiles live.
+- **Panel:** the highlighted tile big (icon, name, room and state), a touch slider for anything ←/→ can change, a scene's accessories (from its write actions), or a camera's latest snapshot (a new one asked for at most every 20 seconds).
+- **Cameras:** A opens a full-screen live view (`HMCameraView` on the camera's stream), muted to start; ←/→ switch cameras, Y sound, B closes; background music pauses. A stream that stops says why, with Try again.
+- **Movie mode** (Settings › Smart Home): on/off, a scene for "starts playing" and one for "stops", and "Live TV full screen counts too" (on by default). The video player and Live TV full screen (or the quad box) report playing; the start scene runs once per stretch of watching, and the stop scene 6 seconds after the last one stops, cancelled if something starts again. If movie mode is set up, HomeKit starts at launch so scenes can run right away.
+- **Tabs:** `AppSection.smartHome` keeps the old raw values (it's new at the end) and a custom `allCases` puts it before the Browser. It has its own wallpaper slot, starting from Home's.
+
+## Phase 12: Letterboxd ✅ Done (tested and merged, Dec 11, 2026)
 
 The user rates movies on Letterboxd. Their own rating goes on movie pages, and a button opens the film on Letterboxd for the community average.
 
@@ -540,6 +582,17 @@ The user rates movies on Letterboxd. Their own rating goes on movie pages, and a
 - **"Open on Letterboxd"** on movie pages, for the average score: Letterboxd's API is by application only, so DuoHome doesn't fetch the average itself. The button opens `letterboxd.com/tmdb/<TMDB ID>/`, which Letterboxd sends on to the film's page (in the Letterboxd app if it's installed, otherwise in DuoHome's Browser). With a controller, → from Play reaches it.
 - **Settings › Letterboxd:** your username, the import, when the feed was last read, and how many films have a rating.
 - **Maybe later:** Watch rows from your ratings ("Your 5 Stars", "Liked on Letterboxd", "Rated Below 2½"), and showing the average on the page itself by reading it from the film's public page (no API, so it could break when Letterboxd changes its site).
+
+**Checked when building (Dec 11, 2026):** the user's feed (`letterboxd.com/AChawluk/rss/`) has 50 diary entries, each with `letterboxd:watchedDate`, `letterboxd:rewatch`, `letterboxd:filmTitle`, `letterboxd:filmYear`, `letterboxd:memberRating`, `letterboxd:memberLike` and `tmdb:movieId`, and no lists. `letterboxd.com/tmdb/<TMDB ID>/` goes to the film's page (checked with Disclosure Day, TMDB 1275779), and that page names the Letterboxd app.
+
+**What was built:**
+
+- **The store** (`Letterboxd/Letterboxd.swift`): your feed entries by TMDB ID, the export by title and year, and the export's matches to TMDB IDs, saved in `letterboxd.json`. Each film keeps its rating with when it was set, the last watched day (and rewatch), and the like with when it was set; merging keeps the newer of each, so a feed entry beats an older export rating and the other way round.
+- **The feed** is read on launch and every 3 hours while DuoHome is open (Settings › Read my feed now too). The username starts as **AChawluk**. Entries from someone else's feed are only replaced once a different username's feed is actually read, so editing the field loses nothing.
+- **The import** takes the export's **ZIP itself** (a small ZIP reader, `ZipReader.swift`, using Apple's Compression), its unzipped folder, or the CSV files: `ratings.csv` (current ratings), `diary.csv` (watched days, rewatches, and a rating for a film missing from ratings.csv) and `likes/films.csv` (hearts). Lists, reviews, watched.csv and deleted entries are skipped. CSV fields with commas, quotes and line breaks are read properly.
+- **Matching:** titles are compared lowercased with accents and punctuation dropped and "&" as "and". First your library (the year, or a year either side), then a TMDB search (`/search/movie` with the year), one at a time with a short pause, saved every 25. Settings shows progress, how many matched, a "Not found on TMDB" list, and Match again for any left by a dropped connection.
+- **Movie pages:** "You ★★★½ ♥" after the TMDB rating in the info line, and "Watched Mar 3, 2026 (rewatch) · Letterboxd" under it. **Open on Letterboxd** next to Play (shorter label when space is tight): it tries the Letterboxd app (a universal link only), and otherwise opens a new tab in DuoHome's Browser, closing the page and switching to the Browser. With a controller, → from Play reaches it (← back), A opens, and the hint line says "→ Letterboxd".
+- **Settings › Watch › Letterboxd:** username, feed status, the import, matching, films with a rating and rated movies in your library, and Clear.
 
 ## Phase 13: Store (planned, after Letterboxd; needs quick checks first)
 
@@ -631,6 +684,8 @@ Asked for on Dec 11, 2026: a Store page for finding new games to play with a con
 - **Discord in the Guide:** a more seamless integration when you press Menu, rather than a separate tile or full-screen panel. Ideas to explore: a Discord row in the Guide with unread counts and your voice channel, and the web client as a side panel next to the current tab. Details to be decided.
 
 ## Test results (Dec 10, 2026)
+
+- Phases 11 and 12 (Dec 11, 2026): downloads in the Guide and Letterboxd worked on the Duo. HomeKit check: signed with HomeKit No, profile allows HomeKit No, HomeKit access Allowed. The sideloading tool dropped the entitlement; Smart Home waits (next: install with Impactor).
 
 - Bundle ID launch (`com.apple.mobilesafari`): **works** on the user's iPhone Duo.
 - Universal "DuoHome Open" shortcut with Shortcut Input: **fails**. "Open app failed because no app was specified."
