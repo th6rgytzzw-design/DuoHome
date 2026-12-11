@@ -358,8 +358,12 @@ final class Downloads: NSObject, ObservableObject {
     func reconnect() async {
         guard !reconciled else { return }
         reconciled = true
+        _ = session
+        // Downloads stopped while the app was closed report in (with what they'd saved) just
+        // after the session reconnects; give them a moment so they carry on rather than start over.
+        try? await Task.sleep(nanoseconds: 2_000_000_000)
         let running = Set(await session.allTasks.compactMap(\.taskDescription))
-        for (href, item) in items where item.isActive && !running.contains(href) {
+        for (href, item) in items where item.isActive && !running.contains(href) && retryTasks[href] == nil {
             await start(href)
         }
     }
@@ -376,7 +380,8 @@ final class Downloads: NSObject, ObservableObject {
             }
             return
         }
-        written[href] = nil
+        // Keep how far it got, for "Paused 34%" and the space it takes.
+        if let soFar = written.removeValue(forKey: href) { item.bytesWritten = soFar }
         if case .success(let saved)? = outcome {
             item.state = .done
             item.localName = saved.name
@@ -390,7 +395,11 @@ final class Downloads: NSObject, ObservableObject {
             return
         }
         // Paused on purpose: pause() keeps the resume data.
-        if item.state == .paused { return }
+        if item.state == .paused {
+            items[href] = item
+            save()
+            return
+        }
 
         if let resumeData { saveResumeData(resumeData, for: href) }
         if case .failure(let failure)? = outcome, failure.restart {
