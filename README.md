@@ -196,7 +196,7 @@ A channel counts as **Recently Watched** after ten seconds full screen.
 |---|---|
 | ← / → | The previous / next show in the row (it scrolls through time; there's no catch-up, so it stops at now) |
 | ↑ / ↓ | Change channel (the preview follows) |
-| L1 / R1 | Change category (Favorites first when you have some) |
+| L1 / R1 | Change category (the guide opens on the channel playing, or on Favorites when you have some) |
 | A | Watch full screen |
 | Y | Add to Favorites, or remove |
 | B | Back to now |
