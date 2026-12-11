@@ -15,7 +15,9 @@ enum DetailFocus: Hashable {
 ///
 /// With a controller: ↑/↓ move between Play, the episodes and the collection row, and past the
 /// last of them ↓ scrolls a screen at a time (↑ comes back). The right stick scrolls the page
-/// freely, so the cast, crew and versions can be reached too.
+/// freely, so the cast, crew and versions can be reached too. X downloads what's highlighted
+/// (the movie, an episode, or on a show's Play button the whole season), and pauses or carries
+/// on a download in progress; Y twice removes a download.
 struct MediaDetailView: View {
     let title: MediaTitle
     let isActive: Bool
@@ -39,6 +41,12 @@ struct MediaDetailView: View {
     /// Asks the page to scroll back to whatever has focus.
     @State private var focusScrollTick = 0
     @State private var scroller = PageScroller()
+    /// Y was pressed once on this download; a second Y removes it.
+    @State private var removeArmed: String?
+    @State private var removeArmTask: Task<Void, Never>?
+    /// Downloads the touch Remove button asks about.
+    @State private var pendingRemoval: (hrefs: [String], label: String)?
+    @State private var showRemoveDialog = false
 
     init(title: MediaTitle, isActive: Bool, initialFocus: DetailFocus? = nil,
          onPlay: @escaping (PlaybackRequest) -> Void,
@@ -140,6 +148,13 @@ struct MediaDetailView: View {
             // Older movies learn their collection here if the background pass hasn't got to them.
             await media.prepareCollection(for: title)
         }
+        .confirmationDialog("Remove the download of \(pendingRemoval?.label ?? "this")?",
+                            isPresented: $showRemoveDialog, titleVisibility: .visible) {
+            Button("Remove download", role: .destructive) {
+                if let removal = pendingRemoval { remove(removal.hrefs, label: removal.label) }
+            }
+        }
+        .onDisappear { removeArmTask?.cancel() }
     }
 
     private func scroll(to target: DetailFocus, proxy: ScrollViewProxy, animated: Bool = true) {
@@ -215,11 +230,37 @@ struct MediaDetailView: View {
                         .buttonStyle(.glass)
                         .controlSize(.large)
                     }
+
+                    if title.kind != .show, let file = Downloads.shared.preferredFile(for: title) {
+                        DownloadButton(file: file, glyph: controllerConnected && focus == .play ? "X" : nil) {
+                            toggleDownload(file, episode: nil)
+                        }
+                        if Downloads.shared.item(for: file) != nil {
+                            Button {
+                                askToRemove([file.href], label: title.title)
+                            } label: {
+                                Image(systemName: "trash")
+                                    .font(.system(size: 15, weight: .semibold))
+                            }
+                            .buttonStyle(.glass)
+                            .controlSize(.large)
+                        }
+                    }
                 }
             }
             if let resume, resume.fraction > 0 {
                 ProgressBar(fraction: resume.fraction)
                     .frame(width: 220, height: 4)
+            }
+            if controllerConnected && !title.files.isEmpty || controllerConnected && !title.playableEpisodes.isEmpty {
+                HStack(spacing: 14) {
+                    Hint(glyph: "X", text: title.kind == .show ? "Download (season, or the episode)" : "Download")
+                    Hint(glyph: "Y Y", text: "Remove download")
+                }
+                .font(.system(size: 12, weight: .semibold, design: .rounded))
+                .foregroundStyle(Theme.text.opacity(0.7))
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
             }
             if let tagline = title.tagline, !tagline.isEmpty {
                 Text(tagline)
@@ -280,6 +321,21 @@ struct MediaDetailView: View {
                         .buttonStyle(.plain)
                     }
                     if controllerConnected && seasons.count > 1 { ButtonGlyph("R1").foregroundStyle(Theme.text.opacity(0.6)) }
+                    SeasonDownloadButton(title: title, season: season,
+                                         glyph: controllerConnected && focus == .play ? "X" : nil) {
+                        toggleSeason(season)
+                    }
+                    if !seasonDownloads(season).isEmpty {
+                        Button {
+                            askToRemove(seasonDownloads(season), label: "season \(season)")
+                        } label: {
+                            Image(systemName: "trash")
+                                .font(.system(size: 14, weight: .semibold))
+                                .padding(.horizontal, 4)
+                                .padding(.vertical, 4)
+                        }
+                        .buttonStyle(.glass)
+                    }
                 }
                 .padding(.vertical, 4)
             }
@@ -301,6 +357,22 @@ struct MediaDetailView: View {
                 .onTapGesture {
                     focus = .episode(index)
                     play(episode)
+                }
+                .contextMenu {
+                    if let file = episode.file {
+                        Button {
+                            toggleDownload(file, episode: episode)
+                        } label: {
+                            Label(episodeMenuTitle(file), systemImage: "arrow.down.circle")
+                        }
+                        if Downloads.shared.item(for: file) != nil {
+                            Button(role: .destructive) {
+                                remove([file.href], label: episode.code)
+                            } label: {
+                                Label("Remove download", systemImage: "trash")
+                            }
+                        }
+                    }
                 }
             }
         }
@@ -397,22 +469,35 @@ struct MediaDetailView: View {
             Text("Versions")
                 .font(.system(size: 20, weight: .bold, design: .rounded))
             ForEach(title.files.sorted { $0.size > $1.size }) { file in
-                Button {
-                    onPlay(PlaybackRequest(file: file, heading: title.title, subheading: nil, startAt: 0))
-                } label: {
-                    HStack {
-                        Image(systemName: "play.circle")
-                        Text(file.name).lineLimit(1)
-                        Spacer()
-                        Text(ByteCountFormatter.string(fromByteCount: file.size, countStyle: .file))
-                            .foregroundStyle(Theme.text.opacity(0.6))
+                HStack(spacing: 8) {
+                    Button {
+                        onPlay(PlaybackRequest(file: file, heading: title.title, subheading: nil, startAt: 0))
+                    } label: {
+                        HStack {
+                            Image(systemName: "play.circle")
+                            Text(file.name).lineLimit(1)
+                            Spacer()
+                            DownloadMark(file: file, size: 15)
+                            Text(ByteCountFormatter.string(fromByteCount: file.size, countStyle: .file))
+                                .foregroundStyle(Theme.text.opacity(0.6))
+                        }
+                        .font(.system(size: 13, weight: .medium, design: .rounded))
+                        .padding(.horizontal, 12)
+                        .padding(.vertical, 9)
+                        .glassEffect(.regular, in: .rect(cornerRadius: 12))
                     }
-                    .font(.system(size: 13, weight: .medium, design: .rounded))
-                    .padding(.horizontal, 12)
-                    .padding(.vertical, 9)
-                    .glassEffect(.regular, in: .rect(cornerRadius: 12))
+                    .buttonStyle(.plain)
+                    // Each copy can be downloaded on its own (a smaller one saves space).
+                    Button {
+                        toggleDownload(file, episode: nil)
+                    } label: {
+                        Image(systemName: Downloads.shared.item(for: file) == nil ? "arrow.down.circle" : "arrow.down.circle.fill")
+                            .font(.system(size: 18, weight: .semibold))
+                            .padding(8)
+                            .glassEffect(.regular, in: .circle)
+                    }
+                    .buttonStyle(.plain)
                 }
-                .buttonStyle(.plain)
             }
         }
     }
@@ -429,6 +514,170 @@ struct MediaDetailView: View {
         guard let request = media.request(for: episode, in: title) else { return }
         Haptics.launch()
         onPlay(request)
+    }
+
+    // MARK: Downloads
+
+    private enum DownloadTarget {
+        case file(MediaFile, EpisodeInfo?)
+        case season(Int)
+    }
+
+    /// What X and Y act on: the movie, the highlighted episode, or on a show's Play button the
+    /// season showing.
+    private var focusedDownloadTarget: DownloadTarget? {
+        switch focus {
+        case .play:
+            if title.kind == .show {
+                return title.seasonNumbers.isEmpty ? nil : .season(season)
+            }
+            return Downloads.shared.preferredFile(for: title).map { DownloadTarget.file($0, nil) }
+        case .episode(let index):
+            let episodes = seasonEpisodes
+            guard episodes.indices.contains(index), let file = episodes[index].file else { return nil }
+            return .file(file, episodes[index])
+        case .collection:
+            return nil
+        }
+    }
+
+    private func downloadFocused() {
+        switch focusedDownloadTarget {
+        case .file(let file, let episode)?: toggleDownload(file, episode: episode)
+        case .season(let number)?: toggleSeason(number)
+        case nil: Haptics.bump()
+        }
+    }
+
+    private func episodeMenuTitle(_ file: MediaFile) -> String {
+        switch Downloads.shared.item(for: file)?.state {
+        case nil: return "Download episode"
+        case .queued?, .downloading?: return "Pause download"
+        case .paused?, .failed?: return "Carry on downloading"
+        case .done?: return "Downloaded"
+        }
+    }
+
+    /// Downloads a file, or pauses or carries on one that has started.
+    private func toggleDownload(_ file: MediaFile, episode: EpisodeInfo?) {
+        let downloads = Downloads.shared
+        let name = episode?.code ?? title.title
+        switch downloads.item(for: file)?.state {
+        case nil:
+            Haptics.select()
+            let title = self.title
+            Task { @MainActor in
+                if let problem = await downloads.download(file, title: title, episode: episode) {
+                    onMessage(problem)
+                } else {
+                    onMessage("Downloading \(name) (\(ByteCountFormatter.string(fromByteCount: file.size, countStyle: .file)))")
+                }
+            }
+        case .queued?, .downloading?:
+            Haptics.select()
+            Task { @MainActor in await downloads.pause(file.href) }
+            onMessage("Paused \(name)")
+        case .paused?, .failed?:
+            Haptics.select()
+            Task { @MainActor in await downloads.resume(file.href) }
+            onMessage("Downloading \(name) again")
+        case .done?:
+            Haptics.bump()
+            onMessage(controllerConnected ? "\(name) is downloaded. Press Y twice to remove it." : "\(name) is downloaded.")
+        }
+    }
+
+    /// The season's episodes that aren't downloaded start (paused ones carry on); if they're
+    /// all on their way, they pause.
+    private func toggleSeason(_ number: Int) {
+        let downloads = Downloads.shared
+        let files = title.episodes(inSeason: number).compactMap(\.file)
+        guard !files.isEmpty else { Haptics.bump(); return }
+        let states = files.map { downloads.item(for: $0)?.state }
+        let waiting = states.filter { $0 == nil || $0 == .paused || $0 == .failed }.count
+        if waiting > 0 {
+            Haptics.select()
+            let title = self.title
+            Task { @MainActor in
+                if let problem = await downloads.download(season: number, of: title) {
+                    onMessage(problem)
+                } else {
+                    onMessage("Downloading season \(number): \(waiting) \(waiting == 1 ? "episode" : "episodes")")
+                }
+            }
+        } else if states.contains(where: { $0 == .queued || $0 == .downloading }) {
+            Haptics.select()
+            Task { @MainActor in
+                for file in files where downloads.item(for: file)?.isActive == true {
+                    await downloads.pause(file.href)
+                }
+            }
+            onMessage("Paused season \(number)")
+        } else {
+            Haptics.bump()
+            onMessage(controllerConnected ? "Season \(number) is downloaded. Press Y twice to remove it." : "Season \(number) is downloaded.")
+        }
+    }
+
+    /// The season's downloads (finished or not).
+    private func seasonDownloads(_ number: Int) -> [String] {
+        title.episodes(inSeason: number).compactMap(\.file)
+            .filter { Downloads.shared.item(for: $0) != nil }
+            .map(\.href)
+    }
+
+    /// Y: the first press asks, a second within three seconds removes.
+    private func removeFocused() {
+        let downloads = Downloads.shared
+        let key: String
+        let hrefs: [String]
+        let label: String
+        switch focusedDownloadTarget {
+        case .file(let file, let episode)?:
+            key = file.href
+            hrefs = downloads.item(for: file) != nil ? [file.href] : []
+            label = episode?.code ?? title.title
+        case .season(let number)?:
+            key = "season-\(number)"
+            hrefs = seasonDownloads(number)
+            label = "season \(number)"
+        case nil:
+            Haptics.bump()
+            return
+        }
+        guard !hrefs.isEmpty else {
+            Haptics.bump()
+            onMessage("Nothing downloaded here")
+            return
+        }
+        if removeArmed == key {
+            removeArmTask?.cancel()
+            removeArmed = nil
+            remove(hrefs, label: label)
+        } else {
+            Haptics.tick()
+            removeArmed = key
+            let bytes = hrefs.compactMap { downloads.items[$0] }.reduce(Int64(0)) { $0 + max($1.totalBytes, $1.file.size) }
+            onMessage("Press Y again to remove \(label) (\(ByteCountFormatter.string(fromByteCount: bytes, countStyle: .file)))")
+            removeArmTask?.cancel()
+            removeArmTask = Task { @MainActor in
+                try? await Task.sleep(nanoseconds: 3_000_000_000)
+                if !Task.isCancelled { removeArmed = nil }
+            }
+        }
+    }
+
+    private func askToRemove(_ hrefs: [String], label: String) {
+        pendingRemoval = (hrefs, label)
+        showRemoveDialog = true
+    }
+
+    private func remove(_ hrefs: [String], label: String) {
+        Haptics.select()
+        Task { @MainActor in
+            for href in hrefs { await Downloads.shared.remove(href) }
+        }
+        onMessage("Removed the download of \(label)")
     }
 
     /// A collection poster: its page if it's in your library, otherwise a short note.
@@ -477,6 +726,10 @@ struct MediaDetailView: View {
             }
         case .l1, .r1:
             switchSeason(by: button == .l1 ? -1 : 1)
+        case .x:
+            downloadFocused()
+        case .y:
+            removeFocused()
         default:
             break
         }
@@ -653,6 +906,9 @@ private struct EpisodeRow: View {
                         .font(.system(size: 16, weight: .bold, design: .rounded))
                         .lineLimit(1)
                     Spacer(minLength: 8)
+                    if let file = episode.file {
+                        DownloadMark(file: file, size: 16)
+                    }
                     if let runtime = episode.runtime, runtime > 0 {
                         Text(MediaTitle.formatRuntime(runtime))
                             .font(.system(size: 13, weight: .medium, design: .rounded))
@@ -691,5 +947,114 @@ struct ProgressBar: View {
                 Capsule().fill(Theme.progress).frame(width: g.size.width * min(max(fraction, 0), 1))
             }
         }
+    }
+}
+
+/// Download / Downloading 34% / Paused / Downloaded, for a movie.
+private struct DownloadButton: View {
+    let file: MediaFile
+    let glyph: String?
+    let action: () -> Void
+
+    @ObservedObject private var downloads = Downloads.shared
+
+    var body: some View {
+        let item = downloads.item(for: file)
+        Button(action: action) {
+            HStack(spacing: 8) {
+                icon(item)
+                Text(label(item))
+                    .monospacedDigit()
+                    .lineLimit(1)
+                if let glyph { ButtonGlyph(glyph) }
+            }
+            .font(.system(size: 15, weight: .semibold, design: .rounded))
+        }
+        .buttonStyle(.glass)
+        .controlSize(.large)
+    }
+
+    @ViewBuilder
+    private func icon(_ item: DownloadItem?) -> some View {
+        if let item {
+            switch item.state {
+            case .queued, .downloading: DownloadRing(fraction: downloads.fraction(for: item), size: 16)
+            case .paused: Image(systemName: "pause.circle")
+            case .failed: Image(systemName: "arrow.clockwise.circle")
+            case .done: Image(systemName: "checkmark.circle.fill")
+            }
+        } else {
+            Image(systemName: "arrow.down.circle")
+        }
+    }
+
+    private func label(_ item: DownloadItem?) -> String {
+        guard let item else {
+            return "Download · " + ByteCountFormatter.string(fromByteCount: file.size, countStyle: .file)
+        }
+        let percent = Int((downloads.fraction(for: item) * 100).rounded(.down))
+        switch item.state {
+        case .queued: return item.attempts > 0 ? "Retrying · \(percent)%" : "Waiting"
+        case .downloading: return "Downloading \(percent)%"
+        case .paused: return "Paused \(percent)%"
+        case .failed: return "Retry download"
+        case .done: return "Downloaded"
+        }
+    }
+}
+
+/// The season's download button, next to the season pills.
+private struct SeasonDownloadButton: View {
+    let title: MediaTitle
+    let season: Int
+    let glyph: String?
+    let action: () -> Void
+
+    @ObservedObject private var downloads = Downloads.shared
+
+    var body: some View {
+        let files = title.episodes(inSeason: season).compactMap(\.file)
+        let items = files.compactMap { downloads.item(for: $0) }
+        let done = items.filter { $0.state == .done }.count
+        let active = items.filter(\.isActive)
+        Button(action: action) {
+            HStack(spacing: 6) {
+                if !active.isEmpty {
+                    DownloadRing(fraction: fraction(items), size: 14, lineWidth: 2)
+                } else {
+                    Image(systemName: done == files.count && !files.isEmpty ? "checkmark.circle.fill" : "arrow.down.circle")
+                }
+                Text(label(total: files.count, done: done, active: active.count, items: items))
+                    .monospacedDigit()
+                    .lineLimit(1)
+                if let glyph { ButtonGlyph(glyph) }
+            }
+            .font(.system(size: 14, weight: .semibold, design: .rounded))
+            .padding(.horizontal, 12)
+            .padding(.vertical, 7)
+            .glassEffect(.regular, in: .capsule)
+        }
+        .buttonStyle(.plain)
+    }
+
+    private func fraction(_ items: [DownloadItem]) -> Double {
+        var done: Double = 0
+        var total: Double = 0
+        for item in items {
+            let size = Double(max(item.totalBytes, item.file.size, 1))
+            total += size
+            done += size * downloads.fraction(for: item)
+        }
+        return total > 0 ? done / total : 0
+    }
+
+    private func label(total: Int, done: Int, active: Int, items: [DownloadItem]) -> String {
+        if total > 0 && done == total { return "Season downloaded" }
+        if active > 0 { return "Downloading \(done) of \(total) · \(Int((fraction(items) * 100).rounded(.down)))%" }
+        if items.isEmpty {
+            let bytes = title.episodes(inSeason: season).compactMap(\.file).reduce(Int64(0)) { $0 + max($1.size, 0) }
+            return "Download season · " + ByteCountFormatter.string(fromByteCount: bytes, countStyle: .file)
+        }
+        return "\(done) of \(total) downloaded · Download the rest"
     }
 }

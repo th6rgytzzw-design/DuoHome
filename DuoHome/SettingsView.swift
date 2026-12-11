@@ -36,6 +36,13 @@ struct SettingsView: View {
         return "\(liveTV.channels.count) channels"
     }
 
+    private var downloadsStatus: String {
+        let downloads = Downloads.shared
+        let count = downloads.items.count
+        guard count > 0 else { return "None" }
+        return "\(count) · " + ByteCountFormatter.string(fromByteCount: downloads.bytesUsed, countStyle: .file)
+    }
+
     private var version: String {
         let short = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "?"
         let build = Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "?"
@@ -95,6 +102,16 @@ struct SettingsView: View {
                         Text(message).font(.footnote).foregroundStyle(.secondary)
                     case .idle:
                         EmptyView()
+                    }
+                    NavigationLink {
+                        DownloadsSettingsView()
+                            .environmentObject(media)
+                    } label: {
+                        LabeledContent {
+                            Text(downloadsStatus)
+                        } label: {
+                            Label("Downloads", systemImage: "arrow.down.circle")
+                        }
                     }
                 } header: {
                     Text("Watch (TorBox WebDAV)")

@@ -189,6 +189,10 @@ struct RootView: View {
             await CloudGear.fillMissingIDs(in: store)
         }
         .task {
+            // Downloads still running from before carry on; ones that were cut off start again.
+            await Downloads.shared.reconnect()
+        }
+        .task {
             if media.isConfigured && media.needsRefresh {
                 await media.scan()
             } else if media.isConfigured {

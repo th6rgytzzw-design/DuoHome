@@ -49,6 +49,7 @@ final class MediaLibrary: ObservableObject {
     private let progressURL: URL
     private let collectionsURL: URL
     private var progressSaveTask: Task<Void, Never>?
+    private var downloadsWatch: AnyCancellable?
 
     private struct MatchRef: Codable {
         var tmdbID: Int?
@@ -73,6 +74,18 @@ final class MediaLibrary: ObservableObject {
         password = Keychain.get("media.password") ?? ""
         tmdbKey = Keychain.get("media.tmdbKey") ?? ""
         load()
+        Downloads.shared.media = self
+        // The Downloads row (and what Play picks) change when a download starts, finishes or
+        // is removed.
+        downloadsWatch = Downloads.shared.$items
+            .map { items in items.mapValues(\.state) }
+            .removeDuplicates()
+            .dropFirst()
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] _ in
+                self?.rowCache = nil
+                self?.objectWillChange.send()
+            }
     }
 
     var isConfigured: Bool {
@@ -167,11 +180,34 @@ final class MediaLibrary: ObservableObject {
         WebDAVClient(server: server, username: username, password: password)
     }
 
-    /// A URL VLC can open. If the server redirects to a CDN link, use that directly;
-    /// otherwise put the login in the URL so VLC can authenticate.
+    /// A URL VLC can open: the downloaded copy if there is one. Otherwise, if the server
+    /// redirects to a CDN link, use that directly; if not, put the login in the URL so VLC can
+    /// authenticate.
     func playableURL(for file: MediaFile) async -> URL? {
+        if let local = Downloads.shared.localURL(for: file) { return local }
         guard let dav = webDAV, let direct = dav.url(forPath: file.href) else { return nil }
+        if let target = await redirectTarget(for: direct, dav: dav) { return target }
 
+        var comps = URLComponents(url: direct, resolvingAgainstBaseURL: false)
+        comps?.user = username
+        comps?.password = password
+        return comps?.url ?? direct
+    }
+
+    /// For a download: the CDN link the server sends the file from, or the WebDAV address with
+    /// the login in a header.
+    func downloadRequest(for file: MediaFile) async -> URLRequest? {
+        guard let dav = webDAV, let direct = dav.url(forPath: file.href) else { return nil }
+        if let target = await redirectTarget(for: direct, dav: dav) {
+            return URLRequest(url: target)
+        }
+        var request = URLRequest(url: direct)
+        request.setValue(dav.authorizationHeader, forHTTPHeaderField: "Authorization")
+        return request
+    }
+
+    /// Where the server redirects a file to, if it does.
+    private func redirectTarget(for direct: URL, dav: WebDAVClient) async -> URL? {
         var probe = URLRequest(url: direct, timeoutInterval: 20)
         probe.httpMethod = "GET"
         probe.setValue("bytes=0-0", forHTTPHeaderField: "Range")
@@ -185,11 +221,7 @@ final class MediaLibrary: ObservableObject {
            let target = URL(string: location, relativeTo: direct)?.absoluteURL {
             return target
         }
-
-        var comps = URLComponents(url: direct, resolvingAgainstBaseURL: false)
-        comps?.user = username
-        comps?.password = password
-        return comps?.url ?? direct
+        return nil
     }
 
     // MARK: Watch progress
@@ -214,11 +246,15 @@ final class MediaLibrary: ObservableObject {
     func resumeTarget(for title: MediaTitle) -> ResumeTarget? {
         switch title.kind {
         case .movie, .other:
-            guard let file = title.bestFile ?? title.files.first else { return nil }
+            // A downloaded copy plays first, so Play works with no connection.
+            let local = title.files.first { Downloads.shared.isDownloaded($0) }
+            guard let file = local ?? title.bestFile ?? title.files.first else { return nil }
             let saved = title.files.compactMap { f in progress[f.href].map { (f, $0) } }
                 .max { $0.1.updatedAt < $1.1.updatedAt }
             if let saved, saved.1.isStarted {
-                return ResumeTarget(file: saved.0, episode: nil, startAt: max(0, saved.1.position - 5), fraction: saved.1.fraction)
+                // Another version is downloaded: resume that one at the same point.
+                let resumeFile = local == nil || Downloads.shared.isDownloaded(saved.0) ? saved.0 : file
+                return ResumeTarget(file: resumeFile, episode: nil, startAt: max(0, saved.1.position - 5), fraction: saved.1.fraction)
             }
             return ResumeTarget(file: file, episode: nil, startAt: 0, fraction: 0)
 
@@ -459,6 +495,36 @@ final class MediaLibrary: ObservableObject {
                 let titleID = "unmatched-\(file.href)"
                 built[titleID] = unmatchedTitle(id: titleID, name: ReleaseParser.displayName(for: file.name), year: nil,
                                                 files: [file], added: file.modified ?? Date())
+            }
+
+            // Downloads stay watchable after they leave TorBox: their titles, files and episodes
+            // are kept from before.
+            let downloaded = Set(Downloads.shared.items.values.filter { $0.state == .done }.map(\.id))
+            for (id, previous) in old {
+                let keptFiles = previous.files.filter { downloaded.contains($0.href) }
+                let keptEpisodes = previous.episodes.filter { $0.file.map { downloaded.contains($0.href) } ?? false }
+                guard !keptFiles.isEmpty || !keptEpisodes.isEmpty else { continue }
+                if var current = built[id] {
+                    let have = Set(current.files.map(\.href))
+                    current.files += keptFiles.filter { !have.contains($0.href) }
+                    for episode in keptEpisodes where !current.episodes.contains(where: { $0.file?.href == episode.file?.href }) {
+                        if let index = current.episodes.firstIndex(where: { $0.id == episode.id }) {
+                            if current.episodes[index].file == nil { current.episodes[index].file = episode.file }
+                        } else {
+                            current.episodes.append(episode)
+                        }
+                    }
+                    built[id] = current
+                } else {
+                    var kept = previous
+                    kept.files = keptFiles
+                    kept.episodes = previous.episodes.map { episode in
+                        var episode = episode
+                        if let file = episode.file, !downloaded.contains(file.href) { episode.file = nil }
+                        return episode
+                    }
+                    built[id] = kept
+                }
             }
 
             // Keep "Recently Added" stable across rescans.

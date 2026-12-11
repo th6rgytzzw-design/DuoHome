@@ -205,8 +205,10 @@ struct MediaRowItem: Identifiable, Equatable {
 }
 
 enum TMDBImage {
+    /// A TMDB picture, or the copy saved with a download (so it shows with no connection).
     static func url(_ path: String?, size: String) -> URL? {
         guard let path, !path.isEmpty else { return nil }
+        if let local = OfflineArt.localURL(path: path, size: size) { return local }
         return URL(string: "https://image.tmdb.org/t/p/\(size)\(path)")
     }
 }
