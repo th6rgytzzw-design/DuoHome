@@ -1,0 +1,32 @@
+name: Catalog probe (temporary)
+on:
+  push:
+    branches: [catalog-probe]
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Probe GeForce NOW catalog endpoints
+        run: |
+          Q1='{ apps(country:"US", language:"en_US") { pageInfo { endCursor hasNextPage } items { id title variants { id appStore } } } }'
+          Q2='{ apps(country:"US", language:"en_US") { numberReturned pageInfo { endCursor hasNextPage } items { title variants { id appStore } } } }'
+          IOSUA='DuoHome/1 CFNetwork/3826.500.111 Darwin/25.0.0'
+          show() { echo "status: $1"; head -c 900 "$2"; echo; echo; }
+          for UA in "curl/8" "$IOSUA"; do
+            echo "######## UA: $UA"
+            echo "== A: GET games.geforce.com/graphql (with item id)"
+            S=$(curl -sS -G -A "$UA" -H 'Accept: application/json' -o a.json -w "%{http_code}" --data-urlencode "requestType=apps" --data-urlencode "query=$Q1" https://games.geforce.com/graphql || echo ERR); show "$S" a.json
+            echo "== A2: GET games.geforce.com/graphql (no item id)"
+            S=$(curl -sS -G -A "$UA" -H 'Accept: application/json' -o a2.json -w "%{http_code}" --data-urlencode "requestType=apps" --data-urlencode "query=$Q2" https://games.geforce.com/graphql || echo ERR); show "$S" a2.json
+            echo "== B: POST games.geforce.com/graphql JSON"
+            BODY=$(jq -n --arg q "$Q1" '{query:$q}')
+            S=$(curl -sS -A "$UA" -H 'Content-Type: application/json' -H 'Accept: application/json' -o b.json -w "%{http_code}" -d "$BODY" "https://games.geforce.com/graphql?requestType=apps" || echo ERR); show "$S" b.json
+            echo "== C: POST api-prod.nvidia.com/gfngames/v1/gameList JSON"
+            S=$(curl -sS -A "$UA" -H 'Content-Type: application/json' -o c.json -w "%{http_code}" -d "$BODY" https://api-prod.nvidia.com/gfngames/v1/gameList || echo ERR); show "$S" c.json
+            echo "== D: POST api-prod.nvidia.com/gfngames/v1/gameList raw query"
+            S=$(curl -sS -A "$UA" -H 'Content-Type: text/plain' -o d.json -w "%{http_code}" --data-raw "$Q1" https://api-prod.nvidia.com/gfngames/v1/gameList || echo ERR); show "$S" d.json
+            echo "== E: POST api-prod.nvidia.com/services/gfngames/v1/gameList JSON"
+            S=$(curl -sS -A "$UA" -H 'Content-Type: application/json' -o e.json -w "%{http_code}" -d "$BODY" https://api-prod.nvidia.com/services/gfngames/v1/gameList || echo ERR); show "$S" e.json
+          done
+          echo "== Item counts / sample from any JSON that parsed"
+          for f in a a2 b c d e; do echo "$f: $(jq -r '[.data.apps.items[]?] | length' $f.json 2>/dev/null) items; first: $(jq -c '.data.apps.items[0]?' $f.json 2>/dev/null | head -c 400)"; done
