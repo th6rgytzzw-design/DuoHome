@@ -1,6 +1,6 @@
 # DuoHome roadmap
 
-Phases 1–5 were ordered by how easy and certain each item is. From Phase 6 on, phases are in the order the user chose (Dec 10, 2026): sections and browser, Watch cleanup, Cloud, Live TV, offline, Smart Home, then Letterboxd (added Dec 10, 2026, as a later phase), then the Store (added Dec 11, 2026; the user chose to keep it last, as its own tab). Each phase fits in one session (Phases 7 and 8 were each built in two parts, a and b, in one session; Phase 9's Live TV was built as 9b and 9c in one session). The user added an experimental quad box for Live TV to Phase 10 (Dec 11, 2026), as 10a, before offline downloads (10b). Phases 11 and 12 were built together on the `phase-11` branch (Dec 11, 2026), with downloads in the Guide.
+Phases 1–5 were ordered by how easy and certain each item is. From Phase 6 on, phases are in the order the user chose (Dec 10, 2026): sections and browser, Watch cleanup, Cloud, Live TV, offline, Smart Home, then Letterboxd (added Dec 10, 2026, as a later phase), then the Store (added Dec 11, 2026; the user chose to keep it last, as its own tab). Each phase fits in one session (Phases 7 and 8 were each built in two parts, a and b, in one session; Phase 9's Live TV was built as 9b and 9c in one session). The user added an experimental quad box for Live TV to Phase 10 (Dec 11, 2026), as 10a, before offline downloads (10b). Phases 11 and 12 were built together on the `phase-11` branch (Dec 11, 2026), with downloads in the Guide, and merged the same day; Smart Home stays hidden until HomeKit survives sideloading.
 
 ## Phase 1: Quick wins ✅ Done (tested on the Duo, Dec 10, 2026)
 
@@ -505,7 +505,7 @@ Up to four live channels on screen at once, for watching several games together.
 - **Space:** Settings › Downloads shows space used and free; a 4K remux bigger than your free space should say there isn't room.
 - Normal streaming of a title you haven't downloaded still works, with Fit/Fill/Stretch and the Audio/Subtitles lists.
 
-## Phases 11 and 12, built together ✅ Downloads in the Guide and Letterboxd tested and working (Dec 11, 2026); Smart Home waits for HomeKit
+## Phases 11 and 12, built together ✅ Merged (Dec 11, 2026): downloads in the Guide and Letterboxd tested and working; Smart Home waits for HomeKit (hidden until then)
 
 The user chose (Dec 11, 2026) to build Phase 11 (Smart Home) and Phase 12 (Letterboxd) in the same round, plus **downloads in the Guide** (below). Phase 11 starts with its quick HomeKit test; if that test shows sideloading drops the HomeKit entitlement, the Smart Home tab waits and the rest goes ahead. If everything doesn't fit in one session, the order is: downloads in the Guide, then Letterboxd, then Smart Home.
 
@@ -547,7 +547,7 @@ While a movie or episode is downloading, the Guide (Menu) shows a **current down
 - **The card:** poster, title, detail line, a progress bar, "34% · About 12 min left" (to the nearest 5 minutes past an hour). It ticks every second. Its group header reads "Downloading".
 - **The root:** a `downloadsActive` flag, fed from `Downloads.$items` (only when something starts or stops downloading, so progress doesn't redraw the root). When rows come or go with the Guide open, the highlight stays on the same row (or, if the highlighted card went away, the row that took its place); this replaced the Now Playing-only adjustment. A, or tapping the card, closes the Guide and opens the first title's page.
 
-## Phase 11: Smart Home ✅ Built with Phase 12 (waiting for HomeKit: the first install dropped the entitlement)
+## Phase 11: Smart Home ✅ Built and merged with Phase 12 (Dec 11, 2026); waiting for HomeKit (the first install dropped the entitlement; next: Impactor)
 
 A tab for the apartment's Apple Home setup, driven by the controller. (Needs a name that doesn't clash with the Home tab: "Rooms" or "Smart Home".)
 
@@ -570,7 +570,7 @@ A tab for the apartment's Apple Home setup, driven by the controller. (Needs a n
 - **Movie mode** (Settings › Smart Home): on/off, a scene for "starts playing" and one for "stops", and "Live TV full screen counts too" (on by default). The video player and Live TV full screen (or the quad box) report playing; the start scene runs once per stretch of watching, and the stop scene 6 seconds after the last one stops, cancelled if something starts again. If movie mode is set up, HomeKit starts at launch so scenes can run right away.
 - **Tabs:** `AppSection.smartHome` keeps the old raw values (it's new at the end) and a custom `allCases` puts it before the Browser. It has its own wallpaper slot, starting from Home's.
 
-## Phase 12: Letterboxd ✅ Tested and working (Dec 11, 2026)
+## Phase 12: Letterboxd ✅ Done (tested and merged, Dec 11, 2026)
 
 The user rates movies on Letterboxd. Their own rating goes on movie pages, and a button opens the film on Letterboxd for the community average.
 
