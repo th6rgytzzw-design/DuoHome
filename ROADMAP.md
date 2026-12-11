@@ -223,6 +223,25 @@ Built in two parts on the `phase-7` branch: **7a** (the "Fix first" items) and *
 
 ## Phase 8: Cloud (planned)
 
+**Fix first (found testing Phase 7, Dec 10, 2026):** the user asked for these to be built at the start of Phase 8. If that makes the phase too big, split it into 8a (these fixes) and 8b (Cloud).
+
+- **The Browser doesn't reach the bottom of the screen.** There's still a strip of unused space under the page.
+  - Likely cause: the app's layout stays inside the bottom safe area (the home-indicator strip), and the Browser adds a little bottom padding of its own on top of the root's 6-point vertical padding.
+  - Fix: in the Browser, let the page run into the bottom safe area (`ignoresSafeArea(edges: .bottom)` on the page, with the hint bar floating over it rather than stacked under it), and drop the bottom padding. The toolbar stays where it is.
+  - To check: the page reaches the bottom edge in landscape and portrait, in normal and full-screen mode, and the hint bar doesn't cover anything you need to click.
+- **Home: X should open the details page, not jump to Watch.** On a movie or show in Continue Watching & Recently Added, the hero shows "A Resume" and "X Watch", and X switches to the Watch tab.
+  - Fix: for movies and shows, X opens the title's page (the same page as A on a new title) and the button reads "Details". A still resumes or plays, and Y still plays straight away. Games and music keep X as "All games" and "Music".
+  - Update the hint bar, Settings › Controls and the README to match.
+- **Scroll the details page with the right stick.** On a movie's page, focus only reaches the Play button (and on a show, the episodes), so the cast, crew and versions further down can only be reached by touch.
+  - Fix:
+    - The right stick scrolls the page smoothly. `ControllerInput` gets a right-stick-only stream that leaves the left stick and d-pad as normal (the Browser's stream takes over the left stick, so it doesn't fit here).
+    - D-pad ↓ past the last thing you can focus also scrolls down, a screen at a time, and ↑ comes back.
+    - On shows the same applies to the cast and crew under the episode list.
+  - To check: on a movie with a long cast, the right stick reaches the cast photos, the crew and the versions list, and ↑ or the right stick goes back to Play.
+- **Collection posters on a movie's page.** Phase 7 shows "Part of … Collection" as text. Instead, show a row of posters for the other movies in the collection that are in the library, in release order, and make each one open that movie's page.
+  - With the controller: ↓ from Play (after the scrolling above) reaches the row, ←/→ move along it and A opens the movie. B on that movie's page comes back to the one you came from.
+  - To decide: whether to also show the parts you don't have, dimmed (for example "The Return of the King, not in your library"). That needs the collection's TMDB ID, which the scan doesn't save yet. It could be saved on the next scan, or filled in by a background pass like the Phase 7 keywords, then read from `/collection/{id}`.
+
 A **Cloud** tab for GeForce NOW games played through CloudGear (the user plays GeForce NOW Ultimate in CloudGear for its maximum quality: 5K/120, AV1, HDR, 7.1).
 
 - **One tile per game,** with box art, banner and logo from SteamGridDB, on a grid like the Games shelf (last played, most recent first). A Recent Cloud Games row joins Home.
@@ -301,3 +320,4 @@ A tab for the apartment's Apple Home setup, driven by the controller. (Needs a n
 - Phase 3 UI sounds: working. Background music: **doesn't play**. Player Audio/Subtitles menus: **can't scroll or select**. Both moved to Phase 4.
 - Phases 4 and 5: working, including the background music and track-list fixes. nx2apple game tiles are untested (no nx2apple games on hand yet).
 - Phase 6: the Browser works. Requesting desktop sites **doesn't** (Google and Reddit stay mobile); the fix is listed at the top of Phase 7.
+- Phase 7 (first look): four fixes found, listed at the top of Phase 8: space left under the Browser, X on Home should open details, the details page needs right-stick scrolling, and collection movies should show as posters.
