@@ -44,11 +44,12 @@ struct GFNGame: Identifiable, Hashable, Codable {
     }
 }
 
-/// GeForce NOW's game catalog, read from the public GraphQL catalog the GeForce NOW web app uses
-/// (games.geforce.com/graphql, no sign-in), which gives each game's game-id and store copies.
-/// If that fails, NVIDIA's static public list (static.nvidiagrid.net, older and without
-/// game-ids) stands in. Both are unofficial, so Add › Cloud also takes any name you type.
-/// Cached for 12 hours.
+/// NVIDIA's public list of GeForce NOW games (static.nvidiagrid.net, the JSON behind
+/// nvidia.com's game search): one entry per store copy, with its ID. It has no game-ids, and it
+/// misses some newer games, so Add › Cloud also takes any name you type. Cached for 12 hours.
+///
+/// (GeForce NOW's GraphQL catalog, which has game-ids, refuses requests without a GeForce NOW
+/// sign-in as of Dec 2026, so DuoHome doesn't use it.)
 @MainActor
 final class GFNCatalog: ObservableObject {
     static let shared = GFNCatalog()
@@ -61,7 +62,6 @@ final class GFNCatalog: ObservableObject {
     @Published private(set) var state: State = .idle
 
     private static let listURL = URL(string: "https://static.nvidiagrid.net/supported-public-game-list/locales/gfnpc-en-US.json")!
-    private static let graphQLURL = "https://games.geforce.com/graphql"
     private static let maxAge: TimeInterval = 12 * 3600
 
     /// The merged catalog, as DuoHome's own JSON.
@@ -70,25 +70,20 @@ final class GFNCatalog: ObservableObject {
             .appendingPathComponent("gfn-catalog-v2.json")
     }
 
-    /// Where the catalog came from, for Settings › Cloud.
+    /// Where the list came from, for Settings › Cloud.
     @Published private(set) var source = ""
-
-    /// True when games carry their game-id (the live catalog), so launch links can be built.
-    var hasGameIDs: Bool { games.contains { $0.appID != nil } }
 
     private init() {}
 
-    /// Loads the catalog once per launch: from the cache when it's fresh, otherwise from the live
-    /// catalog, then the static list, then an old cache.
+    /// Loads the list once per launch: from the cache when it's fresh, otherwise from NVIDIA,
+    /// falling back to an old cache.
     func load() async {
         guard state == .idle || state == .failed else { return }
         state = .loading
         let cacheURL = Self.cacheURL
-        let decoder = JSONDecoder()
-
         let cached: [GFNGame]? = {
             guard let data = try? Data(contentsOf: cacheURL) else { return nil }
-            return try? decoder.decode([GFNGame].self, from: data)
+            return try? JSONDecoder().decode([GFNGame].self, from: data)
         }()
         let cacheAge: TimeInterval = {
             guard let attributes = try? FileManager.default.attributesOfItem(atPath: cacheURL.path),
@@ -96,30 +91,13 @@ final class GFNCatalog: ObservableObject {
             return Date().timeIntervalSince(modified)
         }()
 
-        if let cached, !cached.isEmpty, cacheAge < Self.maxAge, cached.contains(where: { $0.appID != nil }) {
-            finish(cached, source: "GeForce NOW catalog (saved)")
-            return
-        }
-
-        if let live = await Self.fetchCatalog(), !live.isEmpty {
-            Self.save(live, to: cacheURL)
-            finish(live, source: "GeForce NOW catalog")
-            return
-        }
-
-        if let staticList = await Self.fetchStaticList(), !staticList.isEmpty {
-            // Older saved data with game-ids beats a fresh list without them.
-            if let cached, cached.contains(where: { $0.appID != nil }) {
-                finish(cached, source: "GeForce NOW catalog (saved)")
-            } else {
-                Self.save(staticList, to: cacheURL)
-                finish(staticList, source: "NVIDIA's game list (no game-ids)")
-            }
-            return
-        }
-
-        if let cached, !cached.isEmpty {
-            finish(cached, source: "Saved catalog")
+        if let cached, !cached.isEmpty, cacheAge < Self.maxAge {
+            finish(cached, source: "NVIDIA's game list (saved)")
+        } else if let fresh = await Self.fetchStaticList(), !fresh.isEmpty {
+            Self.save(fresh, to: cacheURL)
+            finish(fresh, source: "NVIDIA's game list")
+        } else if let cached, !cached.isEmpty {
+            finish(cached, source: "NVIDIA's game list (saved, older)")
         } else {
             state = .failed
         }
@@ -136,90 +114,7 @@ final class GFNCatalog: ObservableObject {
         try? data.write(to: url, options: .atomic)
     }
 
-    // MARK: Live catalog (GraphQL)
-
-    private struct GraphQLResponse: Decodable {
-        struct Box: Decodable { let apps: Apps? }
-        struct Apps: Decodable {
-            let pageInfo: PageInfo?
-            let items: [Item]?
-        }
-        struct PageInfo: Decodable {
-            let endCursor: String?
-            let hasNextPage: Bool?
-        }
-        struct Item: Decodable {
-            let id: FlexibleID?
-            let title: String?
-            let variants: [Variant]?
-        }
-        struct Variant: Decodable {
-            let id: FlexibleID?
-            let appStore: String?
-        }
-        let data: Box?
-    }
-
-    /// Every game in the live catalog, a page at a time (GET, as the web app does).
-    nonisolated private static func fetchCatalog() async -> [GFNGame]? {
-        var games: [GFNGame] = []
-        var seen = Set<String>()
-        var after: String?
-        for _ in 0..<40 {
-            let afterArgument = after.map { ", after:\"\($0)\"" } ?? ""
-            let query = "{ apps(country:\"US\", language:\"en_US\"\(afterArgument)) { pageInfo { endCursor hasNextPage } items { id title variants { id appStore } } } }"
-            var components = URLComponents(string: graphQLURL)
-            components?.queryItems = [URLQueryItem(name: "requestType", value: "apps"),
-                                      URLQueryItem(name: "query", value: query)]
-            guard let url = components?.url else { return nil }
-            var request = URLRequest(url: url, timeoutInterval: 30)
-            request.setValue("application/json", forHTTPHeaderField: "Accept")
-            guard let (data, response) = try? await URLSession.shared.data(for: request),
-                  let http = response as? HTTPURLResponse, (200..<300).contains(http.statusCode),
-                  let page = try? JSONDecoder().decode(GraphQLResponse.self, from: data),
-                  let apps = page.data?.apps else {
-                // A later page failing still leaves the pages already read.
-                return games.isEmpty ? nil : games
-            }
-            for item in apps.items ?? [] {
-                guard let title = item.title?.trimmingCharacters(in: .whitespacesAndNewlines), !title.isEmpty else { continue }
-                let variants = (item.variants ?? []).compactMap { variant -> GFNVariant? in
-                    guard let id = variant.id?.value else { return nil }
-                    return GFNVariant(id: id, store: storeName(variant.appStore), available: true)
-                }
-                guard let best = GFNGame.preferred(variants) else { continue }
-                let key = fold(title)
-                guard seen.insert(key + "|" + best.id).inserted else { continue }
-                var stores: [String] = []
-                for variant in variants where !stores.contains(variant.store) { stores.append(variant.store) }
-                games.append(GFNGame(id: best.id, appID: item.id?.value.lowercased(), title: title, publisher: nil,
-                                     stores: stores, genres: [], available: true, key: key, variants: variants))
-            }
-            guard apps.pageInfo?.hasNextPage == true, let cursor = apps.pageInfo?.endCursor, cursor != after else { break }
-            after = cursor
-        }
-        return games.isEmpty ? nil : games
-    }
-
-    /// "STEAM" → "Steam", "EPIC" → "Epic" and so on.
-    nonisolated private static func storeName(_ raw: String?) -> String {
-        let value = (raw ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
-        switch value.uppercased().replacingOccurrences(of: "_", with: "") {
-        case "": return "GeForce NOW"
-        case "STEAM": return "Steam"
-        case "EPIC", "EPICGAMESSTORE": return "Epic"
-        case "XBOX", "MICROSOFT", "MICROSOFTSTORE": return "Xbox"
-        case "UPLAY", "UBISOFT", "UBISOFTCONNECT": return "Ubisoft Connect"
-        case "ORIGIN", "EA", "EAAPP": return "EA app"
-        case "BATTLENET", "BATTLE.NET": return "Battle.net"
-        case "GOG": return "GOG"
-        case "NONE", "NVIDIA", "GFN": return "GeForce NOW"
-        default:
-            return value.prefix(1).uppercased() + value.dropFirst().lowercased()
-        }
-    }
-
-    // MARK: Static list (fallback)
+    // MARK: Static list
 
     nonisolated private static func fetchStaticList() async -> [GFNGame]? {
         guard let (data, response) = try? await URLSession.shared.data(from: listURL),

@@ -193,7 +193,7 @@ struct AddAppsView: View {
                 return "Couldn't load GeForce NOW's game list. You can still add any name: type it and press A."
             }
             return query.isEmpty
-                ? "Cloud games go to the Cloud tab and start straight away in CloudGear, with box art from SteamGridDB. Not in the list? Type its name and add it anyway (it opens CloudGear until you paste its GeForce NOW link)."
+                ? "Cloud games go to the Cloud tab and open in CloudGear, with box art from SteamGridDB. To start one straight away, paste its GeForce NOW link (Cloud › X). Not in the list? Type its name and add it anyway."
                 : nil
         }
     }

@@ -7,10 +7,12 @@ import UIKit
 /// Tested on the Duo (Dec 10, 2026): `cloudgear://open?url=<web address>` opens that address in
 /// CloudGear, and GeForce NOW's own direct-launch address
 /// (`play.geforcenow.com/mall/#?cmsId=<store copy>&launchSource=External&shortName=&parentGameId=<game-id>`)
-/// starts the game. Both IDs come from GeForce NOW's catalog (see `GFNCatalog`). A cloud tile opens:
+/// starts the game. The store copy ID comes from NVIDIA's public list (see `GFNCatalog`); the
+/// game-id from the game's GeForce NOW link, pasted in once. A cloud tile opens:
 /// 1. its own Quick Launch link (a `cloudgear://` link, or a web address, opened in CloudGear);
 /// 2. the link pattern (by default that direct launch), filled in for the game;
-/// 3. CloudGear itself, by bundle ID, when the game lacks an ID the pattern needs.
+/// 3. with "store-only" on, the direct launch without a game-id, for games that lack one;
+/// 4. CloudGear itself, by bundle ID.
 enum CloudGear {
     static let defaultBundleID = "com.bitwise.CloudGear"
     static let scheme = "cloudgear"
@@ -18,6 +20,7 @@ enum CloudGear {
     private enum Keys {
         static let bundleID = "cloud.bundleID"
         static let linkPattern = "cloud.linkPattern"
+        static let storeOnly = "cloud.storeOnlyFallback"
     }
 
     /// CloudGear's bundle ID (changeable in Settings in case a sideloaded copy uses another).
@@ -33,6 +36,17 @@ enum CloudGear {
     /// The link that starts a game: GeForce NOW's direct launch, opened in CloudGear.
     static let directLaunchPattern =
         "\(CloudGear.scheme)://open?url={enc:https://play.geforcenow.com/mall/#?cmsId={cms}&launchSource=External&shortName=&parentGameId={id}}"
+
+    /// The direct launch with just the store copy (no game-id). Untested when written: used for
+    /// games without a game-id only once "store-only" is turned on in Settings › Cloud.
+    static let storeOnlyPattern =
+        "\(CloudGear.scheme)://open?url={enc:https://play.geforcenow.com/mall/#?cmsId={cms}&launchSource=External}"
+
+    /// Games without a game-id try `storeOnlyPattern` (turned on once it's been seen to work).
+    static var storeOnlyFallback: Bool {
+        get { UserDefaults.standard.bool(forKey: Keys.storeOnly) }
+        set { UserDefaults.standard.set(newValue, forKey: Keys.storeOnly) }
+    }
 
     /// Patterns from testing that only show the game's page; a saved one is upgraded.
     private static let pageOnlyPatterns: Set<String> = [
@@ -63,7 +77,7 @@ enum CloudGear {
 
     static func route(for item: LauncherItem) -> Route {
         if link(from: item.target) != nil { return .ownLink }
-        if patternURL(for: item) != nil { return .pattern }
+        if patternURL(for: item) != nil || storeOnlyURL(for: item) != nil { return .pattern }
         if !linkPattern.isEmpty { return .needsGameInfo }
         return .app
     }
@@ -83,10 +97,18 @@ enum CloudGear {
         if let url = link(from: item.target) {
             if await UIApplication.shared.open(url, options: [:]) { return true }
         }
-        if let url = patternURL(for: item) {
+        if let url = patternURL(for: item) ?? storeOnlyURL(for: item) {
             if await UIApplication.shared.open(url, options: [:]) { return true }
         }
         return openApp()
+    }
+
+    /// The store-only direct launch, for a game the pattern can't fill in because it has no
+    /// game-id, when that's turned on.
+    static func storeOnlyURL(for item: LauncherItem) -> URL? {
+        guard storeOnlyFallback, linkPattern == directLaunchPattern,
+              !isGameLinkID(item.cloudGameID) else { return nil }
+        return fill(storeOnlyPattern, name: item.name, gameID: "", storeID: item.cloudCmsID)
     }
 
     /// CloudGear itself, by bundle ID.
@@ -237,14 +259,13 @@ enum CloudGear {
 
     // MARK: Filling in IDs
 
-    /// Gives cloud games the IDs the link pattern needs (game-id and store copy) from GeForce
-    /// NOW's catalog, matched by name. Only fills in what's missing; a store you picked stays.
-    /// Loads the catalog only if some game needs it.
+    /// Gives cloud games a store copy from NVIDIA's list, matched by name (the list has no
+    /// game-ids; those come from a pasted link). Only fills in what's missing; a store you picked
+    /// stays. Loads the list only if some game needs it.
     @MainActor
     static func fillMissingIDs(in store: LibraryStore) async {
         func needsIDs(_ item: LauncherItem) -> Bool {
-            item.category == .cloud && item.method == .cloudGear
-                && (!isGameLinkID(item.cloudGameID) || item.cloudCmsID.isEmpty)
+            item.category == .cloud && item.method == .cloudGear && item.cloudCmsID.isEmpty
         }
         guard store.items.contains(where: needsIDs) else { return }
         let catalog = GFNCatalog.shared
@@ -287,8 +308,8 @@ enum CloudGear {
                       note: "GeForce NOW's own direct launch (tested: starts the game)"),
             Candidate(pattern: "\(open){gfn}",
                       note: "The game's page (tested: shows the page, not the game)"),
-            Candidate(pattern: "\(open){enc:\(mall)#?cmsId={cms}&launchSource=External}",
-                      note: "Direct launch with just the store copy"),
+            Candidate(pattern: storeOnlyPattern,
+                      note: "Direct launch with just the store copy (no game-id needed)"),
             Candidate(pattern: "\(open){enc:\(mall)#?cmsId={cms}&launchSource=GeForceNOW}",
                       note: "Direct launch, as if from GeForce NOW itself"),
             Candidate(pattern: "\(open){enc:\(mall)#/streamer?cmsId={cms}&launchSource=External&shortName=&parentGameId={id}}",

@@ -98,14 +98,15 @@ Then switch the tile to **URL scheme** with `kodiduo://`. The app opens instantl
 
 The **Cloud** tab holds your GeForce NOW games. They play in **CloudGear**, which streams GeForce NOW at its top quality on iPhone (up to 5K/120, AV1, HDR, 7.1), so install CloudGear from the App Store and sign in to GeForce NOW there first.
 
-**Adding games:** press **Y** in Cloud (or tap **+**) and the Add screen opens on its **Cloud** tab. Type a name: results come from GeForce NOW's own catalog (the one its website uses), with the stores each game is on. The last card always adds exactly what you typed. With a SteamGridDB key (Settings › Artwork), each game gets box art, a banner and a logo.
+**Adding games:** press **Y** in Cloud (or tap **+**) and the Add screen opens on its **Cloud** tab. Type a name: results come from NVIDIA's public list of GeForce NOW games, with the stores each game is on. The last card always adds exactly what you typed. With a SteamGridDB key (Settings › Artwork), each game gets box art, a banner and a logo.
 
-**Playing:** select a game and press **A**. The background music fades, CloudGear opens and **the game starts straight away**, and the game moves to the front of Cloud and of Home's Recent Cloud Games row.
+**Playing:** select a game and press **A**. The background music fades, CloudGear opens and **the game starts straight away** (once it's set up, below), and the game moves to the front of Cloud and of Home's Recent Cloud Games row.
 
-How it works: CloudGear opens web addresses given as `cloudgear://open?url=…`, and GeForce NOW starts a game from an address with the game's **game-id** and the ID of the **store copy** you play (Steam, Epic…). DuoHome takes both from GeForce NOW's catalog when you add a game, and fills them in for games you added earlier.
+How it works: CloudGear opens web addresses given as `cloudgear://open?url=…`, and GeForce NOW starts a game from an address with the ID of the **store copy** you play (Steam, Epic…) and the game's **game-id**.
 
-- **Store:** Steam is picked by default when a game is on several stores. If you own it elsewhere, press **X** on the game and change **Store**.
-- **A game that isn't in the catalog** (one added by typed name) just opens CloudGear until it has its IDs: press **X**, paste its GeForce NOW link (from the game's page; it has `game-id=` in it) and pick its store, or give it a Quick Launch link.
+- **Store:** filled in from NVIDIA's list when you add a game (Steam first when it's on several). If you own it elsewhere, press **X** on the game and change **Store**.
+- **Game-id:** NVIDIA's public list doesn't have it, so paste it once per game: in CloudGear (or on play.geforcenow.com), open the game's page and copy its address or share link (it has `game-id=` in it), then in DuoHome press **X** on the game and paste it in "GeForce NOW game link".
+- **Until then** the game just opens CloudGear, and the hero says what's missing. If the tester shows that the store copy alone is enough ("Direct launch with just the store copy"), turn on **Settings › Cloud › store-only link** and games without a game-id start straight away too.
 - **Quick Launch link** (in **X**): a `cloudgear://` link or any web address, opened in CloudGear. It wins over the rest.
 - The hero under the game's logo says how it will open ("Starts straight away in CloudGear", or what's missing).
 
