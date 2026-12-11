@@ -295,7 +295,7 @@ Built in two parts on the `phase-8` branch, like Phase 7: **8a** (the four "Fix 
 
 Phase 9 starts with a quick change the user asked for (Dec 11, 2026), **9a**, then Live TV as planned, **9b** (split again if it's too big for one go).
 
-### 9a: Games shelves 🔧 Built (Dec 11, 2026), waiting to be tested on the Duo
+### 9a: Games shelves ✅ Built and merged (Dec 11, 2026); not tested on the Duo yet (see the checks below)
 
 **Asked for:** Cloud becomes a sub-category of Games rather than its own tab, and Games gets these shelves, moved between with L1/R1: **All Games** (recently played), **Native** (native iOS games and apps), **Cloud** (all cloud games), **Switch**, **PS2**, **Wii** and **GameCube**. The console shelves are one per console: their games will all run in RewindBox once it's patched (Switch also has nx2apple games).
 
