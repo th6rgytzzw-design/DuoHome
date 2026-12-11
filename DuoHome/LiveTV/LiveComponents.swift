@@ -191,12 +191,13 @@ struct LiveNowNext: View {
 
 extension View {
     /// Reports where the corner preview goes, so the live player can draw the video there.
-    func livePreviewSlot(_ player: LivePlayer) -> some View {
+    func livePreviewSlot(_ player: LivePlayer, owner: String) -> some View {
         onGeometryChange(for: CGRect.self) { proxy in
             proxy.frame(in: .named(LivePlayer.rootSpace))
         } action: { rect in
-            player.previewSlot = rect
+            player.setPreviewSlot(rect, owner: owner)
         }
+        .onDisappear { player.clearPreviewSlot(owner: owner) }
     }
 }
 

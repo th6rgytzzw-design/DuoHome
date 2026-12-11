@@ -84,6 +84,7 @@ final class LiveTVStore: ObservableObject {
         static let offset = "live.guideOffsetHours"
         static let favorites = "live.favorites"
         static let recents = "live.recents"
+        static let guideSource = "live.guideSource"
     }
 
     // MARK: Settings (the password lives in the Keychain)
@@ -101,6 +102,8 @@ final class LiveTVStore: ObservableObject {
             Self.defaults.set(guideOffsetHours, forKey: Keys.offset)
             shortEPG = [:]
             epgExpiry = [:]
+            // Read the downloaded guide again with the new times.
+            if !guide.isEmpty { Task { @MainActor [weak self] in await self?.loadGuide(reparse: true) } }
         }
     }
 
@@ -117,6 +120,12 @@ final class LiveTVStore: ObservableObject {
     @Published private(set) var recents: [Int]
     /// Now and next from `get_short_epg`, by stream ID.
     @Published private(set) var shortEPG: [Int: [LiveProgram]] = [:]
+    /// The provider's full XMLTV guide, by guide channel ID (lowercased), from two hours ago to
+    /// a day and a half ahead.
+    @Published private(set) var guide: [String: [LiveProgram]] = [:]
+    @Published private(set) var guideState: LiveLoadState = .idle
+    /// When the guide file was downloaded.
+    @Published private(set) var guideUpdated: Date?
 
     private(set) var channelByID: [Int: LiveChannel] = [:]
     private var byCategory: [String: [LiveChannel]] = [:]
@@ -259,6 +268,61 @@ final class LiveTVStore: ObservableObject {
             state = .loaded("\(newChannels.count) channels in \(groupCount) \(groupCount == 1 ? "category" : "categories")")
         } catch {
             state = .failed((error as? LocalizedError)?.errorDescription ?? error.localizedDescription)
+            return
+        }
+        // The guide is read for the channels in the list, so read it again for the new one.
+        await loadGuide(reparse: true)
+    }
+
+    // MARK: TV guide (XMLTV)
+
+    /// Downloads the provider's XMLTV guide when it's missing or more than 8 hours old (or
+    /// `force`), and reads it in the background. `reparse` reads the file already on disk again
+    /// (new channels, a new time offset).
+    @MainActor
+    func loadGuide(force: Bool = false, reparse: Bool = false) async {
+        guard let client, let url = client.xmltvURL, channelsMatchLogin, !channels.isEmpty else { return }
+        guard !guideState.isLoading else { return }
+        let source = "\(client.base)|\(client.username)"
+        let file = Self.guideFileURL
+        let attributes = try? FileManager.default.attributesOfItem(atPath: file.path)
+        let modified = attributes?[.modificationDate] as? Date
+        let fileMatches = modified != nil && Self.defaults.string(forKey: Keys.guideSource) == source
+        let stale = !fileMatches || Date().timeIntervalSince(modified ?? .distantPast) > 8 * 3600
+
+        if force || stale {
+            guideState = .loading("Downloading the TV guide…")
+            do {
+                try await Self.downloadGuide(from: url)
+                Self.defaults.set(source, forKey: Keys.guideSource)
+            } catch {
+                if !fileMatches {
+                    guide = [:]
+                    guideUpdated = nil
+                    let reason = (error as? LocalizedError)?.errorDescription ?? error.localizedDescription
+                    guideState = .failed("Couldn't download the TV guide. \(reason) Now and next still come from the provider channel by channel.")
+                    return
+                }
+                // Keep using the guide already on disk.
+            }
+        } else if !guide.isEmpty && !reparse {
+            return
+        }
+
+        guideState = .loading("Reading the TV guide…")
+        let wanted = Set(channels.compactMap(\.guideKey))
+        let offset = TimeInterval(guideOffsetHours * 3600)
+        let parsed = await Task.detached(priority: .userInitiated) {
+            XMLTVParser.parse(file: file, wanted: wanted, offset: offset)
+        }.value
+        guide = parsed
+        guideUpdated = (try? FileManager.default.attributesOfItem(atPath: file.path))?[.modificationDate] as? Date
+        if parsed.isEmpty {
+            guideState = .failed(wanted.isEmpty
+                ? "Your provider's channels don't name their guide entries, so now and next come from the provider channel by channel."
+                : "The TV guide has no shows for your channels right now.")
+        } else {
+            guideState = .loaded("Guide for \(parsed.count) channels")
         }
     }
 
@@ -344,9 +408,19 @@ final class LiveTVStore: ObservableObject {
 
     // MARK: Now and next
 
-    /// What's known about a channel's shows, earliest first.
+    /// What's known about a channel's shows, earliest first: the XMLTV guide, or the provider's
+    /// short guide for channels the XMLTV guide misses.
     func programs(for channel: LiveChannel) -> [LiveProgram] {
-        shortEPG[channel.id] ?? []
+        let fromGuide = channel.guideKey.flatMap { guide[$0] } ?? []
+        if let last = fromGuide.last, last.end > Date() { return fromGuide }
+        return shortEPG[channel.id] ?? fromGuide
+    }
+
+    /// The XMLTV guide has the show on now for this channel.
+    private func guideCoversNow(_ channel: LiveChannel) -> Bool {
+        guard let key = channel.guideKey, let list = guide[key] else { return false }
+        let now = Date()
+        return list.contains { $0.isOn(at: now) }
     }
 
     func nowAndNext(for channel: LiveChannel, at date: Date) -> (now: LiveProgram?, next: LiveProgram?) {
@@ -360,6 +434,7 @@ final class LiveTVStore: ObservableObject {
     /// Asks the provider for a channel's now and next, unless it's already known. Requests queue
     /// up (newest first, three at a time), so scrolling a long list doesn't flood the server.
     func requestEPG(for channel: LiveChannel) {
+        if guideCoversNow(channel) { return }
         let id = channel.id
         if let expiry = epgExpiry[id], expiry > Date() { return }
         if epgInFlight.contains(id) { return }

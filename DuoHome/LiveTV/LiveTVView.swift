@@ -27,6 +27,7 @@ struct LiveTVView: View {
 
     private let clock = Timer.publish(every: 30, on: .main, in: .common).autoconnect()
     private static let side: CGFloat = 28
+    private static let owner = "live-tv"
 
     private var controllerConnected: Bool { controller.controllerName != nil }
 
@@ -52,10 +53,15 @@ struct LiveTVView: View {
         .onAppear {
             now = Date()
             nav.backdrop = Backdrop(id: "live-tv", image: nil, url: nil)
-            if store.needsRefresh { Task { await store.refresh() } }
+            if store.needsRefresh {
+                Task { await store.refresh() }
+            } else {
+                // Now and next for every channel at once (and the TV Guide) come from the XMLTV guide.
+                Task { await store.loadGuide() }
+            }
             if let group = openGroup { startPreview(in: group) }
         }
-        .onDisappear { live.stopPreview() }
+        .onDisappear { live.stopPreview(owner: Self.owner) }
         // Back from full screen: land on the channel that was being watched (it may be in
         // another category after using the channel list there).
         .onChange(of: live.mode) { oldMode, newMode in
@@ -347,11 +353,8 @@ struct LiveTVView: View {
         .onTapGesture {
             if let channel { watch(channel) }
         }
-        .livePreviewSlot(live)
-        .onDisappear {
-            live.previewSlot = .zero
-            live.stopPreview()
-        }
+        .livePreviewSlot(live, owner: Self.owner)
+        .onDisappear { live.stopPreview(owner: Self.owner) }
     }
 
     private func tapChannel(_ index: Int, in channels: [LiveChannel]) {
@@ -371,7 +374,7 @@ struct LiveTVView: View {
         guard channels.indices.contains(channelFocus) else { return }
         live.setList(channels, group: group)
         store.requestEPG(for: channels[channelFocus])
-        live.preview(channels[channelFocus])
+        live.preview(channels[channelFocus], owner: Self.owner)
     }
 
     private func focusChanged() {
@@ -495,7 +498,7 @@ struct LiveTVView: View {
             refresh()
         case .b:
             Haptics.back()
-            live.stopPreview()
+            live.stopPreview(owner: Self.owner)
             if let index = store.groups.firstIndex(of: group) { groupFocus = index }
             withAnimation(.easeInOut(duration: 0.2)) { openGroup = nil }
         default:

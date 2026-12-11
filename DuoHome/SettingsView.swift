@@ -194,7 +194,7 @@ struct SettingsView: View {
                     LabeledContent("L2 / R2", value: "Home · Games · Watch · Music · Browser")
                     LabeledContent("Right stick", value: "Scroll movie and show pages (and the Browser)")
                     LabeledContent("Right stick click", value: "Search Watch or Music")
-                    LabeledContent("↑ from the top of Watch", value: "For You · Live TV · All Movies · All Shows · Search")
+                    LabeledContent("↑ from the top of Watch", value: "For You · Live TV · TV Guide · All Movies · All Shows · Search")
                     LabeledContent("X / Y in the player", value: "Audio / Subtitles list")
                     LabeledContent("↑ in the player", value: "Fit · Fill · Stretch")
                     LabeledContent("Menu (≡)", value: "Guide, with Apple Music's Now Playing on top")
@@ -203,6 +203,7 @@ struct SettingsView: View {
 
                 Section("Live TV controls") {
                     LabeledContent("Channel list", value: "↑↓ move, ←→ category, A watch, Y favorite, B categories")
+                    LabeledContent("TV Guide", value: "←→ time, ↑↓ channel, L1/R1 category, A watch, B back to now")
                     LabeledContent("↑ / ↓ or L1 / R1", value: "Change channel (full screen)")
                     LabeledContent("A", value: "Banner with now and next; ←→ then A for Channels, Favorite, Audio, Subtitles, Fit")
                     LabeledContent("X", value: "Channel list over the video")

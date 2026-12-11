@@ -3,12 +3,13 @@ import SwiftUI
 
 /// What the Watch tab shows under its pills.
 enum WatchMode: String, CaseIterable {
-    case forYou, liveTV
+    case forYou, liveTV, tvGuide
 
     var title: String {
         switch self {
         case .forYou: return "For You"
         case .liveTV: return "Live TV"
+        case .tvGuide: return "TV Guide"
         }
     }
 
@@ -16,12 +17,13 @@ enum WatchMode: String, CaseIterable {
         switch self {
         case .forYou: return "sparkles.tv"
         case .liveTV: return "dot.radiowaves.left.and.right"
+        case .tvGuide: return "calendar.day.timeline.left"
         }
     }
 }
 
-/// The Watch tab: a row of pills along the top (For You · Live TV, then All Movies, All Shows and
-/// Search), with the chosen view under them.
+/// The Watch tab: a row of pills along the top (For You · Live TV · TV Guide, then All Movies,
+/// All Shows and Search), with the chosen view under them.
 ///
 /// The pills get the controller with ↑ from the top of the view below; ←/→ move, A picks, ↓ or B
 /// goes back down. Everything else goes to the view below.
@@ -63,6 +65,8 @@ struct WatchView: View {
                     MediaBrowseView(events: childEvents, hasFocus: pillFocus == nil, onExitTop: { focusPills() })
                 case .liveTV:
                     LiveTVView(events: childEvents, hasFocus: pillFocus == nil, onExitTop: { focusPills() })
+                case .tvGuide:
+                    LiveGuideView(events: childEvents, hasFocus: pillFocus == nil, onExitTop: { focusPills() })
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
@@ -161,6 +165,8 @@ struct WatchView: View {
         if case .working(let message) = media.scanState, mode == .forYou {
             statusCapsule(message)
         } else if case .loading(let message) = store.state, mode != .forYou {
+            statusCapsule(message)
+        } else if case .loading(let message) = store.guideState, mode != .forYou {
             statusCapsule(message)
         }
     }
@@ -262,6 +268,9 @@ struct WatchView: View {
             if mode == .forYou {
                 Task { await media.scan() }
                 nav.showToast("Refreshing your library…")
+            } else if mode == .tvGuide {
+                Task { await store.loadGuide(force: true) }
+                nav.showToast("Downloading the TV guide again…")
             } else {
                 Task { await store.refresh() }
                 nav.showToast("Refreshing your channels…")

@@ -78,13 +78,25 @@ struct LiveTVSettingsView: View {
             }
 
             Section {
+                if let updated = live.guideUpdated {
+                    LabeledContent("Downloaded", value: updated.formatted(date: .abbreviated, time: .shortened))
+                }
+                if let message = live.guideState.message {
+                    Text(message).font(.footnote).foregroundStyle(.secondary)
+                }
+                Button {
+                    Task { await live.loadGuide(force: true) }
+                } label: {
+                    Label(live.guideState.isLoading ? "Working…" : "Download the guide again", systemImage: "calendar.badge.clock")
+                }
+                .disabled(live.guideState.isLoading || live.channels.isEmpty || !live.channelsMatchLogin)
                 Stepper(value: $live.guideOffsetHours, in: -12...12) {
                     LabeledContent("Move guide times", value: offsetLabel)
                 }
             } header: {
-                Text("Guide")
+                Text("TV Guide")
             } footer: {
-                Text("If what's on now looks a few hours off, your provider's guide is in another time zone. Move it by whole hours until it matches.")
+                Text("The guide (your provider's xmltv.php) downloads in the background and refreshes every 8 hours. Channels it misses get now and next from the provider one at a time. If what's on now looks a few hours off, the guide is in another time zone: move it by whole hours until it matches.")
             }
 
             Section {

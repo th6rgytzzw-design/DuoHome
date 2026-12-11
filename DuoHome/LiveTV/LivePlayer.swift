@@ -95,7 +95,7 @@ final class LivePlayer: ObservableObject {
     @Published private(set) var changeCount = 0
     /// Where the corner preview sits, in the root view's coordinates. Zero when no list with a
     /// preview is showing.
-    @Published var previewSlot: CGRect = .zero {
+    @Published private(set) var previewSlot: CGRect = .zero {
         didSet {
             if mode == .preview && previewSlot.size != oldValue.size { applyFit() }
         }
@@ -120,6 +120,11 @@ final class LivePlayer: ObservableObject {
     private var retried = false
     private var fallbackTried = false
     private var suspended: (mode: Mode, channel: LiveChannel)?
+    /// The view the corner preview belongs to (the Live TV list or the TV Guide), and the view
+    /// that reported the slot. Switching between them can deliver the new view's appear before
+    /// the old one's disappear, so each only clears what's still its own.
+    private var previewOwner: String?
+    private var slotOwner: String?
     private var fullSize: CGSize = .zero
 
     var main: LiveStream { streams[mainIndex] }
@@ -136,9 +141,21 @@ final class LivePlayer: ObservableObject {
 
     // MARK: Preview and full screen
 
+    func setPreviewSlot(_ rect: CGRect, owner: String) {
+        slotOwner = owner
+        if previewSlot != rect { previewSlot = rect }
+    }
+
+    func clearPreviewSlot(owner: String) {
+        guard slotOwner == owner else { return }
+        slotOwner = nil
+        previewSlot = .zero
+    }
+
     /// Plays a channel in the corner after a short pause, so moving quickly through a list
     /// doesn't start every channel on the way.
-    func preview(_ channel: LiveChannel?) {
+    func preview(_ channel: LiveChannel?, owner: String) {
+        previewOwner = owner
         previewTask?.cancel()
         guard mode != .fullScreen, let channel else { return }
         if mode == .preview, self.channel?.id == channel.id, !failed { return }
@@ -182,8 +199,9 @@ final class LivePlayer: ObservableObject {
         }
     }
 
-    /// The list with the corner preview went away.
-    func stopPreview() {
+    /// The list with the corner preview went away (if the preview is still its own).
+    func stopPreview(owner: String) {
+        guard previewOwner == owner else { return }
         previewTask?.cancel()
         if mode == .preview { stop() }
     }
