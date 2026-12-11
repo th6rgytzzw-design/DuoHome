@@ -144,6 +144,30 @@ Built-in emulators are dropped. The user mostly plays GameCube/Wii, PS2, DS, 3DS
 
 ## Phase 7: Watch cleanup (planned)
 
+**Fix first (found testing Phase 6, Dec 10, 2026):** the user asked for these to be built at the start of Phase 7.
+
+- **Desktop sites don't work.** X › Request desktop site still shows the mobile Google and Reddit.
+  - Likely cause: the toggle only swaps the user agent and WebKit's content mode, then reloads. Responsive sites still lay out to the phone-width viewport their `<meta name="viewport" content="width=device-width">` asks for, so they look mobile whatever the user agent says.
+  - Fix:
+    - In desktop mode, a document-start script rewrites (or adds) the viewport tag to a desktop width (about 1280) and keeps it that way with a MutationObserver. Each tab gets its own script, added or removed when its mode changes.
+    - Set the content mode on the tab's configuration (`defaultWebpagePreferences`) as well as per navigation.
+    - Load the current address again with the desktop user agent, rather than `reloadFromOrigin`. Mobile-only hosts (`m.youtube.com`, `m.reddit.com` and other `m.` hosts) switch to `www.`.
+    - Check that "Open sites as desktop" in Settings applies to new tabs.
+  - To check: Google and Reddit show their desktop layouts, and switching back to mobile works.
+- **More room for the Browser:**
+  - While the Browser is showing, the header (profile, status, + and Guide buttons) and the tab pills hide. The Browser's toolbar gets a small clock and battery, so nothing important goes missing.
+  - The page runs nearly edge to edge, with smaller margins.
+  - The button-hint bar shows for a few seconds when you open the Browser, then hides. It comes back from X › Show controls.
+  - An X › Full screen option also hides the toolbar until you press Y or X.
+- **Press and hold B to leave the Browser:**
+  - Holding B for about 0.6 seconds goes to Home.
+  - In the Browser, a short B now acts when you let go, so a hold doesn't also go back a page first.
+  - `ControllerInput` needs hold detection for this (B press and release, with a hold event).
+- **Apple Music controls in the Guide:**
+  - A Now Playing card at the top of the Guide, above "Go to", whenever Apple Music has a song loaded (playing or paused, so a paused song can be resumed). It shows the album art, song and artist, a progress bar with the time remaining, and play/pause, previous and next.
+  - The card is a row like the others, and its controls show only while it's highlighted. There, A plays or pauses, and ←/→ (or L1/R1) skip back and forward.
+  - When nothing is loaded, the card isn't shown.
+
 - **All Movies and All Shows at the top:** two entries above the rows (↑ from the first row, like Search) that open a full-screen poster grid.
   - Sort by name, date added, release year, rating or runtime.
   - Filter by genre, using a row of genre pills or a picker on a controller button.
@@ -239,4 +263,4 @@ A tab for the apartment's Apple Home setup, driven by the controller. (Needs a n
 - Phase 2 (monochrome look, Light/Dark/Match System, wallpapers): working.
 - Phase 3 UI sounds: working. Background music: **doesn't play**. Player Audio/Subtitles menus: **can't scroll or select**. Both moved to Phase 4.
 - Phases 4 and 5: working, including the background music and track-list fixes. nx2apple game tiles are untested (no nx2apple games on hand yet).
-- Phase 6: built, not tested yet.
+- Phase 6: the Browser works. Requesting desktop sites **doesn't** (Google and Reddit stay mobile); the fix is listed at the top of Phase 7.
