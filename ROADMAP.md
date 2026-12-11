@@ -221,7 +221,7 @@ Built in two parts on the `phase-7` branch: **7a** (the "Fix first" items) and *
 - The main page keeps the same row order while you're in Watch, and should be in a different order tomorrow.
 - A movie from a collection (say a Lord of the Rings film) shows "Part of …" on its page.
 
-## Phase 8: Fixes and Cloud 🔧 Built (Dec 10–11, 2026); Steam cloud games launch in one press, other stores moved to Work in progress
+## Phase 8: Fixes and Cloud ✅ Done (8a tested and merged, Dec 11, 2026); Steam cloud games launch in one press, other stores moved to Work in progress
 
 Built in two parts on the `phase-8` branch, like Phase 7: **8a** (the four "Fix first" items) and **8b** (the Cloud tab). Both build on GitHub Actions; the PR to main waits for testing on the Duo.
 
@@ -291,7 +291,42 @@ Built in two parts on the `phase-8` branch, like Phase 7: **8a** (the four "Fix 
 - **One-press launch:** a cloud game with its GeForce NOW link pasted (Cloud › X) starts in CloudGear with no extra press, from Cloud and from Home's Recent Cloud Games. The hero says "Starts straight away in CloudGear".
 - A game you own on a store other than Steam: press X, change Store, and play it.
 
-## Phase 9: Live TV (Xtream Codes) (planned)
+## Phase 9: Games shelves and Live TV
+
+Phase 9 starts with a quick change the user asked for (Dec 11, 2026), **9a**, then Live TV as planned, **9b** (split again if it's too big for one go).
+
+### 9a: Games shelves 🔧 Built (Dec 11, 2026), waiting to be tested on the Duo
+
+**Asked for:** Cloud becomes a sub-category of Games rather than its own tab, and Games gets these shelves, moved between with L1/R1: **All Games** (recently played), **Native** (native iOS games and apps), **Cloud** (all cloud games), **Switch** (nx2apple and MeloNX games), **PS2** (ARMSX2 games), **Wii** (Dolphin Wii games) and **GameCube** (Dolphin GameCube games).
+
+**Emulator links, as found (Dec 11, 2026):**
+
+- **ARMSX2** (PS2): `armsx2://launch?game=<file name>`. ARMSX2 iOS 2.6.0 copies it for you (hold a game › Copy Launch Link) and fixed names with `&`, `=`, `+` and `%`. Bundle ID `com.armsx2.ios`.
+- **MeloNX** (Switch): answers `melonx://game…` links (a JIT helper tweak intercepts them), but the format isn't documented.
+- **DolphiniOS** (Wii, GameCube): no game links found.
+- **nx2apple** games are their own apps, opened by bundle ID.
+
+**What was built (9a):**
+
+- **Tabs:** Home · Games · Watch · Music · Browser. The Cloud tab is gone; its games are on Games › Cloud (and in All Games), with the same hero line (store, and how it will open).
+- **Shelves:** All Games · Native · Cloud · Switch · PS2 · Wii · GameCube. A tile's shelf comes from what it is: a cloud game goes on Cloud, a game set to a console on that console's shelf, anything else on Native. RewindBox games go on their console's shelf; DS, 3DS, PSP and PS3 games only show in All Games. Every shelf is most recently played first. L1/R1 (or ↑/↓) move between them, wrapping around, and the pill row scrolls to keep the current one in view.
+- **Looks:** box art on every shelf but Native (app icons). A tile without box art (an app on All Games) shows its icon whole, on a blurred copy of itself, instead of cropped. Empty shelves say how to fill them.
+- **Adding, aimed at the shelf:** Y (or +) on Cloud opens Add › Cloud; on a console shelf, Add › **Emulator game** (was RewindBox game) showing just that console; on All Games and Native, Add › App Store.
+  - **Emulator game:** a "Paste a launch link" card (takes the link from the clipboard; ARMSX2's link becomes a PS2 tile named after the game's file, a `rewindbox` link keeps its console), then one card per emulator and console: Switch · MeloNX, Switch · RewindBox, PS2 · ARMSX2 (typed file name → `armsx2://launch?game=…`), PS2 · RewindBox, Wii and GameCube · Dolphin (opens DolphiniOS, found among installed apps by name; if it isn't found, the tile editor opens to fill in its bundle ID), and RewindBox for its other consoles.
+  - **Installed** from the Switch shelf: apps added there (nx2apple games) are set to Switch.
+- **Home:** X on a game opens Games on its shelf (Cloud for a cloud game). The Recent Cloud Games row stays.
+- Settings › Controls, the README and Settings › Cloud's wording match. (The Cloud wallpaper slot is kept so saved settings load, but isn't shown.)
+
+**What to check on the Duo (9a):**
+
+- L2/R2: five tabs, no Cloud. In Games, L1/R1 go All Games → Native → Cloud → Switch → PS2 → Wii → GameCube and around; in portrait the pills scroll so the current one shows.
+- Each shelf holds what it should: your cloud games on Cloud, nx2apple games on Switch (set their Console to Switch with X if they aren't), apps and native games on Native, everything on All Games.
+- On Cloud, the hero still says "GeForce NOW · Steam" and "Starts straight away in CloudGear", and A starts a Steam game.
+- PS2: in ARMSX2 hold a game › Copy Launch Link, then in DuoHome on PS2 press Y › Paste a launch link. The tile should be named after the game and start it.
+- Wii / GameCube: Y › Wii · Dolphin with a game's name; the tile should open Dolphin. Switch: Y › Installed, add an nx2apple game; it should land on Switch.
+- Home: X on a recently played game opens Games on All Games; on a cloud game, on Cloud.
+
+### 9b: Live TV (Xtream Codes) (planned)
 
 Watch gains two more pills along the top, so it reads: For You (today's rows) · Live TV · Guide · All Movies · All Shows.
 
@@ -376,6 +411,6 @@ The user rates movies on Letterboxd. Their own rating goes on movie pages, and a
 - Phases 4 and 5: working, including the background music and track-list fixes. nx2apple game tiles are untested (no nx2apple games on hand yet).
 - Phase 6: the Browser works. Requesting desktop sites **doesn't** (Google and Reddit stay mobile); the fix is listed at the top of Phase 7.
 - Phase 7: **working** (desktop sites, the roomier Browser, hold B, Now Playing in the Guide, the Watch grids, Show all, 5-second details and the new rows). Four fixes found, listed at the top of Phase 8: space left under the Browser, X on Home should open details, the details page needs right-stick scrolling, and collection movies should show as posters (with the missing ones dimmed).
-- Phase 8: built (8a and 8b both build on GitHub Actions); not fully tested on the Duo yet. See Phase 8's "What to check on the Duo".
+- Phase 8: 8a **working** (Browser to the bottom edge, Home X → Details, right-stick scrolling, collection posters; Dec 11, 2026). Cloud: Steam games start in one press; other stores moved to Work in progress. Merged.
 - Cloud store test (Dec 11, 2026): the store-copy-only direct launch **starts** Phasmophobia (Steam). It **doesn't** start Apex Legends (EA app copy) or Hollow Knight (Game Pass; Steam copy only in NVIDIA's list). The game-id links weren't tried. Moved to Work in progress.
 - CloudGear links (Dec 10, 2026): `cloudgear://` opens CloudGear; `cloudgear://open?url=<game's GeForce NOW link>` shows the game's page; `cloudgear://open?url=` + GeForce NOW's direct-launch address (store copy + game-id) **starts the game**. Every other form tried is "unsupported URL".
