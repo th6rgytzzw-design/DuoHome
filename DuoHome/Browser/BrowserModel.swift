@@ -260,14 +260,17 @@ final class BrowserModel: NSObject, ObservableObject, WKNavigationDelegate, WKUI
 
     private func checkMedia() {
         guard visible, !tabs.isEmpty else { return }
-        var remaining = tabs.count
-        var playing = false
-        for tab in tabs {
-            tab.webView.requestMediaPlaybackState { state in
-                if state == .playing { playing = true }
-                remaining -= 1
-                if remaining == 0 { BackgroundMusic.shared.setHush(.web, playing) }
+        let webViews = tabs.map(\.webView)
+        Task { @MainActor [weak self] in
+            var playing = false
+            for webView in webViews {
+                if await webView.requestMediaPlaybackState() == .playing {
+                    playing = true
+                    break
+                }
             }
+            guard let self, self.visible else { return }
+            BackgroundMusic.shared.setHush(.web, playing)
         }
     }
 

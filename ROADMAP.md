@@ -88,9 +88,9 @@ Built-in emulators are dropped. The user mostly plays GameCube/Wii, PS2, DS, 3DS
 - Add an nx2apple game from Installed and launch it.
 - Add a RewindBox game: before the patch it opens RewindBox. After building RewindBox with the patch, it should open the game.
 
-## Phase 6: New sections and a controller web browser (planned)
+## Phase 6: New sections and a controller web browser 🧪 Built (Dec 10, 2026), waiting for testing on the Duo
 
-About as big as Phases 4 and 5 together, so it can be split into 6a and 6b if needed. Best started in a fresh session, which carries less history and so costs less per step.
+6a and 6b were built together on the `phase-6` branch. Install the build from Releases › latest; it merges into main once it's tested.
 
 **6a. Sections: Home · Games · Watch · Music · Browser** (Movies & TV is renamed Watch here.)
 
@@ -111,6 +111,36 @@ About as big as Phases 4 and 5 together, so it can be split into 6a and 6b if ne
   - L1/R1 go back and forward. B also goes back, and closes the panel when there's no page history.
   - Menu opens the Guide, which is how you leave the Browser, since L2/R2 are clicks there. (Approved.)
   - Touch works as normal.
+
+**What was built:**
+
+- **Tabs:** Home · Games · Watch · Music · Browser. L2/R2 cycle them everywhere except the Browser, and the Guide lists all five. Wallpapers gained Games and Browser slots; with one wallpaper per tab, both start from Home's.
+- **Home** has up to three rows of fixed height under a hero: Continue Watching & Recently Added (wide stills with progress), Recently Played games (box art; all games A–Z until one has been played) and Recently Played Music (albums from your most recently played songs, plus playlists by their latest played song; smart and Genius playlists are skipped). A plays or opens in place (resumes, opens a new title's page, launches a game, plays an album), Y plays a movie or show straight away, X jumps to that tab. With nothing to show yet, a welcome card points to Games, Watch and Music.
+- **Games** is the old launcher, unchanged. The sample library is now RewindBox and CloudGear only.
+- **Watch** is Movies & TV renamed.
+- **Browser:**
+  - Each tab keeps its own `WKWebView` alive, so leaving and coming back doesn't reload. Open tabs come back after a relaunch (each loads when first shown).
+  - The cursor is drawn in UIKit and moved every frame from a new per-frame stick stream in `ControllerInput`; while it's active, the left stick stops sending direction presses. It slows to 60% over clickable things, and pushing past the top or bottom edge scrolls.
+  - Hover checks run about 14 times a second through an injected script in its own content world (`elementFromPoint` through same-origin frames and shadow roots, then the closest link, button, input or `[role]`, or `cursor: pointer`). They also send mouseover/enter/leave/move events, so hover menus open.
+  - L2 or A clicks (pointer and mouse down/up, focus, then `click`). Links that open a new window become a new tab. R2 sends `contextmenu`; if the page doesn't handle it, DuoHome's menu opens next to the cursor.
+  - Text boxes open the controller keyboard prefilled: Y types and presses Enter, R2 types without Enter, L2 cancels; passwords are masked. `<select>` drop-downs open as a glass list.
+  - The right stick scrolls the page natively, or the scrolling box under the cursor through script when there is one. D-pad ↑/↓ scroll a screen, ←/→ switch tabs, R3 reloads, L3 goes to the home page.
+  - Y opens the address bar (bookmarks as chips above the keys), X the menu (tabs, bookmarks, bookmark this page, home page, reload, desktop site, make home page, open in Safari, close tab).
+  - Settings › Browser: home page, search engine, desktop sites for new tabs, clear history and website data. The Browser has its own website data store, so it doesn't share or clear the Discord panel's sign-in.
+  - Leaving the tab pauses anything playing, and background music pauses while a page plays sound. `http://` pages are allowed (App Transport Security exception for web content).
+
+**What to check on the Duo:**
+
+- Tabs: L2/R2 go Home → Games → Watch → Music → Browser and around; in the Browser they click instead, and Menu › Guide gets you out. The Guide lists all five.
+- Home: the three rows show the right things (something half-watched first, your last-played game first, an album you just played). ↑/↓ and ←/→ move without the page jumping. A resumes a show, opens a new movie's page, launches a game and plays an album; X jumps to the matching tab.
+- Games: everything from the old Home tab works the same (shelves, Add, editor, launching).
+- Browser cursor: it moves smoothly, faster the further you push, turns into a ring over links and a bar over text boxes, and slows over links. Pushing against the bottom edge scrolls. Touching the page hides it; moving the stick brings it back.
+- Clicks: links, buttons, checkboxes and a site's hover menu. A link that opens a new tab (for example an outside link on Reddit or Wikipedia) opens one; B closes it and returns.
+- Typing: click Google's search box, type with the controller and press Y. Try a sign-in form: R2 on the username, then the password (dots), then Y.
+- Right stick scrolls normal pages and boxes inside pages (a Reddit comment thread, a sidebar). R2 on a link shows the menu; Copy link and Open in new tab work.
+- Address bar (Y): type a site name like `wikipedia.org` and a search; ↑ reaches the bookmark chips. X › Tabs, Bookmarks, desktop site and Close tab.
+- Leave the Browser while a YouTube video plays: it should pause. Background music should pause while a page plays sound and come back after.
+- Relaunch DuoHome: the Browser's tabs come back.
 
 ## Phase 7: Watch cleanup (planned)
 
@@ -179,7 +209,7 @@ Watch gains two more pills along the top, so it reads: For You (today's rows) ·
   - A Download button on movie pages, on each episode, and for a whole season.
   - It saves the original file from TorBox with a background download, which keeps going when you switch apps or lock the phone and resumes after a dropped connection.
   - Plays in the same VLC player with no connection.
-- **A Downloads row** in Movies & TV, with progress, and delete from the detail page.
+- **A Downloads row** in Watch, with progress, and delete from the detail page.
 - **Settings:** storage used and free space, Wi-Fi only, and a choice of version when a title has more than one (a smaller file saves space).
 - **Offline metadata:** posters, backdrops, logos and episode stills for downloaded titles are saved alongside them, so pages look right offline. (Watch progress is already stored on the phone.)
 - **Limits:**
@@ -209,3 +239,4 @@ A tab for the apartment's Apple Home setup, driven by the controller. (Needs a n
 - Phase 2 (monochrome look, Light/Dark/Match System, wallpapers): working.
 - Phase 3 UI sounds: working. Background music: **doesn't play**. Player Audio/Subtitles menus: **can't scroll or select**. Both moved to Phase 4.
 - Phases 4 and 5: working, including the background music and track-list fixes. nx2apple game tiles are untested (no nx2apple games on hand yet).
+- Phase 6: built, not tested yet.
