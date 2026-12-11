@@ -74,40 +74,48 @@ struct GuideView: View {
             }
             .padding(.bottom, 10)
 
-            ScrollView(showsIndicators: false) {
-                VStack(alignment: .leading, spacing: 4) {
-                    ForEach(Array(rows.enumerated()), id: \.element.id) { index, row in
-                        if index == 0 || rows[index - 1].group != row.group {
-                            Text(row.group.uppercased())
-                                .font(.system(size: 12, weight: .bold, design: .rounded))
-                                .foregroundStyle(Theme.text.opacity(0.55))
-                                .padding(.top, index == 0 ? 0 : 12)
-                                .padding(.leading, 12)
-                        }
-                        Button { onSelect(index) } label: {
-                            HStack(spacing: 12) {
-                                Image(systemName: row.symbol)
-                                    .font(.system(size: 17, weight: .semibold))
-                                    .frame(width: 28)
-                                Text(row.title)
-                                    .font(.system(size: 17, weight: .semibold, design: .rounded))
-                                    .lineLimit(1)
-                                Spacer(minLength: 0)
+            ScrollViewReader { proxy in
+                ScrollView(showsIndicators: false) {
+                    VStack(alignment: .leading, spacing: 4) {
+                        ForEach(Array(rows.enumerated()), id: \.element.id) { index, row in
+                            if index == 0 || rows[index - 1].group != row.group {
+                                Text(row.group.uppercased())
+                                    .font(.system(size: 12, weight: .bold, design: .rounded))
+                                    .foregroundStyle(Theme.text.opacity(0.55))
+                                    .padding(.top, index == 0 ? 0 : 12)
+                                    .padding(.leading, 12)
                             }
-                            .padding(.horizontal, 12)
-                            .padding(.vertical, 11)
-                            .background(
-                                RoundedRectangle(cornerRadius: 14, style: .continuous)
-                                    .fill(Theme.text.opacity(index == highlighted ? 0.2 : 0))
-                            )
-                            .overlay(
-                                RoundedRectangle(cornerRadius: 14, style: .continuous)
-                                    .strokeBorder(Theme.text.opacity(index == highlighted ? 0.6 : 0), lineWidth: 1.5)
-                            )
-                            .contentShape(Rectangle())
+                            Button { onSelect(index) } label: {
+                                HStack(spacing: 12) {
+                                    Image(systemName: row.symbol)
+                                        .font(.system(size: 17, weight: .semibold))
+                                        .frame(width: 28)
+                                    Text(row.title)
+                                        .font(.system(size: 17, weight: .semibold, design: .rounded))
+                                        .lineLimit(1)
+                                    Spacer(minLength: 0)
+                                }
+                                .padding(.horizontal, 12)
+                                .padding(.vertical, 11)
+                                .background(
+                                    RoundedRectangle(cornerRadius: 14, style: .continuous)
+                                        .fill(Theme.text.opacity(index == highlighted ? 0.2 : 0))
+                                )
+                                .overlay(
+                                    RoundedRectangle(cornerRadius: 14, style: .continuous)
+                                        .strokeBorder(Theme.text.opacity(index == highlighted ? 0.6 : 0), lineWidth: 1.5)
+                                )
+                                .contentShape(Rectangle())
+                            }
+                            .buttonStyle(.plain)
+                            .id(row.id)
                         }
-                        .buttonStyle(.plain)
                     }
+                }
+                // Five tabs plus everything else can run past a short screen.
+                .onChange(of: highlighted) { _, index in
+                    guard rows.indices.contains(index) else { return }
+                    withAnimation(.easeOut(duration: 0.15)) { proxy.scrollTo(rows[index].id, anchor: .center) }
                 }
             }
 

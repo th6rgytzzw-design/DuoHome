@@ -1,7 +1,7 @@
 import SwiftUI
 import UIKit
 
-/// The Home section: shelves, the selected game's details and the row of tiles.
+/// The Games section (the launcher): shelves, the selected game's details and the row of tiles.
 struct LauncherSection: View {
     @EnvironmentObject private var store: LibraryStore
     @EnvironmentObject private var controller: ControllerInput

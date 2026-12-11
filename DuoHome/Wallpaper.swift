@@ -2,14 +2,15 @@ import Combine
 import SwiftUI
 import UIKit
 
-// Wallpapers show behind a tab whenever there's no art to show: a Home tile without cover art,
-// Music with nothing playing, Movies & TV before a backdrop loads. One wallpaper can cover every
+// Wallpapers show behind a tab whenever there's no art to show: a Games tile without cover art,
+// Music with nothing playing, Watch before a backdrop loads. One wallpaper can cover every
 // tab, or each tab can have its own.
 
 // MARK: - Model
 
 enum WallpaperSlot: String, CaseIterable, Identifiable {
-    case all, home, media, music
+    // "media" is the Watch tab; the raw value stays so saved wallpapers keep working.
+    case all, home, games, media, music, browser
 
     var id: String { rawValue }
 
@@ -17,18 +18,22 @@ enum WallpaperSlot: String, CaseIterable, Identifiable {
         switch self {
         case .all: return "Everywhere"
         case .home: return "Home"
-        case .media: return "Movies & TV"
+        case .games: return "Games"
+        case .media: return "Watch"
         case .music: return "Music"
+        case .browser: return "Browser"
         }
     }
 
-    static let tabs: [WallpaperSlot] = [.home, .media, .music]
+    static let tabs: [WallpaperSlot] = [.home, .games, .media, .music, .browser]
 
     static func forSection(_ section: AppSection) -> WallpaperSlot {
         switch section {
         case .home: return .home
-        case .media: return .media
+        case .games: return .games
+        case .watch: return .media
         case .music: return .music
+        case .browser: return .browser
         }
     }
 }
@@ -129,6 +134,25 @@ final class WallpaperSettings: ObservableObject {
             perTab = false
             configs = [:]
         }
+        seedNewTabs()
+    }
+
+    /// Games and Browser became tabs in Phase 6. Until they have their own wallpaper they start
+    /// from Home's, which is what the launcher (now Games) used to show.
+    private func seedNewTabs() {
+        guard perTab, let home = configs[.home] else { return }
+        let homePhoto = photoURL(for: .home)
+        var changed = false
+        for slot in [WallpaperSlot.games, .browser] where configs[slot] == nil {
+            configs[slot] = home
+            changed = true
+            if home.kind == .photo, FileManager.default.fileExists(atPath: homePhoto.path) {
+                let target = photoURL(for: slot)
+                try? FileManager.default.removeItem(at: target)
+                try? FileManager.default.copyItem(at: homePhoto, to: target)
+            }
+        }
+        if changed { save() }
     }
 
     private func save() {

@@ -35,7 +35,7 @@ struct MediaDetailView: View {
                     id: "detail-\(title.id)",
                     image: nil,
                     url: TMDBImage.url(title.backdropPath, size: "w1280")
-                ), section: .media)
+                ), section: .watch)
 
                 ScrollViewReader { proxy in
                     ScrollView(.vertical, showsIndicators: false) {

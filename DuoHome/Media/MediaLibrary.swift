@@ -245,6 +245,35 @@ final class MediaLibrary: ObservableObject {
 
     // MARK: Browse rows
 
+    /// Continue Watching: half-watched titles and shows with a next episode, most recent first,
+    /// one entry per title.
+    func continueWatching() -> [MediaRowItem] {
+        var items: [(Date, MediaRowItem)] = []
+        for title in titles {
+            let files = title.kind == .show ? title.playableEpisodes.compactMap(\.file) : title.files
+            let latest = files.compactMap { progress[$0.href] }.max { $0.updatedAt < $1.updatedAt }
+            guard let latest, let target = resumeTarget(for: title) else { continue }
+            let inProgress = latest.isStarted
+            let nextUp = title.kind == .show && latest.isFinished && target.startAt == 0 && target.episode != nil
+                && target.episode?.id != title.playableEpisodes.first?.id
+            guard inProgress || nextUp else { continue }
+            items.append((latest.updatedAt, MediaRowItem(id: "continue|\(title.id)", title: title, resume: target)))
+        }
+        return items.sorted { $0.0 > $1.0 }.map { $0.1 }
+    }
+
+    /// Home's Watch row: Continue Watching first, then the newest additions that aren't already in it.
+    func recentForHome(limit: Int = 16) -> [MediaRowItem] {
+        let continuing = Array(continueWatching().prefix(limit))
+        let continuingIDs = Set(continuing.map(\.title.id))
+        let added = titles
+            .filter { $0.kind != .other && !continuingIDs.contains($0.id) }
+            .sorted { $0.addedAt > $1.addedAt }
+            .prefix(max(limit - continuing.count, 0))
+            .map { MediaRowItem(id: "home-added|\($0.id)", title: $0, resume: nil) }
+        return continuing + added
+    }
+
     func rows() -> [MediaRow] {
         var rows: [MediaRow] = []
         let matched = titles.filter { $0.kind != .other }
@@ -255,21 +284,9 @@ final class MediaLibrary: ObservableObject {
             list.map { MediaRowItem(id: "\(row)|\($0.id)", title: $0, resume: nil) }
         }
 
-        // Continue Watching: most recent first, one entry per title.
-        var continueItems: [(Date, MediaRowItem)] = []
-        for title in titles {
-            let files = title.kind == .show ? title.playableEpisodes.compactMap(\.file) : title.files
-            let latest = files.compactMap { progress[$0.href] }.max { $0.updatedAt < $1.updatedAt }
-            guard let latest, let target = resumeTarget(for: title) else { continue }
-            let inProgress = latest.isStarted
-            let nextUp = title.kind == .show && latest.isFinished && target.startAt == 0 && target.episode != nil
-                && target.episode?.id != title.playableEpisodes.first?.id
-            guard inProgress || nextUp else { continue }
-            continueItems.append((latest.updatedAt, MediaRowItem(id: "continue|\(title.id)", title: title, resume: target)))
-        }
+        let continueItems = continueWatching()
         if !continueItems.isEmpty {
-            rows.append(MediaRow(id: "continue", title: "Continue Watching", style: .wide,
-                                 items: continueItems.sorted { $0.0 > $1.0 }.map { $0.1 }))
+            rows.append(MediaRow(id: "continue", title: "Continue Watching", style: .wide, items: continueItems))
         }
 
         let recent = matched.sorted { $0.addedAt > $1.addedAt }.prefix(20)

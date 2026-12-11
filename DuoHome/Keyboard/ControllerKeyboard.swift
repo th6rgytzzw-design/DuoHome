@@ -1,5 +1,6 @@
 import Combine
 import SwiftUI
+import UIKit
 
 /// The state behind the on-screen controller keyboard: the text, where the cursor is, which key
 /// is highlighted and which layer (lowercase, caps, symbols) is showing.
@@ -328,19 +329,26 @@ struct KeyboardTextField: View {
     /// True while the regular iOS keyboard is up.
     @Binding var systemEditing: Bool
     var highlighted: Bool = false
+    /// The icon at the start of the field.
+    var symbol: String = "magnifyingglass"
+    /// Shows dots instead of the text (password fields in the Browser).
+    var secure: Bool = false
+    var submitLabel: SubmitLabel = .search
+    var keyboardType: UIKeyboardType = .default
     let onSubmit: () -> Void
 
     @FocusState private var focused: Bool
 
     var body: some View {
         HStack(spacing: 10) {
-            Image(systemName: "magnifyingglass")
+            Image(systemName: symbol)
                 .font(.system(size: 17, weight: .semibold))
                 .opacity(0.8)
             ZStack(alignment: .leading) {
-                TextField(placeholder, text: $model.text)
+                systemField
                     .focused($focused)
-                    .submitLabel(.search)
+                    .submitLabel(submitLabel)
+                    .keyboardType(keyboardType)
                     .textInputAutocapitalization(.never)
                     .autocorrectionDisabled()
                     .onSubmit {
@@ -390,6 +398,19 @@ struct KeyboardTextField: View {
         }
     }
 
+    @ViewBuilder
+    private var systemField: some View {
+        if secure {
+            SecureField(placeholder, text: $model.text)
+        } else {
+            TextField(placeholder, text: $model.text)
+        }
+    }
+
+    private func shown(_ text: String) -> String {
+        secure ? String(repeating: "•", count: text.count) : text
+    }
+
     private var caretText: some View {
         HStack(spacing: 0) {
             if model.text.isEmpty {
@@ -397,9 +418,9 @@ struct KeyboardTextField: View {
                 Text(placeholder)
                     .foregroundStyle(Theme.text.opacity(0.5))
             } else {
-                Text(model.textBeforeCursor)
+                Text(shown(model.textBeforeCursor))
                 if active { BlinkingCaret() }
-                Text(model.textAfterCursor)
+                Text(shown(model.textAfterCursor))
             }
             Spacer(minLength: 0)
         }

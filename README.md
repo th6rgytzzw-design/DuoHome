@@ -2,7 +2,9 @@
 
 All encompassing duo launcher.
 
-A full-screen, controller-first launcher for the iPhone Duo. You get one console-style home for your games, emulators, sideloaded apps and media apps, and you can drive it with a controller.
+A full-screen, controller-first launcher for the iPhone Duo. You get one console-style home for your games, emulators, sideloaded apps, movies, music and the web, and you can drive it all with a controller.
+
+Five tabs, switched with **L2/R2**: **Home** (what you've been watching, playing and listening to), **Games** (your launcher tiles), **Watch** (your TorBox movies and shows), **Music** (Apple Music) and **Browser**.
 
 **One thing iOS won't allow:** no app can replace the real Home Screen. DuoHome is an app that opens your other apps. A Shortcuts automation can bring you back to it whenever you close a game, which makes it feel like a console.
 
@@ -26,7 +28,7 @@ Sideload `DuoHome.ipa` the same way you install your other apps (Sideloadly, Sid
 
 ## 3. Add your apps and games
 
-Press **Y** on Home (or tap **+**, or Guide › Add to library) to open the **Add** screen. Type with the controller keyboard or tap the search field for the iOS keyboard, and switch tabs with **L2/R2**:
+Your tiles live in the **Games** tab. Press **Y** there (or tap **+**, or Guide › Add to library) to open the **Add** screen. Type with the controller keyboard or tap the search field for the iOS keyboard, and switch tabs with **L2/R2**:
 
 - **App Store:** search the store and press **A** to add an app. It's added with its real icon and its bundle ID, so it opens instantly with no shortcut. Games go to the Games shelf and get box art automatically (see Artwork).
 - **Installed:** every app on your iPhone, sideloaded ones included, like your nx2apple Switch games. Apps that aren't from the App Store go to **Games** unless DuoHome recognizes them (Kodi goes to Media, RewindBox to Emulators). If iOS won't let DuoHome list your apps, this tab says so; use App Store search or add a tile by hand.
@@ -49,10 +51,10 @@ Each tile opens its app one of four ways. Change it by editing the tile (X butto
 
 The sample tiles are already set up this way:
 
-- **Infuse** uses `infuse://`
-- **Kodi** uses a shortcut named "Open Kodi"
 - **RewindBox** uses a shortcut named "Open RewindBox"
 - **CloudGear** uses a shortcut named "Open CloudGear"
+
+Kodi and Infuse tiles aren't needed any more, since **Watch** plays everything itself, and Discord lives in the Guide (Menu) rather than on a tile. If you still have those tiles from an older version, press and hold them and choose Remove.
 
 **Switch games built with nx2apple:** each game is its own app, so add each one from **Add › Installed**. It opens by bundle ID and gets box art, a banner and a logo from SteamGridDB. Set its **Console** to Switch in the editor if you like; it shows on the Games shelf.
 
@@ -79,13 +81,23 @@ Then switch the tile to **URL scheme** with `kodiduo://`. The app opens instantl
 - **Return to DuoHome when you close a game:** open Shortcuts › Automation › **+** › **App**. Select your games and media apps, choose **Is Closed**, and set it to **Run Immediately**. Give it one action: **Open App › DuoHome**.
 - **Quick way in:** put DuoHome in your Dock. You can also set Settings › Accessibility › Touch › **Back Tap** to run a "Open DuoHome" shortcut.
 
-## Movies & TV (TorBox + TMDB)
+## Home
 
-The **Movies & TV** tab turns your TorBox files into a Netflix-style library, even though everything sits in one flat folder.
+**Home** is a summary of what you've been up to, in up to three rows:
 
-1. Open Settings and fill in **Movies & TV**. Keep the server as `https://webdav.torbox.app`, use the username `torbox`, and paste your TorBox API key as the password.
+- **Continue Watching & Recently Added:** half-watched movies and shows' next episodes first, then the newest titles in Watch.
+- **Recently Played:** your games and emulators, most recent first (or all your games A–Z until you've played one).
+- **Recently Played Music:** albums and playlists you've played lately in Apple Music.
+
+↑/↓ move between rows. **A** plays or opens the selected item right there: it resumes a show, opens a new movie's page, launches a game or starts an album. **Y** plays a movie or show straight away, and **X** jumps to its tab (Watch, Games or Music).
+
+## Watch (TorBox + TMDB)
+
+The **Watch** tab (formerly Movies & TV) turns your TorBox files into a Netflix-style library, even though everything sits in one flat folder.
+
+1. Open Settings and fill in **Watch**. Keep the server as `https://webdav.torbox.app`, use the username `torbox`, and paste your TorBox API key as the password.
 2. Paste a free **TMDB API key**. Get one at themoviedb.org › Settings › API. Either the API key or the longer Read Access Token works.
-3. Tap **Scan library now**. The first scan matches every title with TMDB, so a big library can take a few minutes. After that, the app rescans automatically every 6 hours, and you can press X in Movies & TV to refresh.
+3. Tap **Scan library now**. The first scan matches every title with TMDB, so a big library can take a few minutes. After that, the app rescans automatically every 6 hours, and you can press X in Watch to refresh.
 
 **How the flat folder gets sorted:** each file name is read for patterns like `S01E02` or `1x02`, which mean an episode. A year (`Dune.Part.Two.2024…`) means a movie. Season-pack folders (`Show.S02…/E05.mkv`) are handled too. Anything that doesn't match TMDB lands in **Other Videos**, and you can still play it.
 
@@ -96,7 +108,7 @@ The **Movies & TV** tab turns your TorBox files into a Netflix-style library, ev
 - For shows, a season picker and episode list with stills.
 - A built-in VLC player that handles MKV, HEVC, DTS/TrueHD and embedded subtitles. It resumes where you left off and moves on to the next episode.
 
-**Search:** press the **Search** button at the top of Movies & TV (press up from the first row), or click the right stick. Search by title, actor, director, genre or year (`1999`, `90s`), and the poster grid updates as you type. With a controller you type on a glass on-screen keyboard: the d-pad or stick moves between keys, A types, B deletes (and hides the keyboard when the text is empty), X adds a space, Y jumps to the results, L1/R1 move the cursor, and Menu switches between lowercase, caps and symbols. Tap the search field to use the normal iOS keyboard instead.
+**Search:** press the **Search** button at the top of Watch (press up from the first row), or click the right stick. Search by title, actor, director, genre or year (`1999`, `90s`), and the poster grid updates as you type. With a controller you type on a glass on-screen keyboard: the d-pad or stick moves between keys, A types, B deletes (and hides the keyboard when the text is empty), X adds a space, Y jumps to the results, L1/R1 move the cursor, and Menu switches between lowercase, caps and symbols. Tap the search field to use the normal iOS keyboard instead.
 
 **Player controls:** A pauses, ←/→ skip 10 seconds, L1/R1 skip 30 seconds, X opens the **Audio** list, Y opens **Subtitles**, ↑ switches between **Fit**, **Fill** (crop to the screen) and **Stretch**, and B closes the player. In the Audio or Subtitles list, ↑/↓ move, A chooses, X/Y switch lists and B closes it; you can also scroll and tap. Your Fit / Fill / Stretch choice is remembered.
 
@@ -117,7 +129,7 @@ DuoHome is monochrome: graphite and white in Dark, paper and ink in Light, with 
 **Settings › Appearance and wallpaper:**
 
 - **Theme:** Light, Dark or Match System. Videos always play on black.
-- **Wallpaper:** pick one of six built-in abstract wallpapers (Graphite, Silk, Contours, Dunes, Dots, Rays) or a photo from Photos, then set **Blur** and **Dim**. Use one wallpaper for everything, or one per tab. It shows behind Home when a tile has no cover art, behind Music when nothing is playing, and behind Movies & TV until a title's art loads.
+- **Wallpaper:** pick one of six built-in abstract wallpapers (Graphite, Silk, Contours, Dunes, Dots, Rays) or a photo from Photos, then set **Blur** and **Dim**. Use one wallpaper for everything, or one per tab. It shows behind Home and Games when there's no cover art, behind Music when nothing is playing, behind Watch until a title's art loads, and around the Browser.
 
 ## Sound
 
@@ -127,6 +139,36 @@ DuoHome is monochrome: graphite and white in Dark, paper and ink in Light, with 
 - **Background music:** plays while Apple Music is idle. Settings › Sound shows what it's doing right now (playing, or why it's paused). Choose the built-in ambient loop, or import your own track from Files (MP3, M4A, WAV or AIFF). Copyrighted console menu music can't come with the app, but you can import your own copy. It fades out when Apple Music or another app starts playing, when a video plays or when you launch a game, and fades back in when you come back.
 
 Both mix with your other audio and follow the silent switch, so with the switch on you won't hear either.
+
+## Browser
+
+The **Browser** tab is a full web browser you can drive with the controller. Pages open in their mobile versions by default.
+
+| Button | In the Browser |
+|---|---|
+| Left stick | Move the cursor. It moves faster the further you push, and slows down over links. It turns into a ring over anything clickable and a text bar over text boxes. Push past the top or bottom edge to scroll. |
+| Right stick | Scroll smoothly (it also scrolls boxes inside a page, like a chat or a sidebar, when the cursor is over them) |
+| **L2** or **A** | Click |
+| **R2** | Right-click: DuoHome's menu with Open in new tab, Copy link, Copy image address, Back, Forward and Reload (unless the site shows its own menu) |
+| L1 / R1 | Back / forward |
+| B | Back. With no page to go back to, a tab a link opened closes, and otherwise you return to the tab you came from |
+| Y | Address bar: type a web address or a search. ↑ from the top row of keys reaches your bookmarks |
+| X | Menu: new tab, tabs, bookmarks, bookmark this page, home page, reload, desktop site, make this my home page, open in Safari, close tab |
+| D-pad ↑ / ↓ | Scroll about a screen |
+| D-pad ← / → | Previous / next tab |
+| Right stick click | Reload |
+| Left stick click | Home page |
+| Menu (≡) | The Guide. This is how you leave the Browser, since L2/R2 are clicks here |
+
+**Typing into a page:** click a text box and the controller keyboard opens with whatever's already in it. **Y** types it in and presses Enter (to search or sign in), **R2** types it in without pressing Enter (say, a username before the password), and **L2** cancels. Passwords show as dots. Drop-down menus open as a list you can pick from with ↑/↓ and A.
+
+**Tabs and bookmarks:** links that open a new window open a new tab. X › Tabs lists them (A switches, X closes one). Bookmark a page with the star or X › Bookmark this page; X › Bookmarks opens them, and X there removes one. Your tabs come back the next time you open DuoHome.
+
+**Settings › Browser:** your home page, search engine (Google, DuckDuckGo or Bing), whether new tabs open desktop sites, and clearing history, cookies and sign-ins. The Browser keeps its own sign-ins, separate from the Discord panel.
+
+Touch works as normal; touching the page hides the cursor until you move the stick. Anything playing in the Browser pauses when you switch tabs, and the background music pauses while a page plays sound.
+
+**Limits:** sites see controller clicks as script clicks, not real taps, so the few that insist on a real tap (some sign-in pop-ups, CAPTCHAs) need a touch. Clicks can't reach inside frames from other sites (like an embedded video's own buttons); touch those too.
 
 ## Discord
 
@@ -142,17 +184,17 @@ Press **Menu** to open the Guide, then choose **Discord**. It opens Discord's ow
 | D-pad / left stick | Move (hold to scroll) |
 | A | Open |
 | B | Close menus |
-| X | Manage selected |
-| Y | Add (App Store, installed apps, RewindBox games) |
-| L1 / R1 (or up / down) | Switch shelf: All · Games · Emulators · Media · Apps |
-| L2 / R2 | Switch tabs: Home · Movies & TV · Music |
-| Right stick click | Search Movies & TV or Music |
+| X | Manage the selected tile (Games), see all (Home) |
+| Y | Add, in Games (App Store, installed apps, RewindBox games) |
+| L1 / R1 (or up / down) | Switch shelf in Games: All · Games · Emulators · Media · Apps |
+| L2 / R2 | Switch tabs: Home · Games · Watch · Music · Browser (in the Browser, L2/R2 click; use Menu) |
+| Right stick click | Search Watch or Music |
 | Menu (≡) | Guide: tabs, Discord, recently played, add, settings |
 | View (⧉) | Settings |
 
 Touch works too: tap to select, tap again to open, and press and hold to manage.
 
-The **All** shelf sorts by recently played, so whatever you played last is first when you come back. Settings has library backup export and import. Sideloaded apps can get wiped when you reinstall, so export now and then.
+In Games, the **All** shelf sorts by recently played, so whatever you played last is first when you come back. Settings has library backup export and import. Sideloaded apps can get wiped when you reinstall, so export now and then.
 
 ---
 
@@ -165,7 +207,9 @@ scripts/ci-build.sh          Build script the workflow runs
 DuoHome/
   DuoHomeApp.swift           App entry, hides status bar + home indicator
   RootView.swift             Header, section tabs, Guide, search layer and controller routing
-  LauncherSection.swift      The Home section: shelves, tiles and launching
+  Home/                      The Home tab: recent movies and TV, games and music
+  LauncherSection.swift      The Games tab: shelves, tiles and launching
+  Browser/                   The Browser tab: tabs, controller cursor, page script, menus, address bar
   Components.swift           Liquid Glass header, shelves, hero details, tiles, hints, backdrop
   Theme.swift                Every color, Light / Dark / Match System, pill and button styles
   Wallpaper.swift            Wallpaper settings, built-in abstract wallpapers, blur and dim
@@ -175,13 +219,13 @@ DuoHome/
   Art/                       SteamGridDB client, art auto-fill and the artwork picker
 Extras/RewindBox/            Patch that adds play links to RewindBox, with instructions
   Keyboard/                  Reusable controller keyboard, search field and full-screen search layout
-  Media/                     Movies & TV: TorBox, TMDB, browse rows, search, detail pages, VLC player
+  Media/                     Watch: TorBox, TMDB, browse rows, search, detail pages, VLC player
   Music/                     Apple Music control, playlists and albums, song window
   GuideView.swift            Slide-out Guide panel (Menu button)
   Discord.swift              Built-in Discord web client panel
   EditorView.swift           Add / edit a tile
   SettingsView.swift         Controls, return-automation help, backup
-  ControllerInput.swift      GameController → button events with key repeat
+  ControllerInput.swift      GameController → button events with key repeat, plus a per-frame stick stream
   AppLauncher.swift          Shortcut / URL / bundle-ID launching
   LibraryStore.swift         Saves library.json + cover art in Documents
   Models.swift               Data model, haptics (each paired with a UI sound)
