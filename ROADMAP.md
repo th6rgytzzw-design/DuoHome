@@ -1,6 +1,6 @@
 # DuoHome roadmap
 
-Phases 1–5 were ordered by how easy and certain each item is. From Phase 6 on, phases are in the order the user chose (Dec 10, 2026): sections and browser, Watch cleanup, Cloud, Live TV, offline, Smart Home. Each phase fits in one session.
+Phases 1–5 were ordered by how easy and certain each item is. From Phase 6 on, phases are in the order the user chose (Dec 10, 2026): sections and browser, Watch cleanup, Cloud, Live TV, offline, Smart Home. Each phase fits in one session (Phase 7 was built as 7a and 7b in one session).
 
 ## Phase 1: Quick wins ✅ Done (tested on the Duo, Dec 10, 2026)
 
@@ -88,7 +88,7 @@ Built-in emulators are dropped. The user mostly plays GameCube/Wii, PS2, DS, 3DS
 - Add an nx2apple game from Installed and launch it.
 - Add a RewindBox game: before the patch it opens RewindBox. After building RewindBox with the patch, it should open the game.
 
-## Phase 6: New sections and a controller web browser ✅ Done (merged Dec 10, 2026; desktop-site fix moved to Phase 7)
+## Phase 6: New sections and a controller web browser ✅ Done (merged Dec 10, 2026; desktop-site fix done in Phase 7)
 
 6a and 6b were built together and merged into main (PR #4). The Browser was tested on the Duo and works, except for requesting desktop sites, which is the first fix in Phase 7. The rest of the "what to check" list below can be ticked off while testing Phase 7.
 
@@ -142,9 +142,11 @@ Built-in emulators are dropped. The user mostly plays GameCube/Wii, PS2, DS, 3DS
 - Leave the Browser while a YouTube video plays: it should pause. Background music should pause while a page plays sound and come back after.
 - Relaunch DuoHome: the Browser's tabs come back.
 
-## Phase 7: Watch cleanup (planned)
+## Phase 7: Browser fixes and Watch cleanup 🧪 Built, waiting for testing on the Duo (PR open, not merged)
 
-**Fix first (found testing Phase 6, Dec 10, 2026):** the user asked for these to be built at the start of Phase 7. With the Watch cleanup this is a big phase, so it can be split into 7a (these fixes) and 7b (Watch cleanup) if needed.
+Built in two parts on the `phase-7` branch: **7a** (the "Fix first" items) and **7b** (Watch cleanup). Both build on GitHub Actions; the latest build is on Releases › latest.
+
+**Fix first (found testing Phase 6, Dec 10, 2026):** ✅ built in 7a. The user asked for these to be built at the start of Phase 7. With the Watch cleanup this is a big phase, so it can be split into 7a (these fixes) and 7b (Watch cleanup) if needed.
 
 - **Desktop sites don't work.** X › Request desktop site still shows the mobile Google and Reddit.
   - Likely cause: the toggle only swaps the user agent and WebKit's content mode, then reloads. Responsive sites still lay out to the phone-width viewport their `<meta name="viewport" content="width=device-width">` asks for, so they look mobile whatever the user agent says.
@@ -183,6 +185,41 @@ Built-in emulators are dropped. The user mostly plays GameCube/Wii, PS2, DS, 3DS
   - **Extra:** a "Surprise Me" pick of something random.
   - **Odder ones** ("Time Travel", "Heists", "Twist Endings", "Based on a Video Game", "Post-Apocalyptic", "Cult Classics") need TMDB keywords. Those come with the existing details request (`append_to_response=keywords`), plus a one-time background pass for titles already in the library.
 - Rows are shuffled within each group so the main page feels different day to day, while staying put during a visit (the fixed-order rule from Phase 1 still applies).
+
+**What was built (7a, the fixes):**
+
+- **Desktop sites:** in desktop mode every page gets a desktop-width layout (1280) through a script that rewrites or adds the viewport tag and keeps it that way. One script sits in every tab and checks that tab's own user agent, so each tab follows its own mode with nothing to add or remove (this also covers tabs a page opens, which share their opener's scripts). Pages also see `navigator.platform` as a Mac. The content mode is set on each tab's configuration as well as per navigation, and switching loads the page again with the desktop user agent instead of `reloadFromOrigin`. `m.` and `mobile.` hosts switch to `www.`, and `en.m.wikipedia.org` becomes `en.wikipedia.org`. Settings › "Open sites as desktop" applies to new tabs; tabs opened from a tab keep its mode.
+- **More room:** in the Browser the header and tab pills hide, and the toolbar gains a Guide button plus a small controller, battery and clock cluster (time only on narrow screens, where forward and the star also leave the toolbar; R1 and the X menu still have them). Page margins dropped from 16 to 6 points. The hint bar shows for about 4.5 seconds when you open the Browser (or connect a controller), then hides; **X › Show controls** keeps it up until **X › Hide controls**. **X › Full screen** hides the toolbar and hints until Y or X; without a controller a small corner button exits it.
+- **Hold B for Home:** `ControllerInput` can hold buttons back until release. In the Browser, B is one of them: a short B acts when you let go (back a page, as before), and holding it for 0.6 seconds goes Home. Everywhere else B still acts on press, and inside the Browser's menus and keyboards too.
+- **Now Playing in the Guide:** a card on top (under "Now playing") whenever Apple Music has a song loaded, playing or paused. It shows the art, song, artist, a progress bar and the time left. Highlighted, it shows previous, play/pause and next; A plays or pauses (the Guide stays open), ←/→ or L1/R1 skip. The Guide still opens on its first "Go to" row, so muscle memory works; ↑ reaches the card. Tapping the card highlights it.
+
+**What was built (7b, Watch cleanup):**
+
+- **All Movies and All Shows** sit next to Search at the top right of Watch (↑ from the first row, then ←/→). Each opens a full-screen poster grid: X (or the Sort menu) cycles Name, Date added, Release year, Rating and Length; L1/R1 (or the pills) pick a genre; L2/R2 jump three rows; A opens the page, Y plays, B closes.
+- **Rows stop at 10 titles** and end with a **Show all** card. Its hero says how many titles the row has, and A opens the row in the same grid, with "Row order" as an extra sort.
+- **5-second details:** in any grid, a title highlighted for 5 seconds grows in place to show its overview, year, rating, certification, runtime or seasons, genres, director (creator for shows) and top four cast, with Play and Details buttons. Moving collapses it, B collapses it first, and A still opens the page.
+- **Collection rows are gone from the main page.** A movie's page now says "Part of … Collection" and lists the other parts in your library.
+- **New rows** (each needs at least 3 titles):
+  - Picks: Top Rated, Surprise Me (10 random titles, new each day; libraries of 12+), Under 90 Minutes, Epic Length (2h 45m+), Binge in a Weekend (shows with one or two seasons), Never Watched, Started, Never Finished (untouched for two weeks or more, so it doesn't repeat Continue Watching) and Comfort Rewatches (movies watched to the end; shows with every episode watched).
+  - Genre mixes: Late-Night Scares (it replaces the plain Horror row, which would be identical), Mind-Benders, Feel-Good, True Stories (Documentary or History) and Grown-Up Animation (R, NC-17 or TV-MA).
+  - Keyword rows: Time Travel, Heists, Twist Endings, Based on a Video Game, Post-Apocalyptic and Cult Classics.
+  - People: "Directed by …" (up to 6) and "Starring …" (up to 8, top-billed cast only) for anyone with 3+ titles.
+- **Keywords:** new titles get them with the details request. Titles already in the library get them in a one-time background pass after launch (one request at a time with a short pause, saved every 40 titles); any that fail are tried again next launch.
+- **Row order:** Continue Watching, Recently Added, Movies and TV Shows always lead. Then the picks, the genres (with the mixes and keyword rows among them) and the people rows are each shuffled with a seed for the day, so the page changes day to day but never while you're on it. Decades (newest first) and Other Videos stay at the end.
+- Rows are now built once and cached until the library, watch progress or the day changes, instead of on every redraw.
+
+**What to check on the Duo:**
+
+- Desktop sites: in the Browser, X › Request desktop site on Google and on Reddit. Both should switch to their desktop layouts (zoomed out to fit). Switch back with X › Request mobile site. Try a YouTube bookmark (`m.youtube.com`) in desktop mode: it should go to `www.youtube.com`.
+- Settings › Browser › "Open sites as desktop", then X › New tab: the new tab opens desktop sites.
+- Browser room: the header and tab pills are hidden and the toolbar shows the time and battery. The hints show for a few seconds, then hide; X › Show controls brings them back. X › Full screen hides the toolbar; Y or X brings it back.
+- Hold B: a quick B goes back a page; holding B goes Home without going back first.
+- Guide: play a song in Apple Music, then press Menu. The Now Playing card is on top with art and time left. ↑ to it: A pauses and resumes (the Guide stays open), ←/→ and L1/R1 skip. Pause the song, close and reopen the Guide: the card is still there. Quit the song in Music: no card.
+- Watch: ↑ from the first row lands on All Movies; ←/→ reach All Shows and Search. Open All Movies: change the sort with X, the genre with L1/R1. Rest on a poster for 5 seconds: it expands; move away and it collapses; A opens the page.
+- Rows: each shows 10 titles and a Show all card at the end. A on it opens the row's grid in the row's order.
+- New rows: look for Surprise Me, Never Watched, Under 90 Minutes, Late-Night Scares, Directed by …, Starring … and so on. Keyword rows (Time Travel, Heists…) may take a minute to appear the first time while keywords download.
+- The main page keeps the same row order while you're in Watch, and should be in a different order tomorrow.
+- A movie from a collection (say a Lord of the Rings film) shows "Part of …" on its page.
 
 ## Phase 8: Cloud (planned)
 

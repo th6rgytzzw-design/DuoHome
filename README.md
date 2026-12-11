@@ -103,12 +103,21 @@ The **Watch** tab (formerly Movies & TV) turns your TorBox files into a Netflix-
 
 **What you get:**
 
-- Rows for Continue Watching, Recently Added, Movies, TV Shows, Top Rated, movie collections, every genre and each decade.
-- Detail pages with title art, rating, runtime, genres, the full cast with photos, and the crew.
+- Rows for Continue Watching, Recently Added, Movies, TV Shows, every genre and each decade, plus fun ones:
+  - **Picks:** Top Rated, Surprise Me (random titles, new each day), Under 90 Minutes, Epic Length (2h 45m+), Binge in a Weekend (shows with one or two seasons), Never Watched, Started, Never Finished and Comfort Rewatches.
+  - **Mixes:** Late-Night Scares, Mind-Benders, Feel-Good, True Stories and Grown-Up Animation.
+  - **From TMDB keywords:** Time Travel, Heists, Twist Endings, Based on a Video Game, Post-Apocalyptic and Cult Classics. Titles you already had get their keywords in the background after you update, so these rows can take a minute to show up the first time.
+  - **People:** "Directed by …" and "Starring …" for anyone with three or more titles in your library.
+- The first four rows always lead. The rest are shuffled once a day, so the page feels different each day but never moves while you're looking at it.
+- Each row shows 10 titles and ends with a **Show all** card that opens the whole row in a grid.
+- **All Movies** and **All Shows** at the top (press up from the first row): full-screen poster grids you can sort and filter by genre.
+- Detail pages with title art, rating, runtime, genres, the full cast with photos, and the crew. Movies in a collection say so and list the other parts you have.
 - For shows, a season picker and episode list with stills.
 - A built-in VLC player that handles MKV, HEVC, DTS/TrueHD and embedded subtitles. It resumes where you left off and moves on to the next episode.
 
-**Search:** press the **Search** button at the top of Watch (press up from the first row), or click the right stick. Search by title, actor, director, genre or year (`1999`, `90s`), and the poster grid updates as you type. With a controller you type on a glass on-screen keyboard: the d-pad or stick moves between keys, A types, B deletes (and hides the keyboard when the text is empty), X adds a space, Y jumps to the results, L1/R1 move the cursor, and Menu switches between lowercase, caps and symbols. Tap the search field to use the normal iOS keyboard instead.
+**Search:** press the **Search** button at the top of Watch (press up from the first row, then → to Search), or click the right stick. Search by title, actor, director, genre or year (`1999`, `90s`), and the poster grid updates as you type. With a controller you type on a glass on-screen keyboard: the d-pad or stick moves between keys, A types, B deletes (and hides the keyboard when the text is empty), X adds a space, Y jumps to the results, L1/R1 move the cursor, and Menu switches between lowercase, caps and symbols. Tap the search field to use the normal iOS keyboard instead.
+
+**Grids (All Movies, All Shows, Show all):** the d-pad moves, **A** opens the page, **Y** plays, **X** changes the sort (name, date added, release year, rating or length, plus the row's own order for Show all), **L1/R1** pick a genre, **L2/R2** jump a few rows and **B** closes. Touch the Sort button or the genre pills too. Rest on a title for 5 seconds and it grows to show the overview, year, rating, runtime, genres, director and top cast; move on and it shrinks back.
 
 **Player controls:** A pauses, ←/→ skip 10 seconds, L1/R1 skip 30 seconds, X opens the **Audio** list, Y opens **Subtitles**, ↑ switches between **Fit**, **Fill** (crop to the screen) and **Stretch**, and B closes the player. In the Audio or Subtitles list, ↑/↓ move, A chooses, X/Y switch lists and B closes it; you can also scroll and tap. Your Fit / Fill / Stretch choice is remembered.
 
@@ -119,6 +128,8 @@ The **Music** tab controls the Apple Music app. It shows big artwork for what's 
 Tap a playlist or album (or press A) to open its songs in a floating window. Pick any song to play from there, or shuffle the whole thing.
 
 **Controls:** A opens the selected playlist or album, Y pauses, and L1/R1 skip to the previous or next track. In the song window, ↑/↓ move, A plays from the selected song, X shuffles and B closes it.
+
+**From anywhere:** press **Menu** for the Guide. While Apple Music has a song loaded (playing or paused), a Now Playing card sits at the top with the art, the time left and the controls. Press ↑ to reach it: **A** plays or pauses, and **←/→** or **L1/R1** skip.
 
 **Search:** tap **Search** in the Music tab or click the right stick. The **Apple Music** tab searches Apple's catalog for songs, albums and artists and plays them through the Music app (this needs an Apple Music subscription; albums play in order and artists play their best-known songs). The **Your library** tab searches your playlists, albums, artists and songs. A plays, Y pauses, L2/R2 switch tabs.
 
@@ -144,6 +155,8 @@ Both mix with your other audio and follow the silent switch, so with the switch 
 
 The **Browser** tab is a full web browser you can drive with the controller. Pages open in their mobile versions by default.
 
+To give the page room, the header and tab pills hide in the Browser; the toolbar has the time, battery and a Guide button instead. The button hints show for a few seconds when you open it (X › Show controls keeps them up), and **X › Full screen** hides the toolbar until you press Y or X.
+
 | Button | In the Browser |
 |---|---|
 | Left stick | Move the cursor. It moves faster the further you push, and slows down over links. It turns into a ring over anything clickable and a text bar over text boxes. Push past the top or bottom edge to scroll. |
@@ -151,20 +164,23 @@ The **Browser** tab is a full web browser you can drive with the controller. Pag
 | **L2** or **A** | Click |
 | **R2** | Right-click: DuoHome's menu with Open in new tab, Copy link, Copy image address, Back, Forward and Reload (unless the site shows its own menu) |
 | L1 / R1 | Back / forward |
-| B | Back. With no page to go back to, a tab a link opened closes, and otherwise you return to the tab you came from |
+| B | Back (when you let go). With no page to go back to, a tab a link opened closes, and otherwise you return to the tab you came from |
+| Hold B | Home |
 | Y | Address bar: type a web address or a search. ↑ from the top row of keys reaches your bookmarks |
-| X | Menu: new tab, tabs, bookmarks, bookmark this page, home page, reload, desktop site, make this my home page, open in Safari, close tab |
+| X | Menu: new tab, tabs, bookmarks, bookmark this page, home page, reload, desktop site, full screen, show controls, make this my home page, open in Safari, close tab |
 | D-pad ↑ / ↓ | Scroll about a screen |
 | D-pad ← / → | Previous / next tab |
 | Right stick click | Reload |
 | Left stick click | Home page |
-| Menu (≡) | The Guide. This is how you leave the Browser, since L2/R2 are clicks here |
+| Menu (≡) | The Guide, for the other tabs (L2/R2 are clicks here) |
 
 **Typing into a page:** click a text box and the controller keyboard opens with whatever's already in it. **Y** types it in and presses Enter (to search or sign in), **R2** types it in without pressing Enter (say, a username before the password), and **L2** cancels. Passwords show as dots. Drop-down menus open as a list you can pick from with ↑/↓ and A.
 
 **Tabs and bookmarks:** links that open a new window open a new tab. X › Tabs lists them (A switches, X closes one). Bookmark a page with the star or X › Bookmark this page; X › Bookmarks opens them, and X there removes one. Your tabs come back the next time you open DuoHome.
 
-**Settings › Browser:** your home page, search engine (Google, DuckDuckGo or Bing), whether new tabs open desktop sites, and clearing history, cookies and sign-ins. The Browser keeps its own sign-ins, separate from the Discord panel.
+**Desktop sites:** X › Request desktop site loads the page again as a Mac would see it and lays it out at desktop width (1280), so sites like Google and Reddit show their desktop layouts, zoomed out to fit. Mobile addresses like `m.youtube.com` switch to `www.`. X › Request mobile site switches back.
+
+**Settings › Browser:** your home page, search engine (Google, DuckDuckGo or Bing), whether new tabs open desktop sites (tabs a page opens keep that page's setting), and clearing history, cookies and sign-ins. The Browser keeps its own sign-ins, separate from the Discord panel.
 
 Touch works as normal; touching the page hides the cursor until you move the stick. Anything playing in the Browser pauses when you switch tabs, and the background music pauses while a page plays sound.
 
@@ -183,13 +199,14 @@ Press **Menu** to open the Guide, then choose **Discord**. It opens Discord's ow
 |---|---|
 | D-pad / left stick | Move (hold to scroll) |
 | A | Open |
-| B | Close menus |
+| B | Close menus (in the Browser: back a page, or hold it to go Home) |
 | X | Manage the selected tile (Games), see all (Home) |
 | Y | Add, in Games (App Store, installed apps, RewindBox games) |
 | L1 / R1 (or up / down) | Switch shelf in Games: All · Games · Emulators · Media · Apps |
 | L2 / R2 | Switch tabs: Home · Games · Watch · Music · Browser (in the Browser, L2/R2 click; use Menu) |
 | Right stick click | Search Watch or Music |
-| Menu (≡) | Guide: tabs, Discord, recently played, add, settings |
+| ↑ from the first row (Watch) | All Movies · All Shows · Search |
+| Menu (≡) | Guide: Now Playing, tabs, Discord, recently played, add, settings |
 | View (⧉) | Settings |
 
 Touch works too: tap to select, tap again to open, and press and hold to manage.
@@ -219,13 +236,13 @@ DuoHome/
   Art/                       SteamGridDB client, art auto-fill and the artwork picker
 Extras/RewindBox/            Patch that adds play links to RewindBox, with instructions
   Keyboard/                  Reusable controller keyboard, search field and full-screen search layout
-  Media/                     Watch: TorBox, TMDB, browse rows, search, detail pages, VLC player
+  Media/                     Watch: TorBox, TMDB, rows (MediaRows), grids, search, detail pages, VLC player
   Music/                     Apple Music control, playlists and albums, song window
-  GuideView.swift            Slide-out Guide panel (Menu button)
+  GuideView.swift            Slide-out Guide panel (Menu button), with Apple Music's Now Playing card
   Discord.swift              Built-in Discord web client panel
   EditorView.swift           Add / edit a tile
   SettingsView.swift         Controls, return-automation help, backup
-  ControllerInput.swift      GameController → button events with key repeat, plus a per-frame stick stream
+  ControllerInput.swift      GameController → button events with key repeat, press-and-hold, and a per-frame stick stream
   AppLauncher.swift          Shortcut / URL / bundle-ID launching
   LibraryStore.swift         Saves library.json + cover art in Documents
   Models.swift               Data model, haptics (each paired with a UI sound)
