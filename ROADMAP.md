@@ -1,6 +1,6 @@
 # DuoHome roadmap
 
-Phases 1–5 were ordered by how easy and certain each item is. From Phase 6 on, phases are in the order the user chose (Dec 10, 2026): sections and browser, Watch cleanup, Cloud, Live TV, offline, Smart Home, then Letterboxd (added Dec 10, 2026, as a later phase). Each phase fits in one session (Phases 7 and 8 were each built in two parts, a and b, in one session).
+Phases 1–5 were ordered by how easy and certain each item is. From Phase 6 on, phases are in the order the user chose (Dec 10, 2026): sections and browser, Watch cleanup, Cloud, Live TV, offline, Smart Home, then Letterboxd (added Dec 10, 2026, as a later phase). Each phase fits in one session (Phases 7 and 8 were each built in two parts, a and b, in one session; Phase 9's Live TV was built as 9b and 9c in one session).
 
 ## Phase 1: Quick wins ✅ Done (tested on the Duo, Dec 10, 2026)
 
@@ -293,7 +293,7 @@ Built in two parts on the `phase-8` branch, like Phase 7: **8a** (the four "Fix 
 
 ## Phase 9: Games shelves and Live TV
 
-Phase 9 starts with a quick change the user asked for (Dec 11, 2026), **9a**, then Live TV as planned, **9b** (split again if it's too big for one go).
+Phase 9 starts with a quick change the user asked for (Dec 11, 2026), **9a**, then Live TV as planned, split in two: **9b** (the provider, channels, corner preview and full-screen player) and **9c** (the TV Guide), both built on the `phase-9b` branch.
 
 ### 9a: Games shelves ✅ Built and merged (Dec 11, 2026); not tested on the Duo yet (see the checks below)
 
@@ -321,7 +321,9 @@ Phase 9 starts with a quick change the user asked for (Dec 11, 2026), **9a**, th
 - Switch: Y, then L2/R2 to Installed, add an nx2apple game; it should land on Switch.
 - Home: X on a recently played game opens Games on All Games; on a cloud game, on Cloud.
 
-### 9b: Live TV (Xtream Codes) (planned)
+### 9b and 9c: Live TV (Xtream Codes) ✅ Built (Dec 11, 2026); not tested on the Duo yet (see the checks below)
+
+**As planned:**
 
 Watch gains two more pills along the top, so it reads: For You (today's rows) · Live TV · Guide · All Movies · All Shows.
 
@@ -348,6 +350,42 @@ Watch gains two more pills along the top, so it reads: For You (today's rows) ·
   - Catch-up for channels that have it (`tv_archive`).
   - The provider's own movies and series, folded into All Movies and All Shows.
   - A Recent Channels row on Home.
+
+**Asked for when building it (Dec 11, 2026):** the user's provider allows 4 streams at once, but a switch for it was wanted just in case. Its server address starts with `http`.
+
+**What was built (9b: provider, channels, preview, full screen):**
+
+- **Watch pills:** For You · Live TV · TV Guide, then All Movies · All Shows · Search, in a row along the top of Watch (they scroll sideways when they don't fit). ↑ from the top of the view below reaches them; ←/→, A, ↓/B. The library-scan and channel-load status sits beside them. Watch remembers the last pill. For You is the old Watch page (R3 still searches; X still refreshes).
+- **Settings › Live TV:** server address, username, password (Keychain). Pasting an M3U or API link (`get.php?username=…&password=…`) fills in all three. **Sign in and load channels** checks the login (`player_api.php`), then loads `get_live_categories` and `get_live_streams` together; the list is cached (`livetv-channels.json`) and reloads twice a day or with X. An Account section shows status, expiry, streams allowed and formats. Also: **More than one stream at once** (on by default), **Stream format** (Automatic, MPEG-TS or HLS; Automatic is `.ts` unless the plan only allows HLS), clear favorites, clear recently watched.
+- Xtream panels mix up types (IDs as numbers or strings, categories as strings, numbers or null), so responses are read leniently; `category_ids` lists are honoured as well as `category_id`. Plain `http` needs App Transport Security off: `NSAllowsArbitraryLoads` replaces `NSAllowsArbitraryLoadsInWebContent` (iOS ignores the first when the second is set), which also covers http channel logos and the Browser.
+- **Live TV page:** a grid of categories (Favorites, Recently Watched, All Channels, then the provider's, with channel counts). A category opens its channel list: number, logo (or initials), name, what's on now with a progress bar and time left, a star for favorites and a speaker on the channel playing. Rows have a fixed height. ↑/↓, L1/R1 page by 8, ←/→ previous or next category, A watch, Y favorite (toast), X reload, B back to the grid.
+- **Now and next** from `get_short_epg` (base64 titles and descriptions decoded; timestamps used, or the server's time zone when there are none), asked for as rows appear: newest first, three at a time, the queue capped, and each channel asked again when its current show ends.
+- **Corner preview:** at the top left of the channel list (on top in portrait, in one layout so turning the phone doesn't restart it), the highlighted channel plays 0.8 seconds after you stop on it, with now and next and the description beside it. The live player draws its video over the slot the list reports, in the root view's coordinates.
+- **Full screen:** A (or tapping the highlighted channel or the preview) grows the same video view to full screen, so the stream doesn't restart. ↑/↓ or L1/R1 step through the list you came from (wrapping), with a banner: logo, number, name, category, the time, now (with progress and description) and next. A shows the banner with Channels · Favorite · Audio · Subtitles · Fit (←/→, A); the banner hides after 5 seconds. X opens the channel list over the video (←/→ category, A switches, Y favorite). Y is the last channel. B shrinks back to the preview, landing on the channel you ended on. Audio and Subtitles use the Phase 4 track list; Fit / Fill / Stretch is shared with the video player.
+- **Two streams (the switch on):** a new channel starts in a second player behind the picture, the old one goes quiet, and they swap once the new one plays; if the second stream fails or takes over 20 seconds, it retries with one. In the full-screen channel list, the highlighted channel previews (muted) in a small window after 0.9 seconds, and A swaps it in at once. **One stream (the switch off):** the old stream stops before the next opens, and the full-screen list has no preview.
+- **Recovery:** a stream that drops or doesn't start within 25 seconds gets one quiet retry, then a "couldn't be played" card (A tries again, ↑/↓ another channel, B back). Going to the background stops the stream; coming back starts the same channel again, in the corner or full screen. Background music pauses while live TV plays.
+- **Recently Watched:** a channel is added after 10 seconds full screen (up to 30). Favorites keep the order you added them.
+
+**What was built (9c: TV Guide):**
+
+- **The guide:** `xmltv.php` downloads to Caches in the background (gzipped files are unpacked) when it's missing or older than 8 hours, or with X, and is read again after a channel reload. It's read as a stream (`XMLParser` on an `InputStream`), keeping only channels in your list (`epg_channel_id`, matched without case) and shows from two hours ago to 36 hours ahead, descriptions cut at about 420 characters; times are parsed by hand (`20241211193000 +0000`). Now and next everywhere (Live TV lists, the banner, the full-screen list) use it, and `get_short_epg` covers channels it misses. Settings › Live TV shows when it was downloaded, has **Download the guide again**, and **Move guide times** (±12 hours) for guides in the wrong time zone.
+- **TV Guide pill:** the corner preview (top left) and the highlighted show's channel, title, time ("in 2h 10m", "Tomorrow"), progress and description along the top; below, channels down the side and half-hour columns across (2½, 2 or 1½ hours wide by screen size) with a line at now. ←/→ move show by show through time (or half an hour where there's no guide), never before now (no catch-up yet), and the grid follows; ↑/↓ change channel and the preview follows; L1/R1 change category (it opens on the channel playing, or on Favorites when there are some); A watches full screen; Y favorites; B jumps back to now; X downloads the guide again.
+- The pill reads **TV Guide** rather than "Guide", so it isn't confused with the Guide that Menu opens.
+- The corner preview belongs to the view that started it, so switching between Live TV and the TV Guide never stops the new one (SwiftUI can deliver the new view's appear before the old one's disappear).
+
+**What to check on the Duo (9b and 9c):**
+
+- Settings › Live TV: paste your M3U link into the server box (or type the `http://…` address, username and password), then **Sign in and load channels**. The message should give a channel count, and Account should show Active, the expiry and "Up to 4" streams.
+- Watch: ↑ from the top reaches the pills. ←/→ and A switch between For You, Live TV and TV Guide; For You works as before (rows, Show all, R3 search, All Movies and All Shows from the pills).
+- Live TV: the grid starts with Favorites, Recently Watched and All Channels. Open a category: logos, what's on now and progress bars (they fill in as you scroll; faster once the TV Guide has downloaded).
+- Preview: stop on a channel and it plays at the top left with sound after a moment. Hold ↓ through the list: it shouldn't start each channel on the way. Turn the phone: it keeps playing.
+- A: the preview grows to full screen without restarting. ↑/↓ change channel: the old picture should stay until the new one plays, with the banner. Y goes back to the last channel. B shrinks back to the preview, on the channel you ended on.
+- In full screen, A then ←/→: Audio, Subtitles, Fit and Favorite all work. X: the channel list over the video; ←/→ change category; stop on a channel and it previews in a small window; A switches to it straight away.
+- Y on a channel adds it to Favorites; watch one for 10 seconds full screen and it's in Recently Watched.
+- Turn **More than one stream at once** off: changing channel still works (with a short black gap), and the full-screen list has no preview window.
+- TV Guide: the guide downloads (status next to the pills), then shows sit in half-hour columns with a line at now. ←/→ through time, ↑/↓ through channels (the preview follows), L1/R1 categories, B back to now, A watches. If what's on now is off by hours, try Settings › Live TV › Move guide times.
+- Lock the phone or switch apps while watching, then come back: the same channel starts again.
+- A TorBox movie still plays normally, with Fit/Fill/Stretch and the Audio/Subtitles lists (that code was shared with Live TV).
 
 ## Phase 10: Offline movies and shows (planned)
 
