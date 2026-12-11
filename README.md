@@ -4,7 +4,7 @@ All encompassing duo launcher.
 
 A full-screen, controller-first launcher for the iPhone Duo. You get one console-style home for your games, emulators, sideloaded apps, movies, music and the web, and you can drive it all with a controller.
 
-Five tabs, switched with **L2/R2**: **Home** (what you've been watching, playing and listening to), **Games** (your games and apps, on shelves: All Games, Native, Cloud, Switch, PS2, Wii and GameCube), **Watch** (your TorBox movies and shows, plus live TV and a TV guide from your IPTV provider), **Music** (Apple Music) and **Browser**.
+Five tabs, switched with **L2/R2**: **Home** (what you've been watching, playing and listening to), **Games** (your games and apps, on shelves: All Games, Native, Cloud, Switch, PS2, Wii and GameCube), **Watch** (your TorBox movies and shows, which you can also download for offline, plus live TV, a TV guide and a quad box from your IPTV provider), **Music** (Apple Music) and **Browser**.
 
 **One thing iOS won't allow:** no app can replace the real Home Screen. DuoHome is an app that opens your other apps. A Shortcuts automation can bring you back to it whenever you close a game, which makes it feel like a console.
 
@@ -141,20 +141,34 @@ The **Watch** tab (formerly Movies & TV) turns your TorBox files into a Netflix-
 
 **What you get:**
 
-- Rows for Continue Watching, Recently Added, Movies, TV Shows, every genre and each decade, plus fun ones:
+- Rows for Continue Watching, Downloads, Recently Added, Movies, TV Shows, every genre and each decade, plus fun ones:
   - **Picks:** Top Rated, Surprise Me (random titles, new each day), Under 90 Minutes, Epic Length (2h 45m+), Binge in a Weekend (shows with one or two seasons), Never Watched, Started, Never Finished and Comfort Rewatches.
   - **Mixes:** Late-Night Scares, Mind-Benders, Feel-Good, True Stories and Grown-Up Animation.
   - **From TMDB keywords:** Time Travel, Heists, Twist Endings, Based on a Video Game, Post-Apocalyptic and Cult Classics. Titles you already had get their keywords in the background after you update, so these rows can take a minute to show up the first time.
   - **People:** "Directed by …" and "Starring …" for anyone with three or more titles in your library.
-- The first four rows always lead. The rest are shuffled once a day, so the page feels different each day but never moves while you're looking at it.
+- The first rows (Continue Watching, Downloads, Recently Added, Movies, TV Shows) always lead. The rest are shuffled once a day, so the page feels different each day but never moves while you're looking at it.
 - Each row shows 10 titles and ends with a **Show all** card that opens the whole row in a grid.
 - **All Movies** and **All Shows** in the pills at the top (press up from the first row): full-screen poster grids you can sort and filter by genre.
 - Detail pages with title art, rating, runtime, genres, the full cast with photos, and the crew. The **right stick** scrolls the page, and ↓ past the last button or episode moves down a screen at a time (↑ comes back).
 - Movies in a collection show the rest of it as a row of posters in release order. The ones in your library open their page (B brings you back); the ones you don't have are dimmed and say "Not in your library".
 - For shows, a season picker and episode list with stills.
 - A built-in VLC player that handles MKV, HEVC, DTS/TrueHD and embedded subtitles. It resumes where you left off and moves on to the next episode.
+- **Downloads** for watching offline (see "Offline movies and shows" below).
 
 **Search:** press the **Search** pill at the top of Watch (press up from the first row, then → to Search), or click the right stick in For You. Search by title, actor, director, genre or year (`1999`, `90s`), and the poster grid updates as you type. With a controller you type on a glass on-screen keyboard: the d-pad or stick moves between keys, A types, B deletes (and hides the keyboard when the text is empty), X adds a space, Y jumps to the results, L1/R1 move the cursor, and Menu switches between lowercase, caps and symbols. Tap the search field to use the normal iOS keyboard instead.
+
+### Offline movies and shows
+
+Save movies and episodes on the phone and watch them with no connection, in the same player.
+
+- **On a movie's page:** the **Download** button next to Play (it shows the size), or **X** with a controller. While it downloads, the button shows how far along it is; X (or the button) pauses it and carries on. The trash button (or **Y** twice) removes it.
+- **On a show's page:** **Download season** next to the season pills downloads every episode of that season (X on the Play button does the same), and X on a highlighted episode downloads just that one. Press and hold an episode to download or remove it by touch. Each episode shows a ring while it downloads and a filled arrow once it's saved.
+- **Versions:** when TorBox has more than one copy of a movie, Download saves the one picked in **Settings › Watch › Downloads › Version to download** (best quality or smallest file), and each copy in the page's Versions list has its own download button.
+- **The Downloads row** in Watch lists what's saved (or on its way), newest first, and posters everywhere get a small mark: a ring while downloading, a filled arrow once saved.
+- Downloads run in the background: they keep going when you switch apps or lock the phone, and pick up where they stopped after a dropped connection (DuoHome tries again a few times, then marks it "Didn't finish"; tap it in Settings or press X on the page to carry on).
+- Play uses the downloaded copy whenever there is one, so it works offline. Posters, backdrops, logos and episode stills for downloaded titles are saved with them, so their pages look right offline too, and a title stays in your library even after you remove it from TorBox.
+- **Settings › Watch › Downloads:** space used and free, **Wi-Fi only** (on by default), the version to download, every download (tap to pause or carry on, swipe to remove) and **Remove all downloads**.
+- Files download at full size, since nothing re-encodes them: a 1080p episode is roughly 1–4 GB and a 4K remux can be 40–80 GB. DuoHome won't start a download that would leave less than 1 GB free. Downloads aren't included in iCloud backups, and reinstalling DuoHome under a different bundle ID loses them, like the rest of its data.
 
 **Grids (All Movies, All Shows, Show all):** the d-pad moves, **A** opens the page, **Y** plays, **X** changes the sort (name, date added, release year, rating or length, plus the row's own order for Show all), **L1/R1** pick a genre, **L2/R2** jump a few rows and **B** closes. Touch the Sort button or the genre pills too. Rest on a title for 5 seconds and it grows to show the overview, year, rating, runtime, genres, director and top cast; move on and it shrinks back.
 
@@ -185,7 +199,7 @@ A channel counts as **Recently Watched** after ten seconds full screen.
 | Button | Full-screen live TV |
 |---|---|
 | ↑ / ↓ or L1 / R1 | Previous / next channel in the list you came from, with a banner showing now and next |
-| A | The banner, with **Channels · Favorite · Audio · Subtitles · Fit**: ←/→ to pick one, A again to use it |
+| A | The banner, with **Channels · Quad box · Favorite · Audio · Subtitles · Fit**: ←/→ to pick one, A again to use it |
 | X | The channel list over the video: ↑/↓ move, ←/→ change category, A switches, Y favorites, B closes |
 | Y | Back to the last channel |
 | B | Back to the preview |
@@ -204,11 +218,26 @@ A channel counts as **Recently Watched** after ten seconds full screen.
 
 The guide is your provider's XMLTV file (`xmltv.php`). It downloads in the background, keeps your channels from two hours ago to a day and a half ahead, and refreshes every 8 hours. Channels it doesn't cover get now and next from the provider one at a time. If what's on now looks a few hours off, your provider's guide is in another time zone: **Settings › Live TV › Move guide times** by whole hours until it matches.
 
-**One stream or two:** **Settings › Live TV › More than one stream at once** (on by default). With it on, DuoHome opens at most two streams: the next channel starts behind the one you're watching and swaps in once it plays, so there's no black gap, and the channel list over full-screen video previews the highlighted channel in a small window, so A switches to it at once. If a second stream turns out not to work, DuoHome falls back to one for that change. With it off, DuoHome only ever opens one stream: the preview and full screen share it, and changing channel closes the old stream before opening the new one. Turn it off if your plan allows one stream.
+**Streams at once:** **Settings › Live TV › Streams at once**, 1 to 4 (2 by default; your plan's limit is shown next to it). With 2 or more, the next channel starts behind the one you're watching and swaps in once it plays, so there's no black gap, and the channel list over full-screen video previews the highlighted channel in a small window, so A switches to it at once. If a second stream turns out not to work, DuoHome falls back to one for that change. With 1, DuoHome only ever opens one stream: the preview and full screen share it, and changing channel closes the old stream before opening the new one. Set it to 1 if your plan allows one stream, and to your plan's number for the biggest quad box.
+
+**Quad box (experimental):** up to four live channels on screen at once, for watching several games together. In full screen, press A, then ←/→ to **Quad box** and A. The channel you're watching goes in the first box (without restarting) and the channel list opens for the next box; after each pick it moves on to the next empty one (B stops). Next time, the quad box opens with your last channels. It has as many boxes as **Streams at once** allows (2 gives two boxes).
+
+| Button | In the quad box |
+|---|---|
+| D-pad | Move between boxes. The highlighted box has a ring, its channel and what's on, and **the only sound**; the others are muted |
+| A | The highlighted box full screen; A (or B) again goes back to the quad box. On a box that couldn't play, A tries again |
+| X | The channel list for that box: A puts the channel in it (a channel already in another box swaps places with it) |
+| L1 / R1 | That box's previous / next channel, skipping channels already in other boxes: the channel shows in the middle of the box and starts once you stop pressing. It steps through the list you came from; if every other channel there is already on screen (a short Favorites list), through the channel's own category, then All Channels |
+| Y | Swap that box into the first box (the big one in 1 + 3) |
+| R3 | Layout: **2×2**, **1 + 3** (one big box, three small down the side) or **Side by side** (two boxes) |
+| B | Leave the quad box for normal full screen on the highlighted channel |
+| Menu | Show or hide the names and controls |
+
+Each box keeps 16:9, centered, so the inner display may show thin bars; in portrait the boxes stack. Boxes buffer 3 seconds; a box whose picture freezes for 8 seconds starts again by itself with a 6-second buffer ("Froze: restarted with a longer buffer"). A box that fails says "Couldn't play" without touching the others: that's likely when your plan is at its limit because another device is watching. The status bar shows the layout, how many boxes are playing and the data used (each HD channel is roughly 3–8 Mbps). A warning appears at the top if a box drops frames or stalls, or if the phone gets hot; if four is too many, set Streams at once to 3 or 2 (or press R3 for Side by side).
 
 **Stream format:** Automatic asks for MPEG-TS (`/live/…/<id>.ts`) unless your plan only allows HLS; you can pick either in Settings › Live TV. **If channels show "couldn't be played" but work in other IPTV apps, switch Stream format to HLS (.m3u8)**: some providers' MPEG-TS streams don't play in DuoHome's player.
 
-Live TV lets go of its stream when DuoHome goes to the background and picks the channel up again when you come back.
+Live TV lets go of its streams when DuoHome goes to the background and picks the channel (or the whole quad box) up again when you come back.
 
 ## Music
 
@@ -289,12 +318,12 @@ Press **Menu** to open the Guide, then choose **Discord**. It opens Discord's ow
 | D-pad / left stick | Move (hold to scroll) |
 | A | Open |
 | B | Close menus (in the Browser: back a page, or hold it to go Home) |
-| X | Manage the selected tile (Games); on Home, a movie's page (Details) or the game's or album's tab |
+| X | Manage the selected tile (Games); on Home, a movie's page (Details) or the game's or album's tab; on a movie or show page, download |
 | Y | Add, in Games, aimed at the shelf (App Store, installed apps, emulator games, GeForce NOW games); play, on a movie or show in Home; favorite, on a live channel |
 | L1 / R1 (or up / down) | Switch shelf in Games: All Games · Native · Cloud · Switch · PS2 · Wii · GameCube |
 | L2 / R2 | Switch tabs: Home · Games · Watch · Music · Browser (in the Browser, L2/R2 click; use Menu) |
 | Right stick | Scroll a movie's or show's page (and the Browser) |
-| Right stick click | Search Watch or Music |
+| Right stick click | Search Watch or Music; change the layout in the quad box |
 | ↑ from the top (Watch) | The Watch pills: For You · Live TV · TV Guide · All Movies · All Shows · Search |
 | Menu (≡) | Guide: Now Playing, tabs, Discord, recently played, add, settings |
 | View (⧉) | Settings |
@@ -327,8 +356,8 @@ DuoHome/
   Art/                       SteamGridDB client, art auto-fill and the artwork picker
 Extras/RewindBox/            Patch that adds play links to RewindBox, with instructions
   Keyboard/                  Reusable controller keyboard, search field and full-screen search layout
-  Media/                     Watch: the pills (WatchView), TorBox, TMDB, rows (MediaRows), grids, search, detail pages and collections, VLC player
-  LiveTV/                    Live TV: Xtream Codes client, channels and favorites, XMLTV guide, the live player (corner preview and full screen), TV Guide, Settings › Live TV
+  Media/                     Watch: the pills (WatchView), TorBox, TMDB, rows (MediaRows), grids, search, detail pages and collections, VLC player, downloads (Downloads, DownloadViews)
+  LiveTV/                    Live TV: Xtream Codes client, channels and favorites, XMLTV guide, the live player (corner preview, full screen and the quad box), TV Guide, Settings › Live TV
   Music/                     Apple Music control, playlists and albums, song window
   GuideView.swift            Slide-out Guide panel (Menu button), with Apple Music's Now Playing card
   Discord.swift              Built-in Discord web client panel

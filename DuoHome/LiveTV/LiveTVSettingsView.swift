@@ -65,7 +65,9 @@ struct LiveTVSettingsView: View {
             }
 
             Section {
-                Toggle("More than one stream at once", isOn: $live.allowsTwoStreams)
+                Stepper(value: $live.streamLimit, in: 1...LiveTVStore.maxStreams) {
+                    LabeledContent("Streams at once", value: streamsLabel)
+                }
                 Picker("Stream format", selection: $live.format) {
                     ForEach(LiveStreamFormat.allCases) { format in
                         Text(format.title).tag(format)
@@ -118,16 +120,30 @@ struct LiveTVSettingsView: View {
         }
     }
 
+    private var streamsLabel: String {
+        let limit = "\(live.streamLimit)"
+        guard let max = live.account?.maxConnections else { return limit }
+        return "\(limit) · your plan: \(max)"
+    }
+
     private var playbackFooter: String {
-        var text = live.allowsTwoStreams
-            ? "On: DuoHome opens at most two streams. The next channel starts behind the one you're watching and swaps in when it plays, and the channel list over full-screen video previews the highlighted channel. "
-            : "Off: DuoHome only ever opens one stream. The corner preview and full screen share it, and changing channel closes the old stream before the new one opens. "
+        var text: String
+        switch live.streamLimit {
+        case 1:
+            text = "1: DuoHome only ever opens one stream. The corner preview and full screen share it, and changing channel closes the old stream before the new one opens. There's no quad box. "
+        case 2:
+            text = "2: the next channel starts behind the one you're watching and swaps in when it plays, the channel list over full-screen video previews the highlighted channel, and the quad box shows two channels. "
+        default:
+            text = "\(live.streamLimit): changing channel and the full-screen preview work as with 2, and the quad box (full screen › A › Quad box) shows up to \(live.streamLimit) channels at once. Each extra box is another stream: more data, more heat and more battery. "
+        }
         if let max = live.account?.maxConnections {
-            text += max == 1
-                ? "Your plan allows 1 stream, so leave this off."
-                : "Your plan allows \(max) streams at once."
+            if max < live.streamLimit {
+                text += "Your plan allows \(max) at once, so set this to \(max) or fewer: anything past it won't play."
+            } else {
+                text += "Your plan allows \(max) at once."
+            }
         } else {
-            text += "Turn it off if your plan allows only one."
+            text += "Set it to 1 if your plan allows only one."
         }
         text += " Automatic format uses MPEG-TS unless your plan only allows HLS."
         return text

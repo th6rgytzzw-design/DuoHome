@@ -2,9 +2,10 @@ import Combine
 import SwiftUI
 
 /// The live player's video, drawn over the whole app: in the corner slot a list reports
-/// (`previewSlot`), or full screen. The same video view grows from the corner to full screen, so
-/// nothing reconnects. With two streams, the second player sits behind the picture while the next
-/// channel starts, or in the full-screen channel list's preview window.
+/// (`previewSlot`), full screen, or in the quad box's boxes. The same video view grows from the
+/// corner to full screen (and into the quad box's first box), so nothing reconnects. With two
+/// or more streams, a second player sits behind the picture while the next channel starts, or in
+/// the full-screen channel list's preview window.
 struct LivePlayerLayer: View {
     let size: CGSize
     let insets: EdgeInsets
@@ -23,9 +24,11 @@ struct LivePlayerLayer: View {
         var visible: Bool
         var corner: CGFloat
         var z: Double
+
     }
 
     private func layout(for stream: LiveStream) -> SurfaceLayout {
+        if live.mode == .quad { return quadLayout(for: stream) }
         let full = live.mode == .fullScreen
         let pictureRect = full ? fullRect : live.previewSlot
         let corner: CGFloat = full ? 0 : 14
@@ -33,6 +36,7 @@ struct LivePlayerLayer: View {
             return SurfaceLayout(rect: pictureRect, visible: live.channel != nil && pictureRect.width > 1,
                                  corner: corner, z: 2)
         }
+        guard stream.slot == live.standbyIndex else { return hidden }
         if full && live.peek != nil {
             return SurfaceLayout(rect: live.peekSlot, visible: live.peekSlot.width > 1, corner: 12, z: 3)
         }
@@ -41,10 +45,42 @@ struct LivePlayerLayer: View {
                              corner: corner, z: 1)
     }
 
+    /// The quad box's boxes, in the root view's coordinates.
+    private var quadRects: [CGRect] {
+        QuadGeometry.rects(layout: live.quadLayout, count: live.quadBoxes.count,
+                           in: CGRect(origin: .zero, size: fullRect.size))
+            .map { $0.offsetBy(dx: fullRect.minX, dy: fullRect.minY) }
+    }
+
+    private func quadLayout(for stream: LiveStream) -> SurfaceLayout {
+        let rects = quadRects
+        for (index, box) in live.quadBoxes.enumerated() where index < rects.count {
+            let big = live.quadZoomed && index == live.quadFocus
+            let shown = !live.quadZoomed || big
+            let rect = big ? fullRect : rects[index]
+            let corner: CGFloat = big ? 0 : 10
+            if box.stream == stream.slot {
+                return SurfaceLayout(rect: rect, visible: shown && box.channel != nil, corner: corner, z: big ? 3 : 2)
+            }
+            if box.pending == stream.slot {
+                // The box's next channel, starting behind its picture.
+                return SurfaceLayout(rect: rect, visible: shown, corner: corner, z: big ? 2.5 : 1)
+            }
+        }
+        return hidden
+    }
+
+    /// A stream that isn't showing waits, invisible, over the whole display, so a box that
+    /// starts using it grows into place rather than flying in from a corner.
+    private var hidden: SurfaceLayout {
+        SurfaceLayout(rect: fullRect, visible: false, corner: 0, z: 0)
+    }
+
     var body: some View {
         let full = live.mode == .fullScreen
+        let quad = live.mode == .quad
         ZStack(alignment: .topLeading) {
-            if full {
+            if full || quad {
                 Color.black
                     .frame(width: fullRect.width, height: fullRect.height)
                     .position(x: fullRect.midX, y: fullRect.midY)
@@ -59,10 +95,20 @@ struct LivePlayerLayer: View {
                     .opacity(place.visible ? 1 : 0)
                     .allowsHitTesting(false)
                     .zIndex(place.z)
+                    // Streams going out of sight disappear at once instead of animating away.
+                    .transaction { transaction in
+                        if !place.visible { transaction.animation = nil }
+                    }
             }
             if full {
                 LiveFullScreenView()
                     .frame(width: size.width, height: size.height)
+                    .environment(\.colorScheme, .dark)
+                    .zIndex(5)
+            } else if quad {
+                LiveQuadView(size: fullRect.size, insets: insets)
+                    .frame(width: fullRect.width, height: fullRect.height)
+                    .position(x: fullRect.midX, y: fullRect.midY)
                     .environment(\.colorScheme, .dark)
                     .zIndex(5)
             } else if live.mode == .preview, live.previewSlot.width > 1 {
@@ -75,6 +121,10 @@ struct LivePlayerLayer: View {
         }
         .frame(width: size.width, height: size.height, alignment: .topLeading)
         .animation(.spring(response: 0.42, dampingFraction: 0.88), value: full)
+        .animation(.spring(response: 0.42, dampingFraction: 0.88), value: quad)
+        .animation(.spring(response: 0.36, dampingFraction: 0.88), value: live.quadZoomed)
+        .animation(.spring(response: 0.36, dampingFraction: 0.88), value: live.quadLayout)
+        .animation(.spring(response: 0.36, dampingFraction: 0.88), value: live.quadBoxes.map(\.id))
         .onChange(of: fullRect.size, initial: true) { _, newSize in live.setFullSize(newSize) }
     }
 
@@ -128,7 +178,7 @@ struct LiveFullScreenView: View {
     private let clock = Timer.publish(every: 15, on: .main, in: .common).autoconnect()
 
     enum StripButton: CaseIterable {
-        case channels, favorite, audio, subtitles, fit
+        case channels, quad, favorite, audio, subtitles, fit
     }
 
     private var controllerConnected: Bool { controller.controllerName != nil }
@@ -276,15 +326,29 @@ struct LiveFullScreenView: View {
         .glassEffect(.regular, in: .rect(cornerRadius: 26))
     }
 
+    /// The banner's buttons, with their names when they fit (icons only on narrow screens, with
+    /// the highlighted one's name).
     private var strip: some View {
+        ViewThatFits(in: .horizontal) {
+            stripRow(compact: false)
+            stripRow(compact: true)
+        }
+    }
+
+    private func stripRow(compact: Bool) -> some View {
         GlassEffectContainer(spacing: 8) {
             HStack(spacing: 8) {
                 ForEach(Array(StripButton.allCases.enumerated()), id: \.offset) { index, button in
                     let focused = stripFocus == index && controllerConnected
                     Button { activate(button) } label: {
-                        Label(title(of: button), systemImage: symbol(of: button))
-                            .font(.system(size: 14, weight: .semibold, design: .rounded))
-                            .lineLimit(1)
+                        if compact && !focused {
+                            Image(systemName: symbol(of: button))
+                                .font(.system(size: 14, weight: .semibold))
+                        } else {
+                            Label(title(of: button), systemImage: symbol(of: button))
+                                .font(.system(size: 14, weight: .semibold, design: .rounded))
+                                .lineLimit(1)
+                        }
                     }
                     .buttonStyle(.glass)
                     .overlay {
@@ -295,11 +359,13 @@ struct LiveFullScreenView: View {
                 }
             }
         }
+        .fixedSize(horizontal: true, vertical: false)
     }
 
     private func title(of button: StripButton) -> String {
         switch button {
         case .channels: return "Channels"
+        case .quad: return "Quad box"
         case .favorite:
             if let channel = live.channel, store.isFavorite(channel) { return "Favorite" }
             return "Add to Favorites"
@@ -312,6 +378,7 @@ struct LiveFullScreenView: View {
     private func symbol(of button: StripButton) -> String {
         switch button {
         case .channels: return "list.bullet"
+        case .quad: return "square.grid.2x2"
         case .favorite:
             if let channel = live.channel, store.isFavorite(channel) { return "star.fill" }
             return "star"
@@ -325,6 +392,8 @@ struct LiveFullScreenView: View {
         switch button {
         case .channels:
             openList()
+        case .quad:
+            openQuad()
         case .favorite:
             toggleFavorite(live.channel)
         case .audio:
@@ -398,75 +467,17 @@ struct LiveFullScreenView: View {
         let highlighted = listChannels.indices.contains(listFocus) ? listChannels[listFocus] : nil
         let twoStreams = store.allowsTwoStreams
         return HStack(alignment: .top, spacing: 16) {
-            VStack(alignment: .leading, spacing: 10) {
-                HStack(spacing: 8) {
-                    if controllerConnected { ButtonGlyph("←").foregroundStyle(Theme.text.opacity(0.6)) }
-                    Image(systemName: listGroup.symbol)
-                    Text(listGroup.title)
-                        .font(.system(size: 18, weight: .heavy, design: .rounded))
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.7)
-                    if controllerConnected { ButtonGlyph("→").foregroundStyle(Theme.text.opacity(0.6)) }
-                    Spacer(minLength: 4)
-                    Text("\(listChannels.count)")
-                        .font(.system(size: 13, weight: .semibold, design: .rounded).monospacedDigit())
-                        .foregroundStyle(Theme.text.opacity(0.6))
-                }
-                if listChannels.isEmpty {
-                    Text(listGroup == .favorites ? "No favorites yet. Press Y on a channel to add it." : "No channels here.")
-                        .font(.system(size: 14, weight: .medium, design: .rounded))
-                        .foregroundStyle(Theme.text.opacity(0.7))
-                        .padding(.vertical, 12)
-                    Spacer(minLength: 0)
-                } else {
-                    ScrollViewReader { proxy in
-                        ScrollView(.vertical, showsIndicators: false) {
-                            LazyVStack(spacing: 2) {
-                                ForEach(Array(listChannels.enumerated()), id: \.element.id) { index, channel in
-                                    LiveChannelRow(channel: channel,
-                                                   now: store.nowAndNext(for: channel, at: now).now,
-                                                   date: now,
-                                                   focused: index == listFocus,
-                                                   favorite: store.isFavorite(channel),
-                                                   playing: channel.id == live.channel?.id,
-                                                   compact: true)
-                                        .id(channel.id)
-                                        .onAppear { store.requestEPG(for: channel) }
-                                        .onTapGesture { tapList(index) }
-                                }
-                            }
-                            .padding(.vertical, 4)
-                        }
-                        .onAppear {
-                            if let channel = highlighted { proxy.scrollTo(channel.id, anchor: .center) }
-                        }
-                        .onChange(of: listFocus) { _, index in
-                            guard listChannels.indices.contains(index) else { return }
-                            withAnimation(.easeInOut(duration: 0.15)) { proxy.scrollTo(listChannels[index].id, anchor: .center) }
-                        }
-                        .onChange(of: listGroup) { _, _ in
-                            guard listChannels.indices.contains(listFocus) else { return }
-                            proxy.scrollTo(listChannels[listFocus].id, anchor: .center)
-                        }
-                    }
-                }
-                if controllerConnected {
-                    HStack(spacing: 12) {
-                        Hint(glyph: "A", text: "Watch")
-                        Hint(glyph: "Y", text: "Favorite")
-                        Hint(glyph: "L1 R1", text: "Page")
-                        Hint(glyph: "B", text: "Close")
-                    }
-                    .font(.system(size: 12, weight: .semibold, design: .rounded))
-                    .foregroundStyle(Theme.text.opacity(0.75))
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.7)
-                }
-            }
-            .padding(14)
-            .frame(width: panelWidth)
-            .frame(maxHeight: .infinity)
-            .glassEffect(.regular, in: .rect(cornerRadius: 26))
+            LiveChannelListPanel(
+                group: listGroup,
+                channels: listChannels,
+                focus: listFocus,
+                date: now,
+                playing: Set([live.channel?.id].compactMap { $0 }),
+                controllerConnected: controllerConnected,
+                hints: [("A", "Watch"), ("Y", "Favorite"), ("L1 R1", "Page"), ("B", "Close")],
+                width: panelWidth,
+                onTap: { tapList($0) }
+            )
 
             if landscape, let highlighted {
                 VStack(alignment: .leading, spacing: 12) {
@@ -662,6 +673,22 @@ struct LiveFullScreenView: View {
         Haptics.back()
         hideTask?.cancel()
         live.exitFullScreen()
+    }
+
+    /// Quad box: this channel in the first box, the rest from last time (or the channel list
+    /// for the next one).
+    private func openQuad() {
+        guard store.streamLimit >= 2 else {
+            Haptics.bump()
+            flash("The quad box needs Streams at once set to 2 or more (Settings › Live TV)")
+            return
+        }
+        hideTask?.cancel()
+        Haptics.select()
+        if !live.enterQuad() {
+            Haptics.bump()
+            flash("Couldn't open the quad box")
+        }
     }
 
     private func handle(_ button: PadButton) {

@@ -2,9 +2,9 @@ import Foundation
 
 /// The Watch tab's main page: which rows it shows and in what order.
 ///
-/// Rows come in groups. The first group (Continue Watching, Recently Added, Movies, TV Shows)
-/// always leads in the same order. Inside each later group the rows are shuffled with a seed
-/// for the day, so the page feels different from one day to the next but never moves while
+/// Rows come in groups. The first group (Continue Watching, Downloads, Recently Added, Movies,
+/// TV Shows) always leads in the same order. Inside each later group the rows are shuffled with
+/// a seed for the day, so the page feels different from one day to the next but never moves while
 /// you're looking at it (the browse view keeps the seed for the whole visit).
 ///
 /// Every row keeps all of its titles; the page shows the first ten and a Show all card, and
@@ -48,6 +48,10 @@ extension MediaLibrary {
         if !continueItems.isEmpty {
             lead.append(MediaRow(id: "continue", title: "Continue Watching", style: .wide, items: continueItems))
         }
+        // Downloads: what's saved on the phone (or on its way), newest download first.
+        let byID = Dictionary(titles.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        let downloaded = Downloads.shared.titleIDs.compactMap { byID[$0] }
+        if !downloaded.isEmpty { lead.append(row("downloads", "Downloads", downloaded)) }
         let recent = Array(matched.sorted(by: newestFirst).prefix(30))
         if !recent.isEmpty { lead.append(row("recent", "Recently Added", recent)) }
         if !movies.isEmpty { lead.append(row("movies", "Movies", movies.sorted(by: newestFirst))) }

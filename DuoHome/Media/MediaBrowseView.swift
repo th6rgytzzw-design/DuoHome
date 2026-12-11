@@ -535,6 +535,11 @@ private struct MediaCard: View {
         }
         .frame(width: width, height: height)
         .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+        .overlay(alignment: .topTrailing) {
+            // Saved on the phone (or on its way).
+            TitleDownloadBadge(titleID: item.title.id)
+                .padding(6)
+        }
         .overlay {
             RoundedRectangle(cornerRadius: 12, style: .continuous)
                 .strokeBorder(Theme.focus, lineWidth: focused ? 3 : 0)

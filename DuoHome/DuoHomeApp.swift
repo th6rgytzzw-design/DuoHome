@@ -3,6 +3,7 @@ import UIKit
 
 @main
 struct DuoHomeApp: App {
+    @UIApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
     @StateObject private var store = LibraryStore()
     @StateObject private var controller = ControllerInput()
     @StateObject private var discord = DiscordWeb()
@@ -37,5 +38,19 @@ struct DuoHomeApp: App {
                     // duohome:// just brings the launcher to the front (handy for Shortcuts automations).
                 }
         }
+    }
+}
+
+/// Only here for downloads: iOS wakes DuoHome when background downloads finish while it isn't
+/// running, and the download session has to be told so it can wrap up.
+final class AppDelegate: NSObject, UIApplicationDelegate {
+    func application(_ application: UIApplication, handleEventsForBackgroundURLSession identifier: String,
+                     completionHandler: @escaping () -> Void) {
+        guard identifier == Downloads.sessionID else {
+            completionHandler()
+            return
+        }
+        Downloads.shared.backgroundCompletion = completionHandler
+        Downloads.shared.wake()
     }
 }

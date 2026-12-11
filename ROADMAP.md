@@ -295,7 +295,7 @@ Built in two parts on the `phase-8` branch, like Phase 7: **8a** (the four "Fix 
 
 Phase 9 starts with a quick change the user asked for (Dec 11, 2026), **9a**, then Live TV as planned, split in two: **9b** (the provider, channels, corner preview and full-screen player) and **9c** (the TV Guide), both built on the `phase-9b` branch.
 
-### 9a: Games shelves ✅ Built and merged (Dec 11, 2026); not tested on the Duo yet (see the checks below)
+### 9a: Games shelves ✅ Done (merged Dec 11, 2026; tested Dec 11: shelves working; adding from a console shelf and nx2apple not tried yet)
 
 **Asked for:** Cloud becomes a sub-category of Games rather than its own tab, and Games gets these shelves, moved between with L1/R1: **All Games** (recently played), **Native** (native iOS games and apps), **Cloud** (all cloud games), **Switch**, **PS2**, **Wii** and **GameCube**. The console shelves are one per console: their games will all run in RewindBox once it's patched (Switch also has nx2apple games).
 
@@ -387,11 +387,13 @@ Watch gains two more pills along the top, so it reads: For You (today's rows) ·
 - Lock the phone or switch apps while watching, then come back: the same channel starts again.
 - A TorBox movie still plays normally, with Fit/Fill/Stretch and the Audio/Subtitles lists (that code was shared with Live TV).
 
-## Phase 10: Quad box and offline movies and shows (planned)
+## Phase 10: Quad box and offline movies and shows ✅ Done (tested and merged, Dec 11, 2026): 10b working; 10a working, with two fixes merged before their second test (see "Fixes after the first test")
 
-Two parts: **10a**, an experimental quad box for Live TV (asked for on Dec 11, 2026, for sports), then **10b**, offline movies and shows. If both don't fit in one session, 10a comes first.
+Two parts, both built on the `phase-10` branch: **10a**, an experimental quad box for Live TV (asked for on Dec 11, 2026, for sports), then **10b**, offline movies and shows. Both build on GitHub Actions; the PR to main waits for testing on the Duo.
 
 ### 10a: Quad box (experimental)
+
+**As planned:**
 
 Up to four live channels on screen at once, for watching several games together. The user's plan allows 4 streams.
 
@@ -421,9 +423,48 @@ Up to four live channels on screen at once, for watching several games together.
   - Four streams decoding at once may be too much. Hardware decoders have limits, and the phone may get hot and the battery drain fast.
   - Data use is about four times one channel, roughly 3–8 Mbps per HD stream.
   - The first build will say in the banner if the phone drops frames or a stream stalls. If 4 is too many, the setting can be turned down to 3 or 2.
-- **What to check (when built):** four sports channels in 2×2 and 1 + 3, moving the sound between boxes, A to full screen and back, changing a box's channel, how warm the phone gets after 20 minutes, and what happens when a fifth device or app takes a stream.
+
+**What was built (10a):**
+
+- **Streams at once** (Settings › Live TV › Playback): a 1–4 stepper with "· your plan: N" beside it. The old switch carries over (on → 2, off → 1; 2 for new installs). The footer explains each setting and warns when it's above the plan's limit. Everything that used "two streams" now means "2 or more".
+- **The pool:** `LivePlayer` keeps four VLC players. The picture and the stream starting behind it (or the full-screen list's preview) are tracked by index, so after the quad box any two of the four can play those parts.
+- **Quad box** in the full-screen banner (Channels · **Quad box** · Favorite · Audio · Subtitles · Fit; on narrow screens the banner's buttons shrink to icons, with the highlighted one named). The channel on screen keeps playing in the first box without reconnecting. The other boxes get the channels from the last quad box (saved with its layout and highlighted box); with none, the channel list opens for box 2, starting just after the channel you were watching, and after each pick it moves on to the next empty box (B stops). With Streams at once at 1, it says the quad box needs 2 or more.
+- **Layouts** (R3, or the button at the top right): **2×2** (with 3 streams, a grid of three), **1 + 3** (one big box, the rest a third of its size down the side; with 2 streams, one big and one small) and **Side by side** (two boxes). Every box is 16:9 and the arrangement is centered; in portrait the grid becomes a column and 1 + 3 puts the small boxes underneath. Boxes a smaller layout puts away stop their streams but keep their channels for the next bigger layout. Changes animate; the box's video moves with it.
+- **Controls:** the d-pad moves to the nearest box in that direction. The highlighted box has a ring and the sound; captions (speaker, logo, channel, what's on) show on every box for 5 seconds after any press, and on a box whose channel is changing. A on a box: full screen (A or B back), or "try again" on a box that couldn't play, or the channel list on an empty one. X: the channel list for that box (a channel already in another box swaps places instead of opening twice). L1/R1: that box's previous or next channel in the list you came from, skipping channels in other boxes; it starts 0.7 seconds after the last press, so stepping doesn't open a stream for every channel. Y: swap into the first box. B: normal full screen on that channel (the other streams stop). Menu shows or hides the captions. In the box made full screen, ↑/↓ or L1/R1 change its channel and the Fit setting applies. Touch: tap a box to highlight it, tap again for full screen; Layout and Close buttons at the top right.
+- **Streams:** boxes use a 1-second buffer (full screen uses 1.5). Changing a box's channel starts the new one behind the old picture when a connection is spare (a two-box layout on a four-stream plan), otherwise stops the old one first. A box that drops or doesn't start within 25 seconds retries twice, 3 then 6 seconds later (at the plan's limit the provider can take a moment to let go of the old stream), then shows "Couldn't play" in place.
+- **Warnings and data:** every 2 seconds each box's VLC counters (pictures shown and lost, bytes read) are checked. More than 5% of frames lost reads **Dropping frames**, nothing new on screen for 2 seconds reads **Stalled** (radio channels never do); both stay up 6 seconds and show on the box and in a line at the top ("Box 3 dropping frames · fewer boxes may help (R3)"). The phone's temperature (iOS thermal state) shows in the status bar when warm and at the top when hot. The status bar at the bottom shows the layout, how many boxes are playing and the total Mbps.
+- **Background:** going to the background stops every stream; coming back reopens the quad box as it was.
+- A channel counts as Recently Watched after 10 seconds with the sound in the quad box.
+
+**First test (Dec 11, 2026):** everything passed except two things. **L1/R1 did nothing** on a box, though ↑/↓ worked in a box made full screen. In the 20-minute run with four boxes, **one or two boxes kept freezing**, with a warning showing, while the rest played. Not tried yet: a fifth stream from another device, and the banner in portrait full screen.
+
+**Fixes after the first test (built on `phase-10`):**
+
+- **L1/R1:** stepping skips channels already in other boxes, so with a short list (four favorites, all on screen) there was nothing to step to, and it did nothing without saying so. Now, when the list you came from has nothing else left, it steps through the box channel's own category, then All Channels. If there's still nothing, it says "No other channel to change to" (or "Press X to pick a channel" on an empty box). The channel you're stepping to now shows as a card in the middle of the box (logo, name, what's on), not just in the small caption.
+- **Freezing boxes:** boxes buffer **3 seconds** instead of 1. A box whose picture stands still for 8 seconds starts again by itself with a **6-second** buffer, and says "Froze: restarted with a longer buffer" for a few seconds. A box keeps the longer buffer until its channel changes.
+
+**Second test (10a fixes):**
+
+- On a box, press R1 three times in a row, slowly, then stop: the card in the middle of the box shows each channel, and the last one starts. Then try it with your four favorites in the boxes and the list from Favorites: it should move on to the channel's category instead of doing nothing.
+- Run four boxes for 20 minutes again: do boxes still freeze? When one does, does it come back by itself with the "restarted with a longer buffer" note? Do channels take a little longer to start (expected: about 2 seconds more)?
+
+**What to check on the Duo (10a):** (Settings › Live TV: Stream format HLS, then set **Streams at once** to 4)
+
+- Settings › Live TV: Streams at once shows "2 · your plan: 4" after updating (the old switch was on); step it to 4.
+- Four sports channels in **2×2**: full screen on a channel, A, → to Quad box, A. The channel keeps playing in box 1 and the channel list opens for box 2; pick three channels in a row (it moves on to box 3 and 4 by itself). Do all four play?
+- **1 + 3** (R3): the boxes move without restarting. Y on a small box swaps it into the big one.
+- **Sound:** move between boxes with the d-pad; only the highlighted box is heard, and it follows the ring.
+- **A** on a box: it goes full screen (others keep playing hidden); A again comes back. B in the quad box: normal full screen on that channel.
+- **Changing a box's channel:** L1/R1 a few times quickly, then stop: only the last channel starts. X opens the list for that box.
+- **Heat and smoothness:** leave four boxes running for 20 minutes. Does a "dropping frames", "stalled" or "phone is hot" warning appear? How warm does the phone get, and how fast does the battery drop? What does the status bar say for Mbps?
+- **A fifth stream:** with four boxes playing, start a channel on another device or app. What happens to the boxes (and to the other device)? Then change a box's channel: does it come back after its retries, or say "Couldn't play"?
+- Lock the phone or switch apps, then come back: the quad box reopens with the same channels and layout. Leave it, then open Quad box again later: your last channels come back.
+- Portrait: the 2×2 becomes a column, 1 + 3 puts the small boxes underneath.
+- Normal Live TV still works with Streams at once at 2 (channel changes swap without a black gap, the full-screen list previews), and at 1 (no quad box; it says so).
 
 ### 10b: Offline movies and shows
+
+**As planned:**
 
 - **Downloads:**
   - A Download button on movie pages, on each episode, and for a whole season.
@@ -436,7 +477,48 @@ Up to four live channels on screen at once, for watching several games together.
   - Files download at full size, since nothing re-encodes them: a 1080p episode is roughly 1–4 GB and a 4K remux can be 40–80 GB.
   - Reinstalling DuoHome under a different bundle ID would lose downloads, like the rest of its data.
 
-## Phase 11: Smart Home (planned; needs a quick test first)
+**What was built (10b):**
+
+- **Downloads** (`Media/Downloads.swift`): one background `URLSession` (`com.duohome.app.downloads`, two files at a time) with the file's WebDAV path on each task, so downloads still running from an earlier launch are found again. The link is the CDN address TorBox redirects to (or the WebDAV address with the login in a header, if it doesn't redirect). Files go to Application Support › DuoHome › Downloads, left out of iCloud backups, and the list is saved in `downloads.json`. An app delegate hands iOS's "background downloads finished" wake-up to the session.
+- **Dropped connections:** a download that stops with resume data keeps it and tries again 15, 30, 45, 60 and 60 seconds later, carrying on where it stopped; after five tries it reads "Didn't finish" (X or a tap carries on). A resumed link that has expired (401/403/404/410) starts over with a new link. Downloads cut off while DuoHome wasn't running start again when it opens. Pause keeps the resume data.
+- **Space:** a download (or a season) that would leave less than 1 GB free doesn't start, with a message saying how much it needs and how much is free.
+- **Movie pages:** **Download · 2.4 GB** next to Play (X with a controller): Waiting → Downloading 34% → Downloaded; X or the button pauses ("Paused 34%") and carries on; a trash button (or Y twice within 3 seconds) removes it. A hint line under the buttons says X Download · Y Y Remove download.
+- **Show pages:** **Download season · 12 GB** after the season pills (X on the Play button does the same): the season's episodes that aren't saved start (paused ones carry on); if they're all on their way, X pauses them; the button reads "Downloading 3 of 10 · 34%" or "Season downloaded", and a trash button removes the season's downloads. X on a highlighted episode downloads or pauses just that one; press and hold an episode for Download / Remove by touch. Each episode row shows a ring while downloading, a pause sign, a warning, or a filled arrow once saved.
+- **Versions:** Settings › Downloads › **Version to download** (Best quality, the biggest file, by default; or Smallest file) picks the copy Download saves; once one copy is saved or on its way, that's the one. Each copy in the Versions list has its own download button and mark.
+- **Playing:** the downloaded copy is used whenever there is one (`playableURL`), so it plays with no connection. Play on a movie picks a downloaded copy first; resuming a version that isn't downloaded switches to the downloaded one at the same point.
+- **The Downloads row** in Watch, after Continue Watching: titles with downloads, newest download first. Every poster in the rows gets a small corner mark: a ring with progress while downloading, a filled arrow when everything is saved, a pause sign when paused.
+- **Offline art:** downloading saves the title's poster (w342), backdrop (w1280 and w780), logo (w500) and the downloaded episodes' stills (w300). `TMDBImage.url` hands out the saved copy whenever there is one (any size of the same picture if the exact one isn't saved), so every image in the app uses it. Removing a title's last download deletes its art.
+- **Leaving TorBox:** a rescan keeps downloaded files (and their titles and episodes) in the library even if they're gone from TorBox.
+- **Settings › Watch › Downloads:** space used and free, Wi-Fi only (on by default; applies to downloads that start or carry on after the change), version to download, every download with its progress (tap to pause or carry on, swipe to remove) and Remove all downloads.
+
+**What to check on the Duo (10b):**
+
+- A movie's page shows **Download · size** next to Play. Press X: it reads Downloading with a percentage that goes up. Settings › Watch › Downloads lists it with progress.
+- **Background:** switch to another app, then lock the phone for a few minutes. Come back: did it keep going (or finish)?
+- **Dropped connection:** turn on Airplane Mode in the middle of a download, wait a bit, turn it off. Does it carry on from where it was (not from 0)?
+- **Offline:** once it's downloaded, turn on Airplane Mode and play it from its page and from the Downloads row. The poster, backdrop and logo should all show.
+- **A show:** on its page, press X on the Play button: the season downloads (two at a time). X on one episode downloads just that one. Rings on the episodes, then filled arrows. Play an episode offline; the next episode plays too if it's downloaded.
+- **Pause and remove:** X on a downloading title pauses it (Paused 34%), X again carries on. Y twice removes it (the first Y says how much space it frees). The trash button asks first.
+- **Versions:** on a movie with more than one copy, Settings › Downloads › Version to download › Smallest file, then Download: it should save the smallest. Or use a copy's own download button in Versions.
+- **The Downloads row** sits after Continue Watching; posters with downloads have a corner mark everywhere in Watch.
+- **Wi-Fi only:** on by default; on cellular, a new download should wait for Wi-Fi.
+- **Space:** Settings › Downloads shows space used and free; a 4K remux bigger than your free space should say there isn't room.
+- Normal streaming of a title you haven't downloaded still works, with Fit/Fill/Stretch and the Audio/Subtitles lists.
+
+## Phases 11 and 12, built together (planned)
+
+The user chose (Dec 11, 2026) to build Phase 11 (Smart Home) and Phase 12 (Letterboxd) in the same round, plus **downloads in the Guide** (below). Phase 11 starts with its quick HomeKit test; if that test shows sideloading drops the HomeKit entitlement, the Smart Home tab waits and the rest goes ahead. If everything doesn't fit in one session, the order is: downloads in the Guide, then Letterboxd, then Smart Home.
+
+### Downloads in the Guide (asked for Dec 11, 2026)
+
+While a movie or episode is downloading, the Guide (Menu) shows a **current downloads** card at the top, above the Apple Music Now Playing card. It only shows while something is actively downloading; when nothing is, it's gone.
+
+- **What it shows:** the title that's downloading (with the episode, like "Severance · S2:E4"), a **progress bar**, the percentage, and **how much longer** it will take ("About 12 min left"), worked out from the download speed over the last little while (shown as "Working out time left…" until there's enough to go on). With more than one downloading, it shows the first two and "+3 more", or the season ("Season 2: 4 of 10").
+- **Where it sits:** first in the Guide, above Now Playing. Like Now Playing, it's one ↑ away from where the Guide opens (the first "Go to" row), so it never gets in the way of moving between tabs.
+- **Controller:** A on the card opens the downloading title's page (where X pauses or carries on); with several, the first one's page. Settings › Watch › Downloads has the full list.
+- **Building it:** `Downloads` keeps a rolling download speed (bytes over the last ~30 seconds) for each active download and overall, for the time left. A new `GuideRow.downloads` sits before `.nowPlaying`, shown only while any item is `.downloading` (waiting or paused ones don't count); the root keeps the same row highlighted when the card comes or goes, as it does for Now Playing.
+
+## Phase 11: Smart Home (planned; needs a quick test first; building with Phase 12)
 
 A tab for the apartment's Apple Home setup, driven by the controller. (Needs a name that doesn't clash with the Home tab: "Rooms" or "Smart Home".)
 
@@ -446,7 +528,7 @@ A tab for the apartment's Apple Home setup, driven by the controller. (Needs a n
   - Scenes, and camera tiles: Scrypted/Blink cameras in Apple Home, through HomeKit's live camera view.
 - **Movie mode:** a scene that runs automatically when something starts playing in Watch (for example, dim the lights), and another when it stops. Each can be picked or turned off in Settings.
 
-## Phase 12: Letterboxd (planned)
+## Phase 12: Letterboxd (planned; building with Phase 11)
 
 The user rates movies on Letterboxd. Their own rating goes on movie pages, and a button opens the film on Letterboxd for the community average.
 
@@ -561,5 +643,6 @@ Asked for on Dec 11, 2026: a Store page for finding new games to play with a con
 - Phase 7: **working** (desktop sites, the roomier Browser, hold B, Now Playing in the Guide, the Watch grids, Show all, 5-second details and the new rows). Four fixes found, listed at the top of Phase 8: space left under the Browser, X on Home should open details, the details page needs right-stick scrolling, and collection movies should show as posters (with the missing ones dimmed).
 - Phase 8: 8a **working** (Browser to the bottom edge, Home X → Details, right-stick scrolling, collection posters; Dec 11, 2026). Cloud: Steam games start in one press; other stores moved to Work in progress. Merged.
 - Cloud store test (Dec 11, 2026): the store-copy-only direct launch **starts** Phasmophobia (Steam). It **doesn't** start Apex Legends (EA app copy) or Hollow Knight (Game Pass; Steam copy only in NVIDIA's list). The game-id links weren't tried. Moved to Work in progress.
+- Phase 10 (Dec 11, 2026): **10b (downloads) passed every check**: background, Airplane Mode in the middle, swiped away, offline play with art, seasons, episodes, versions, Wi-Fi only, space, removing. **10a (quad box) passed** opening, filling, 2×2, sound, captions, layouts, Y, full screen per box, the X list, leaving, reopening, the background, portrait, touch, and Streams at once at 1 and 2. Two fixes (L1/R1 did nothing; one or two boxes kept freezing in the 20-minute run) are listed under Phase 10. The 9a Games shelves checks passed (tabs, shelves, what's on each, the Cloud shelf, Home X); adding from a console shelf and nx2apple weren't tried.
 - Phase 9b/9c, first look (Dec 11, 2026): the layout looks good, and Live TV and the TV Guide fill in from the user's provider. With the default stream format (Automatic, which means MPEG-TS `.ts`), **no channel played**: three channels failed in DuoHome, and the same three played in the UHF app. Switching **Settings › Live TV › Stream format to HLS (.m3u8) fixed it**. With HLS, the rest of the 9b/9c checks **passed** ("everything looks good"). Merged.
 - CloudGear links (Dec 10, 2026): `cloudgear://` opens CloudGear; `cloudgear://open?url=<game's GeForce NOW link>` shows the game's page; `cloudgear://open?url=` + GeForce NOW's direct-launch address (store copy + game-id) **starts the game**. Every other form tried is "unsupported URL".
