@@ -102,6 +102,18 @@ struct TMDBClient {
         let result: TMDBKeywords = try await get("/tv/\(showID)/keywords")
         return result.names
     }
+
+    /// The collection a movie belongs to (nil when it isn't in one), for movies matched before
+    /// the collection's ID was saved.
+    func collectionID(movieID: Int) async throws -> Int? {
+        let result: TMDBMovieCollectionRef = try await get("/movie/\(movieID)")
+        return result.belongsToCollection?.id
+    }
+
+    /// Every movie in a collection, with release dates and posters.
+    func collection(id: Int) async throws -> TMDBCollectionDetails {
+        try await get("/collection/\(id)")
+    }
 }
 
 // MARK: - TMDB response models (snake_case converted automatically)
@@ -161,7 +173,27 @@ struct TMDBKeyword: Decodable {
 }
 
 struct TMDBCollection: Decodable {
+    let id: Int?
     let name: String
+}
+
+/// Just the collection from a movie's details.
+struct TMDBMovieCollectionRef: Decodable {
+    let belongsToCollection: TMDBCollection?
+}
+
+struct TMDBCollectionDetails: Decodable {
+    let id: Int
+    let name: String
+    let parts: [TMDBCollectionPart]?
+}
+
+struct TMDBCollectionPart: Decodable {
+    let id: Int
+    let title: String?
+    let name: String?
+    let releaseDate: String?
+    let posterPath: String?
 }
 
 struct TMDBReleaseDates: Decodable {
@@ -244,6 +276,20 @@ struct TMDBEpisode: Decodable {
 
 // MARK: - Converting to the app's model
 
+extension MediaCollection {
+    init(details: TMDBCollectionDetails) {
+        self.init(
+            id: details.id,
+            name: details.name,
+            parts: (details.parts ?? []).map { part in
+                CollectionPart(tmdbID: part.id, title: part.title ?? part.name ?? "Untitled",
+                               releaseDate: part.releaseDate, posterPath: part.posterPath)
+            },
+            fetchedAt: Date()
+        )
+    }
+}
+
 extension MediaTitle {
     private static let genreSplits: [String: [String]] = [
         "Action & Adventure": ["Action", "Adventure"],
@@ -306,6 +352,7 @@ extension MediaTitle {
             rating: m.voteAverage,
             certification: certification,
             collection: m.belongsToCollection?.name,
+            collectionID: m.belongsToCollection?.id,
             cast: Self.cast(from: m.credits),
             crew: crew,
             seasonCount: nil,

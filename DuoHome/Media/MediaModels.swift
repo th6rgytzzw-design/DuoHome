@@ -54,6 +54,9 @@ struct MediaTitle: Codable, Hashable, Identifiable {
     var rating: Double?
     var certification: String?
     var collection: String?
+    /// The collection's TMDB ID. Movies matched before Phase 8 only saved the name; they get
+    /// the ID in a one-time background pass.
+    var collectionID: Int?
     var cast: [Person] = []
     var crew: [Person] = []
     var seasonCount: Int?
@@ -115,6 +118,41 @@ struct MediaTitle: Codable, Hashable, Identifiable {
         case .movie, .other: return runtime ?? 0
         }
     }
+}
+
+/// A TMDB collection ("The Lord of the Rings Collection") and every movie in it, cached so a
+/// movie's page can show the whole series straight away.
+struct MediaCollection: Codable, Hashable, Identifiable {
+    var id: Int
+    var name: String
+    var parts: [CollectionPart]
+    var fetchedAt: Date
+}
+
+struct CollectionPart: Codable, Hashable {
+    var tmdbID: Int
+    var title: String
+    /// "2001-12-19"; empty or nil for movies that haven't been dated yet.
+    var releaseDate: String?
+    var posterPath: String?
+
+    var year: Int? {
+        guard let releaseDate, releaseDate.count >= 4 else { return nil }
+        return Int(releaseDate.prefix(4))
+    }
+}
+
+/// One poster in a movie page's collection row: a movie in your library (it opens), or a part
+/// you don't have (dimmed).
+struct CollectionEntry: Identifiable, Hashable {
+    var id: String
+    var title: String
+    var year: Int?
+    var posterPath: String?
+    /// The library title to open, or nil when it isn't in your library.
+    var libraryTitleID: String?
+
+    var inLibrary: Bool { libraryTitleID != nil }
 }
 
 struct WatchProgress: Codable, Hashable {

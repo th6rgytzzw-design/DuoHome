@@ -100,14 +100,21 @@ struct BrowserView: View {
                     }
                 }
                 .padding(.horizontal, fullScreen ? 2 : 6)
-
+                // The page runs to the bottom edge of the screen, under the home indicator.
+                // (The canvas gives the page a matching bottom inset, so its last line can
+                // still scroll clear of it.)
+                .ignoresSafeArea(.container, edges: .bottom)
+        }
+        // The hint bar floats over the bottom of the page instead of taking room under it, and
+        // sits just above the home indicator (this stack stops at the safe area).
+        .overlay(alignment: .bottom) {
             if showHints {
                 BrowserHints()
                     .frame(maxWidth: .infinity)
+                    .padding(.bottom, 6)
                     .transition(.move(edge: .bottom).combined(with: .opacity))
             }
         }
-        .padding(.bottom, showHints ? 0 : 4)
         .animation(.easeInOut(duration: 0.22), value: fullScreen)
         .animation(.easeInOut(duration: 0.22), value: showHints)
         .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }

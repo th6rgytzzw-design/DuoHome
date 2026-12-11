@@ -73,7 +73,10 @@ struct RootView: View {
                     }
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                 }
-                .padding(.vertical, chromeHidden ? 6 : 12)
+                // The Browser's page runs down into the home-indicator strip (it ignores the
+                // bottom safe area itself), so nothing pads it from below.
+                .padding(.top, chromeHidden ? 6 : 12)
+                .padding(.bottom, chromeHidden ? 0 : 12)
                 .frame(width: size.width, height: size.height, alignment: .topLeading)
 
                 if nav.showGuide {
@@ -174,7 +177,7 @@ struct RootView: View {
             if media.isConfigured && media.needsRefresh {
                 await media.scan()
             } else if media.isConfigured {
-                await media.fillMissingKeywords()
+                await media.runBackgroundPasses()
             }
         }
     }
@@ -329,26 +332,45 @@ struct RootView: View {
     }
 }
 
-/// A movie or show page, with the player layered on top when something's playing.
+/// A movie or show page, with the player layered on top when something's playing. Movies opened
+/// from a page's collection row stack on top of it; B goes back down the stack.
 struct MediaRouteView: View {
     let route: MediaRoute
     @EnvironmentObject private var media: MediaLibrary
     @EnvironmentObject private var nav: NavState
+    @EnvironmentObject private var controller: ControllerInput
     @State private var playback: PlaybackRequest?
     @State private var started = false
+    /// Titles opened from collection rows, on top of the route's own title.
+    @State private var stack: [String] = []
+    /// Where focus was on each page under the top one, so B lands back on the same poster.
+    @State private var savedFocus: [String: DetailFocus] = [:]
+    /// The root's toast sits under this full-screen cover, so pages show their own.
+    @State private var message: String?
+    @State private var messageTask: Task<Void, Never>?
+
+    private var currentID: String { stack.last ?? route.titleID }
+
+    /// The right stick scrolls the page while it's showing (not under the player).
+    private var wantsRightStick: Bool { playback == nil && controller.controllerName != nil }
 
     var body: some View {
         ZStack {
-            if let title = media.title(withID: route.titleID) {
+            if let title = media.title(withID: currentID) {
                 MediaDetailView(
                     title: title,
                     isActive: playback == nil,
+                    initialFocus: savedFocus[currentID],
                     onPlay: { request in playback = request },
-                    onClose: { nav.mediaRoute = nil }
+                    onOpenTitle: { id, focus in open(id, from: focus) },
+                    onMessage: { show($0) },
+                    onClose: { back() }
                 )
+                .id(currentID)
+                .transition(.opacity)
             } else {
                 Theme.background.ignoresSafeArea()
-                Button("Close") { nav.mediaRoute = nil }
+                Button("Close") { back() }
                     .buttonStyle(.glass)
             }
             if let request = playback {
@@ -360,16 +382,55 @@ struct MediaRouteView: View {
                     .zIndex(1)
             }
         }
+        .overlay(alignment: .top) {
+            if let message, playback == nil {
+                ToastView(text: message)
+                    .padding(.top, 8)
+                    .transition(.move(edge: .top).combined(with: .opacity))
+            }
+        }
         .onAppear {
             if !started, let auto = route.autoplay {
                 started = true
                 playback = auto
             }
         }
+        .onChange(of: wantsRightStick, initial: true) { _, on in
+            controller.setRightStickStream(on)
+        }
+        .onDisappear {
+            controller.setRightStickStream(false)
+            messageTask?.cancel()
+        }
+    }
+
+    private func open(_ id: String, from focus: DetailFocus) {
+        guard id != currentID else { return }
+        savedFocus[currentID] = focus
+        withAnimation(.easeInOut(duration: 0.2)) { stack.append(id) }
+    }
+
+    private func back() {
+        if stack.isEmpty {
+            nav.mediaRoute = nil
+        } else {
+            withAnimation(.easeInOut(duration: 0.2)) { _ = stack.removeLast() }
+        }
+    }
+
+    private func show(_ text: String) {
+        withAnimation(.spring(response: 0.35, dampingFraction: 0.85)) { message = text }
+        messageTask?.cancel()
+        messageTask = Task { @MainActor in
+            try? await Task.sleep(nanoseconds: 2_600_000_000)
+            guard !Task.isCancelled else { return }
+            withAnimation(.easeOut(duration: 0.25)) { message = nil }
+        }
     }
 
     private func closePlayer() {
-        if route.autoplay != nil {
+        // Continue Watching opens straight into the player; closing it closes the page too.
+        if route.autoplay != nil && stack.isEmpty {
             nav.mediaRoute = nil
         } else {
             withAnimation(.easeOut(duration: 0.2)) { playback = nil }

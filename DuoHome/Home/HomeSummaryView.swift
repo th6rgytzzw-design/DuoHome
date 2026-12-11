@@ -4,7 +4,8 @@ import UIKit
 
 /// Home: a summary of what you've been up to, in up to three rows: recent movies and TV
 /// (Continue Watching, then recently added), recently played games, and recently played music.
-/// A plays or opens the focused item right here; X jumps to its tab.
+/// A plays or opens the focused item right here. X opens a movie's or show's page (Details);
+/// on a game or an album it jumps to that tab.
 struct HomeSummaryView: View {
     @EnvironmentObject private var store: LibraryStore
     @EnvironmentObject private var media: MediaLibrary
@@ -39,9 +40,9 @@ struct HomeSummaryView: View {
                 VStack(alignment: .leading, spacing: 0) {
                     HomeHero(entry: focused, store: store, compact: compact,
                              primaryLabel: focused.map { primaryLabel(for: $0) } ?? "Open",
-                             seeAllLabel: focused.map { seeAllLabel(for: $0) } ?? "See all",
+                             secondaryLabel: focused.map { secondaryLabel(for: $0) } ?? "See all",
                              onPrimary: { if let focused { activate(focused) } },
-                             onSeeAll: { if let focused { seeAll(for: focused) } })
+                             onSecondary: { if let focused { secondary(for: focused) } })
                         .frame(height: heroHeight, alignment: .bottomLeading)
                         .padding(.horizontal, 28)
 
@@ -72,7 +73,10 @@ struct HomeSummaryView: View {
                         }
                     }
 
-                    HomeHints(controllerConnected: controller.controllerName != nil)
+                    HomeHints(controllerConnected: controller.controllerName != nil,
+                              primaryLabel: focused.map { hintPrimaryLabel(for: $0) } ?? "Open",
+                              secondaryLabel: focused.map { secondaryLabel(for: $0) } ?? "See all",
+                              playsWithY: focused.map(isWatch) ?? false)
                         .frame(height: hintsHeight, alignment: .center)
                         .padding(.horizontal, 28)
                 }
@@ -163,11 +167,25 @@ struct HomeSummaryView: View {
         }
     }
 
-    private func seeAllLabel(for entry: HomeEntry) -> String {
+    /// X: a movie's or show's page; for games and music, their tab.
+    private func secondaryLabel(for entry: HomeEntry) -> String {
         switch entry {
-        case .watch: return "Watch"
+        case .watch: return "Details"
         case .game: return "All games"
         case .music: return "Music"
+        }
+    }
+
+    private func isWatch(_ entry: HomeEntry) -> Bool {
+        if case .watch = entry { return true }
+        return false
+    }
+
+    /// The hint bar's word for A: short, since the hero's button already says Resume S2:E3.
+    private func hintPrimaryLabel(for entry: HomeEntry) -> String {
+        switch entry {
+        case .watch(let item): return item.resume != nil ? "Resume" : "Details"
+        case .game, .music: return "Play"
         }
     }
 
@@ -206,7 +224,7 @@ struct HomeSummaryView: View {
             // Y plays straight away, like in Watch (A on a new title opens its page).
             if row.entries.indices.contains(col), case .watch(let item) = row.entries[col] { play(item) }
         case .x:
-            if row.entries.indices.contains(col) { seeAll(for: row.entries[col]) }
+            if row.entries.indices.contains(col) { secondary(for: row.entries[col]) }
         default:
             break
         }
@@ -270,9 +288,11 @@ struct HomeSummaryView: View {
         }
     }
 
-    private func seeAll(for entry: HomeEntry) {
+    /// X: a movie or show opens its page (the same page A opens for a new title); a game or an
+    /// album jumps to its tab.
+    private func secondary(for entry: HomeEntry) {
         switch entry {
-        case .watch: go(to: .watch)
+        case .watch(let item): openDetail(item)
         case .game: go(to: .games)
         case .music: go(to: .music)
         }
@@ -358,9 +378,9 @@ private struct HomeHero: View {
     let store: LibraryStore
     let compact: Bool
     let primaryLabel: String
-    let seeAllLabel: String
+    let secondaryLabel: String
     let onPrimary: () -> Void
-    let onSeeAll: () -> Void
+    let onSecondary: () -> Void
 
     @Environment(\.colorScheme) private var colorScheme
 
@@ -394,10 +414,10 @@ private struct HomeHero: View {
                             .foregroundStyle(Theme.onProminent)
                         }
                         .prominentGlassButton()
-                        Button(action: onSeeAll) {
+                        Button(action: onSecondary) {
                             HStack(spacing: 8) {
                                 ButtonGlyph("X")
-                                Text(seeAllLabel)
+                                Text(secondaryLabel)
                             }
                             .font(.system(size: 15, weight: .semibold, design: .rounded))
                             .foregroundStyle(Theme.text)
@@ -680,12 +700,18 @@ private struct HomeCard: View {
 
 private struct HomeHints: View {
     let controllerConnected: Bool
+    /// What A and X do for the focused item (Resume / Details for a show, Play / All games…).
+    let primaryLabel: String
+    let secondaryLabel: String
+    /// Movies and shows also play straight away with Y.
+    let playsWithY: Bool
 
     var body: some View {
         HStack(spacing: 18) {
             if controllerConnected {
-                Hint(glyph: "A", text: "Play / Open")
-                Hint(glyph: "X", text: "See all")
+                Hint(glyph: "A", text: primaryLabel)
+                if playsWithY { Hint(glyph: "Y", text: "Play") }
+                Hint(glyph: "X", text: secondaryLabel)
                 Hint(glyph: "L2 R2", text: "Tabs")
                 Hint(glyph: "≡", text: "Guide")
             } else {
