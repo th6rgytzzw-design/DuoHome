@@ -10,6 +10,7 @@ struct DuoHomeApp: App {
     @StateObject private var media = MediaLibrary()
     @StateObject private var music = MusicController()
     @StateObject private var browser = BrowserModel()
+    @StateObject private var liveTV = LiveTVStore()
 
     init() {
         UIDevice.current.isBatteryMonitoringEnabled = true
@@ -27,6 +28,8 @@ struct DuoHomeApp: App {
                 .environmentObject(media)
                 .environmentObject(music)
                 .environmentObject(browser)
+                .environmentObject(liveTV)
+                .environmentObject(liveTV.player)
                 // Light / Dark / Match System is applied to the window by RootView (see Theme.swift).
                 .statusBarHidden(true)
                 .persistentSystemOverlays(.hidden)

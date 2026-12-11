@@ -11,6 +11,8 @@ struct RootView: View {
     @EnvironmentObject private var media: MediaLibrary
     @EnvironmentObject private var music: MusicController
     @EnvironmentObject private var browser: BrowserModel
+    @EnvironmentObject private var liveTV: LiveTVStore
+    @EnvironmentObject private var live: LivePlayer
     @AppStorage("profileName") private var profileName = "Player 1"
 
     @State private var guideIndex = 0
@@ -66,7 +68,7 @@ struct RootView: View {
                         switch nav.section {
                         case .home: HomeSummaryView()
                         case .games: LauncherSection()
-                        case .watch: MediaBrowseView()
+                        case .watch: WatchView()
                         case .music: MusicView()
                         case .browser: BrowserView()
                         }
@@ -78,6 +80,12 @@ struct RootView: View {
                 .padding(.top, chromeHidden ? 6 : 12)
                 .padding(.bottom, chromeHidden ? 0 : 12)
                 .frame(width: size.width, height: size.height, alignment: .topLeading)
+
+                // Live TV's video: in a list's corner, or full screen over everything.
+                if live.isActive {
+                    LivePlayerLayer(size: size, insets: geo.safeAreaInsets)
+                        .zIndex(live.mode == .fullScreen ? 5 : 0)
+                }
 
                 if nav.showGuide {
                     Theme.veil.opacity(0.35)
@@ -133,6 +141,7 @@ struct RootView: View {
                 }
             }
             .frame(width: size.width, height: size.height)
+            .coordinateSpace(.named(LivePlayer.rootSpace))
             .background { HeroBackdrop(backdrop: nav.backdrop, section: nav.section) }
             .overlay(alignment: .top) {
                 if let toast = nav.toast {
@@ -163,6 +172,7 @@ struct RootView: View {
                 .environmentObject(media)
                 .environmentObject(music)
                 .environmentObject(browser)
+                .environmentObject(liveTV)
         }
         .fullScreenCover(isPresented: $nav.showDiscord) {
             DiscordPanel()
@@ -192,6 +202,12 @@ struct RootView: View {
     private func route(_ button: PadButton) {
         // Movie pages and the player handle their own input.
         if nav.mediaRoute != nil { return }
+
+        // Full-screen live TV takes every press.
+        if live.mode == .fullScreen {
+            nav.liveEvents.send(button)
+            return
+        }
 
         if nav.isSheetOpen {
             if button == .b {
@@ -446,6 +462,7 @@ struct MediaRouteView: View {
 /// doing (in the foreground or not, Apple Music playing or not).
 private struct AppLifecycleHooks: ViewModifier {
     @EnvironmentObject private var music: MusicController
+    @EnvironmentObject private var live: LivePlayer
     @Environment(\.scenePhase) private var scenePhase
     @AppStorage(AppearanceMode.storageKey) private var appearanceRaw = AppearanceMode.dark.rawValue
 
@@ -462,6 +479,9 @@ private struct AppLifecycleHooks: ViewModifier {
             .onChange(of: scenePhase) { _, phase in
                 BackgroundMusic.shared.setAppActive(phase == .active)
                 if phase == .active { applyAppearance() }
+                // Live TV lets go of its stream in the background and picks the channel up again.
+                if phase == .background { live.suspend() }
+                if phase == .active { live.resume() }
             }
             .onChange(of: music.isPlaying) { _, _ in
                 // Apple Music started or stopped: look at iOS's "other audio" signal right away.

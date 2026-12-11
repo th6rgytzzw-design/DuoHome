@@ -8,6 +8,7 @@ struct SettingsView: View {
     @EnvironmentObject private var media: MediaLibrary
     @EnvironmentObject private var music: MusicController
     @EnvironmentObject private var browser: BrowserModel
+    @EnvironmentObject private var liveTV: LiveTVStore
     @Environment(\.dismiss) private var dismiss
 
     @AppStorage("profileName") private var profileName = "Player 1"
@@ -27,6 +28,12 @@ struct SettingsView: View {
         case .notDetermined: return "Not set up"
         @unknown default: return "Unknown"
         }
+    }
+
+    private var liveTVStatus: String {
+        guard liveTV.isConfigured else { return "Not set up" }
+        guard liveTV.channelsMatchLogin, !liveTV.channels.isEmpty else { return "Not loaded" }
+        return "\(liveTV.channels.count) channels"
     }
 
     private var version: String {
@@ -93,6 +100,22 @@ struct SettingsView: View {
                     Text("Watch (TorBox WebDAV)")
                 } footer: {
                     Text("For TorBox, keep the server as https://webdav.torbox.app, use the username torbox, and paste your TorBox API key as the password. Get a free TMDB key at themoviedb.org › Settings › API. Your password and keys are stored in the iOS Keychain.")
+                }
+
+                Section {
+                    NavigationLink {
+                        LiveTVSettingsView()
+                    } label: {
+                        LabeledContent {
+                            Text(liveTVStatus)
+                        } label: {
+                            Label("Live TV (Xtream Codes)", systemImage: "dot.radiowaves.left.and.right")
+                        }
+                    }
+                } header: {
+                    Text("Live TV")
+                } footer: {
+                    Text("Your IPTV provider's login, for Watch › Live TV.")
                 }
 
                 Section {
@@ -166,15 +189,26 @@ struct SettingsView: View {
                     LabeledContent("A", value: "Open / select")
                     LabeledContent("B", value: "Back / close")
                     LabeledContent("X", value: "Details or see all (Home), manage (Games), refresh (Watch)")
-                    LabeledContent("Y", value: "Add (Games), play (Home, Watch), pause (Music), subtitles (player)")
+                    LabeledContent("Y", value: "Add (Games), play (Home, Watch), favorite (Live TV), pause (Music), subtitles (player)")
                     LabeledContent("L1 / R1", value: "Games shelves (All Games · Native · Cloud · Switch · PS2 · Wii · GameCube), seasons, skip tracks")
                     LabeledContent("L2 / R2", value: "Home · Games · Watch · Music · Browser")
                     LabeledContent("Right stick", value: "Scroll movie and show pages (and the Browser)")
                     LabeledContent("Right stick click", value: "Search Watch or Music")
+                    LabeledContent("↑ from the top of Watch", value: "For You · Live TV · TV Guide · All Movies · All Shows · Search")
                     LabeledContent("X / Y in the player", value: "Audio / Subtitles list")
                     LabeledContent("↑ in the player", value: "Fit · Fill · Stretch")
                     LabeledContent("Menu (≡)", value: "Guide, with Apple Music's Now Playing on top")
                     LabeledContent("View (⧉)", value: "Settings")
+                }
+
+                Section("Live TV controls") {
+                    LabeledContent("Channel list", value: "↑↓ move, ←→ category, A watch, Y favorite, B categories")
+                    LabeledContent("TV Guide", value: "←→ time, ↑↓ channel, L1/R1 category, A watch, B back to now")
+                    LabeledContent("↑ / ↓ or L1 / R1", value: "Change channel (full screen)")
+                    LabeledContent("A", value: "Banner with now and next; ←→ then A for Channels, Favorite, Audio, Subtitles, Fit")
+                    LabeledContent("X", value: "Channel list over the video")
+                    LabeledContent("Y", value: "Last channel")
+                    LabeledContent("B", value: "Back to the corner preview")
                 }
 
                 Section("Browser controls") {

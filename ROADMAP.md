@@ -1,6 +1,6 @@
 # DuoHome roadmap
 
-Phases 1–5 were ordered by how easy and certain each item is. From Phase 6 on, phases are in the order the user chose (Dec 10, 2026): sections and browser, Watch cleanup, Cloud, Live TV, offline, Smart Home, then Letterboxd (added Dec 10, 2026, as a later phase). Each phase fits in one session (Phases 7 and 8 were each built in two parts, a and b, in one session).
+Phases 1–5 were ordered by how easy and certain each item is. From Phase 6 on, phases are in the order the user chose (Dec 10, 2026): sections and browser, Watch cleanup, Cloud, Live TV, offline, Smart Home, then Letterboxd (added Dec 10, 2026, as a later phase), then the Store (added Dec 11, 2026; the user chose to keep it last, as its own tab). Each phase fits in one session (Phases 7 and 8 were each built in two parts, a and b, in one session; Phase 9's Live TV was built as 9b and 9c in one session). The user added an experimental quad box for Live TV to Phase 10 (Dec 11, 2026), as 10a, before offline downloads (10b).
 
 ## Phase 1: Quick wins ✅ Done (tested on the Duo, Dec 10, 2026)
 
@@ -293,7 +293,7 @@ Built in two parts on the `phase-8` branch, like Phase 7: **8a** (the four "Fix 
 
 ## Phase 9: Games shelves and Live TV
 
-Phase 9 starts with a quick change the user asked for (Dec 11, 2026), **9a**, then Live TV as planned, **9b** (split again if it's too big for one go).
+Phase 9 starts with a quick change the user asked for (Dec 11, 2026), **9a**, then Live TV as planned, split in two: **9b** (the provider, channels, corner preview and full-screen player) and **9c** (the TV Guide), both built on the `phase-9b` branch.
 
 ### 9a: Games shelves ✅ Built and merged (Dec 11, 2026); not tested on the Duo yet (see the checks below)
 
@@ -321,7 +321,9 @@ Phase 9 starts with a quick change the user asked for (Dec 11, 2026), **9a**, th
 - Switch: Y, then L2/R2 to Installed, add an nx2apple game; it should land on Switch.
 - Home: X on a recently played game opens Games on All Games; on a cloud game, on Cloud.
 
-### 9b: Live TV (Xtream Codes) (planned)
+### 9b and 9c: Live TV (Xtream Codes) ✅ Done (tested on the Duo and merged, Dec 11, 2026; with the user's provider, Stream format must be HLS)
+
+**As planned:**
 
 Watch gains two more pills along the top, so it reads: For You (today's rows) · Live TV · Guide · All Movies · All Shows.
 
@@ -349,7 +351,79 @@ Watch gains two more pills along the top, so it reads: For You (today's rows) ·
   - The provider's own movies and series, folded into All Movies and All Shows.
   - A Recent Channels row on Home.
 
-## Phase 10: Offline movies and shows (planned)
+**Asked for when building it (Dec 11, 2026):** the user's provider allows 4 streams at once, but a switch for it was wanted just in case. Its server address starts with `http`.
+
+**What was built (9b: provider, channels, preview, full screen):**
+
+- **Watch pills:** For You · Live TV · TV Guide, then All Movies · All Shows · Search, in a row along the top of Watch (they scroll sideways when they don't fit). ↑ from the top of the view below reaches them; ←/→, A, ↓/B. The library-scan and channel-load status sits beside them. Watch remembers the last pill. For You is the old Watch page (R3 still searches; X still refreshes).
+- **Settings › Live TV:** server address, username, password (Keychain). Pasting an M3U or API link (`get.php?username=…&password=…`) fills in all three. **Sign in and load channels** checks the login (`player_api.php`), then loads `get_live_categories` and `get_live_streams` together; the list is cached (`livetv-channels.json`) and reloads twice a day or with X. An Account section shows status, expiry, streams allowed and formats. Also: **More than one stream at once** (on by default), **Stream format** (Automatic, MPEG-TS or HLS; Automatic is `.ts` unless the plan only allows HLS), clear favorites, clear recently watched.
+- Xtream panels mix up types (IDs as numbers or strings, categories as strings, numbers or null), so responses are read leniently; `category_ids` lists are honoured as well as `category_id`. Plain `http` needs App Transport Security off: `NSAllowsArbitraryLoads` replaces `NSAllowsArbitraryLoadsInWebContent` (iOS ignores the first when the second is set), which also covers http channel logos and the Browser.
+- **Live TV page:** a grid of categories (Favorites, Recently Watched, All Channels, then the provider's, with channel counts). A category opens its channel list: number, logo (or initials), name, what's on now with a progress bar and time left, a star for favorites and a speaker on the channel playing. Rows have a fixed height. ↑/↓, L1/R1 page by 8, ←/→ previous or next category, A watch, Y favorite (toast), X reload, B back to the grid.
+- **Now and next** from `get_short_epg` (base64 titles and descriptions decoded; timestamps used, or the server's time zone when there are none), asked for as rows appear: newest first, three at a time, the queue capped, and each channel asked again when its current show ends.
+- **Corner preview:** at the top left of the channel list (on top in portrait, in one layout so turning the phone doesn't restart it), the highlighted channel plays 0.8 seconds after you stop on it, with now and next and the description beside it. The live player draws its video over the slot the list reports, in the root view's coordinates.
+- **Full screen:** A (or tapping the highlighted channel or the preview) grows the same video view to full screen, so the stream doesn't restart. ↑/↓ or L1/R1 step through the list you came from (wrapping), with a banner: logo, number, name, category, the time, now (with progress and description) and next. A shows the banner with Channels · Favorite · Audio · Subtitles · Fit (←/→, A); the banner hides after 5 seconds. X opens the channel list over the video (←/→ category, A switches, Y favorite). Y is the last channel. B shrinks back to the preview, landing on the channel you ended on. Audio and Subtitles use the Phase 4 track list; Fit / Fill / Stretch is shared with the video player.
+- **Two streams (the switch on):** a new channel starts in a second player behind the picture, the old one goes quiet, and they swap once the new one plays; if the second stream fails or takes over 20 seconds, it retries with one. In the full-screen channel list, the highlighted channel previews (muted) in a small window after 0.9 seconds, and A swaps it in at once. **One stream (the switch off):** the old stream stops before the next opens, and the full-screen list has no preview.
+- **Recovery:** a stream that drops or doesn't start within 25 seconds gets one quiet retry, then a "couldn't be played" card (A tries again, ↑/↓ another channel, B back). Going to the background stops the stream; coming back starts the same channel again, in the corner or full screen. Background music pauses while live TV plays.
+- **Recently Watched:** a channel is added after 10 seconds full screen (up to 30). Favorites keep the order you added them.
+
+**What was built (9c: TV Guide):**
+
+- **The guide:** `xmltv.php` downloads to Caches in the background (gzipped files are unpacked) when it's missing or older than 8 hours, or with X, and is read again after a channel reload. It's read as a stream (`XMLParser` on an `InputStream`), keeping only channels in your list (`epg_channel_id`, matched without case) and shows from two hours ago to 36 hours ahead, descriptions cut at about 420 characters; times are parsed by hand (`20241211193000 +0000`). Now and next everywhere (Live TV lists, the banner, the full-screen list) use it, and `get_short_epg` covers channels it misses. Settings › Live TV shows when it was downloaded, has **Download the guide again**, and **Move guide times** (±12 hours) for guides in the wrong time zone.
+- **TV Guide pill:** the corner preview (top left) and the highlighted show's channel, title, time ("in 2h 10m", "Tomorrow"), progress and description along the top; below, channels down the side and half-hour columns across (2½, 2 or 1½ hours wide by screen size) with a line at now. ←/→ move show by show through time (or half an hour where there's no guide), never before now (no catch-up yet), and the grid follows; ↑/↓ change channel and the preview follows; L1/R1 change category (it opens on the channel playing, or on Favorites when there are some); A watches full screen; Y favorites; B jumps back to now; X downloads the guide again.
+- The pill reads **TV Guide** rather than "Guide", so it isn't confused with the Guide that Menu opens.
+- The corner preview belongs to the view that started it, so switching between Live TV and the TV Guide never stops the new one (SwiftUI can deliver the new view's appear before the old one's disappear).
+
+**What to check on the Duo (9b and 9c):** (with the user's provider, set Stream format to HLS first: MPEG-TS streams don't play, see Test results)
+
+- Settings › Live TV: paste your M3U link into the server box (or type the `http://…` address, username and password), then **Sign in and load channels**. The message should give a channel count, and Account should show Active, the expiry and "Up to 4" streams.
+- Watch: ↑ from the top reaches the pills. ←/→ and A switch between For You, Live TV and TV Guide; For You works as before (rows, Show all, R3 search, All Movies and All Shows from the pills).
+- Live TV: the grid starts with Favorites, Recently Watched and All Channels. Open a category: logos, what's on now and progress bars (they fill in as you scroll; faster once the TV Guide has downloaded).
+- Preview: stop on a channel and it plays at the top left with sound after a moment. Hold ↓ through the list: it shouldn't start each channel on the way. Turn the phone: it keeps playing.
+- A: the preview grows to full screen without restarting. ↑/↓ change channel: the old picture should stay until the new one plays, with the banner. Y goes back to the last channel. B shrinks back to the preview, on the channel you ended on.
+- In full screen, A then ←/→: Audio, Subtitles, Fit and Favorite all work. X: the channel list over the video; ←/→ change category; stop on a channel and it previews in a small window; A switches to it straight away.
+- Y on a channel adds it to Favorites; watch one for 10 seconds full screen and it's in Recently Watched.
+- Turn **More than one stream at once** off: changing channel still works (with a short black gap), and the full-screen list has no preview window.
+- TV Guide: the guide downloads (status next to the pills), then shows sit in half-hour columns with a line at now. ←/→ through time, ↑/↓ through channels (the preview follows), L1/R1 categories, B back to now, A watches. If what's on now is off by hours, try Settings › Live TV › Move guide times.
+- Lock the phone or switch apps while watching, then come back: the same channel starts again.
+- A TorBox movie still plays normally, with Fit/Fill/Stretch and the Audio/Subtitles lists (that code was shared with Live TV).
+
+## Phase 10: Quad box and offline movies and shows (planned)
+
+Two parts: **10a**, an experimental quad box for Live TV (asked for on Dec 11, 2026, for sports), then **10b**, offline movies and shows. If both don't fit in one session, 10a comes first.
+
+### 10a: Quad box (experimental)
+
+Up to four live channels on screen at once, for watching several games together. The user's plan allows 4 streams.
+
+- **Streams setting:** the **More than one stream at once** switch becomes **Streams at once: 1 to 4**. It defaults to 2 for anyone who had the switch on, and the Account section's number is shown next to it. The quad box gets as many boxes as that allows. Everything 9b does with two streams (the next channel starting behind the picture, the preview in the full-screen channel list) keeps working with 2 or more.
+- **Opening it:**
+  - **Quad box** in the full-screen banner (A, then ←/→).
+  - The channel you're watching goes in the first box, and the channel list opens for the next one.
+  - It also reopens your last quad box, with the same channels.
+- **Layouts:**
+  - **2×2**: four equal boxes.
+  - **1 + 3**: one big box with three small ones down the side.
+  - **Side by side** for two channels.
+  - Each box keeps 16:9, centered, so the inner display may show thin bars.
+- **Controls:**
+  - The d-pad moves between boxes. The highlighted box has a ring, its channel's name and what's on, and **the only sound**; the others are muted.
+  - **A**: that box full screen, and A again back to the quad box.
+  - **X**: the channel list to put a channel in that box.
+  - **L1/R1**: change that box's channel.
+  - **Y**: swap it into the big box (1 + 3).
+  - **R3**: change the layout.
+  - **B**: leave the quad box for normal full screen on the highlighted channel.
+- **Building it:**
+  - The live player grows from two VLC players to a pool of four, each with its own video view and its own stream.
+  - Small boxes get a shorter buffer and Fit.
+  - A box that fails shows "couldn't be played" in place without touching the others. That's likely when the plan is at its limit because another device is watching.
+- **Experimental, because:**
+  - Four streams decoding at once may be too much. Hardware decoders have limits, and the phone may get hot and the battery drain fast.
+  - Data use is about four times one channel, roughly 3–8 Mbps per HD stream.
+  - The first build will say in the banner if the phone drops frames or a stream stalls. If 4 is too many, the setting can be turned down to 3 or 2.
+- **What to check (when built):** four sports channels in 2×2 and 1 + 3, moving the sound between boxes, A to full screen and back, changing a box's channel, how warm the phone gets after 20 minutes, and what happens when a fifth device or app takes a stream.
+
+### 10b: Offline movies and shows
 
 - **Downloads:**
   - A Download button on movie pages, on each episode, and for a whole season.
@@ -385,6 +459,85 @@ The user rates movies on Letterboxd. Their own rating goes on movie pages, and a
 - **Settings › Letterboxd:** your username, the import, when the feed was last read, and how many films have a rating.
 - **Maybe later:** Watch rows from your ratings ("Your 5 Stars", "Liked on Letterboxd", "Rated Below 2½"), and showing the average on the page itself by reading it from the film's public page (no API, so it could break when Letterboxd changes its site).
 
+## Phase 13: Store (planned, after Letterboxd; needs quick checks first)
+
+Asked for on Dec 11, 2026: a Store page for finding new games to play with a controller. It covers App Store games that work with controllers and fit the iPhone Duo's screen, and Steam games that play on GeForce NOW. You can browse sections (categories, sales), search, filter and sort each store by genre, rating, price and more, and open a page for each game. DuoHome doesn't sell anything: purchases happen in Apple's App Store screen or on Steam's site.
+
+- **Where it goes:** its own **Store** tab between Games and Watch (L2/R2), not a Games shelf (the user's choice, Dec 11, 2026). Its pills along the top, like Watch: **App Store** · **Steam on GeForce NOW** · **Search** · **Wishlist**. L1/R1 switch between the two stores, like the Games shelves.
+  - Each store opens on rows of sections.
+  - Every row ends with **Show all**: a full-screen grid with sort and filters, like All Movies.
+  - R3 searches.
+- **Quick checks first** (from a GitHub runner, like Phase 8's catalog check), because neither store has an official API for any of this:
+  - **Apple's chart feed:** does the old chart feed still answer with game categories? Address: `itunes.apple.com/<country>/rss/topfreeapplications/limit=200/genre=<id>/json`, plus the top-paid and top-grossing versions. The newer marketing-tools feed has no categories.
+  - **App Store product pages:** can `apps.apple.com/<country>/app/id<ID>` be read without a browser? Does it say "Controller Supported" in the row under the title? Asphalt Legends' page does. And what does the **Made for iPhone Duo** badge look like there?
+  - **Apple's Games page:** can its collections be read, like **Great With Controllers**, **Great Games on iPhone Duo**, the charts and the categories?
+  - **Steam:** which public store endpoints answer for many games at once (prices and discounts, review scores), and how fast Steam lets an app ask.
+
+**App Store**
+
+- **Sections:**
+  - Great With Controllers and Great Games on iPhone Duo: Apple's own picks, if the check finds them readable.
+  - Top Free, Top Paid and Top Grossing games, 200 each.
+  - New games, and Apple Arcade.
+  - A row per category: Action, Adventure, Board, Card, Casual, Family, Music, Puzzle, Racing, Role Playing, Simulation, Sports, Strategy, Trivia, Word and the rest.
+  - Price Drops, and your Wishlist.
+- **Game data:** Apple's lookup API, which Add › App Store already uses, gives price, rating and number of ratings, category, screenshots, description, size, age rating and bundle ID. It takes many games per request.
+- **Controller and iPhone Duo:** neither is in Apple's APIs.
+  - DuoHome reads each game's product page once, caches what it says for a week, and marks games **Controller** and **Made for iPhone Duo**.
+  - By default only controller games show; a filter shows everything.
+  - Filters on these two fill in as DuoHome checks games.
+- **Filters and sort:**
+  - Category.
+  - Price: Free, Paid, under $5, $10 or $20, Apple Arcade.
+  - Rating: 4★ and up or 4.5★ and up, with a minimum number of ratings.
+  - Controller, Made for iPhone Duo.
+  - Sort by chart position, rating, price, newest or name.
+- **Search:** Apple's search API, games only, up to 200 results. The same filters apply.
+- **Sales:** the App Store has no list of sales. **Price Drops** lists games whose price fell since DuoHome last saw them: games it has shown you, and everything on your Wishlist.
+
+**Steam on GeForce NOW**
+
+- **The catalog:** NVIDIA's public GeForce NOW list, which Add › Cloud already uses. It keeps the Steam copies marked available and matches each to Steam by the app ID in its `steamUrl`. The list also gives each game's genres.
+- **Steam data:** price and discount, review score ("Very Positive · 92%"), release date, genres and tags, controller support (full or partial), header art, screenshots and description. It comes from Steam's public store endpoints and is read for the games on screen. Each game is cached for a day, since Steam limits how fast an app can ask.
+- **Sections:**
+  - On Sale, biggest discounts first.
+  - Top Sellers and New Releases: Steam's front-page lists, keeping only games on GeForce NOW.
+  - New on GeForce NOW: games added to NVIDIA's list since DuoHome last looked. The list has no dates, so DuoHome keeps its own.
+  - Free to Play, and Great With a Controller (full controller support).
+  - A row per genre.
+- **Filters and sort:**
+  - Genre.
+  - Price: Free, under $10, $20 or $40, On sale.
+  - Reviews: Very Positive and up, or a minimum %.
+  - Controller support: full, or partial too.
+  - Sort by discount, price, reviews, release date or name.
+- **Search:** by name, instantly, in NVIDIA's list.
+
+**Game pages** (A on any game)
+
+- **Everything on one page:** big art, title, price (the sale price next to the old one), rating or review score, genres, badges (Controller, Made for iPhone Duo, Full controller support), description, and screenshots (←/→).
+- **App Store buttons:**
+  - **Get**: Apple's App Store sheet inside DuoHome, where you buy or download. It's Apple's screen, so it needs touch.
+  - **Open in App Store**.
+  - **Add to Games**: a Native tile by bundle ID, with art from SteamGridDB. It turns into **Play** once the game is installed.
+- **Steam buttons:**
+  - **Play in CloudGear**: Phase 8's one-press launch, for Steam games you own.
+  - **Add to Cloud**: a Cloud shelf tile with the game's Steam copy.
+  - **Buy on Steam**: the game's Steam page in DuoHome's Browser.
+
+**Also**
+
+- **Wishlist:** DuoHome's own, for both stores; Y on any game adds or removes it. Wishlist games are checked for price drops once a day. A drop shows as a toast and at the top of the Wishlist.
+- **Settings › Store:**
+  - The country for prices: the phone's region by default.
+  - Show only controller games.
+  - Clear the store caches.
+  - Optionally, your SteamID and Steam Web API key, to mark games you own ("In your library", and a filter).
+- **Limits:**
+  - These sources are unofficial and could break when Apple, Steam or NVIDIA change them. Each store has its own error card, and the rest of the Store keeps working.
+  - Only Steam copies show on the Steam side. GeForce NOW games from Epic, Ubisoft Connect and the EA app could come later.
+  - Steam games you don't own can't be played. Buying happens on Steam.
+
 ## Work in progress
 
 - **Cloud games from stores other than Steam** (moved here from Phase 8, Dec 11, 2026): Steam games start in one press (Phasmophobia, store copy only). Apex Legends (owned on the EA app, set to its "Origin"/EA app copy) and Hollow Knight (owned through Xbox PC Game Pass; NVIDIA's list only has its Steam copy) don't start with the store-only link. Still to try, in Settings › Cloud's tester with the game's GeForce NOW link pasted:
@@ -408,4 +561,5 @@ The user rates movies on Letterboxd. Their own rating goes on movie pages, and a
 - Phase 7: **working** (desktop sites, the roomier Browser, hold B, Now Playing in the Guide, the Watch grids, Show all, 5-second details and the new rows). Four fixes found, listed at the top of Phase 8: space left under the Browser, X on Home should open details, the details page needs right-stick scrolling, and collection movies should show as posters (with the missing ones dimmed).
 - Phase 8: 8a **working** (Browser to the bottom edge, Home X → Details, right-stick scrolling, collection posters; Dec 11, 2026). Cloud: Steam games start in one press; other stores moved to Work in progress. Merged.
 - Cloud store test (Dec 11, 2026): the store-copy-only direct launch **starts** Phasmophobia (Steam). It **doesn't** start Apex Legends (EA app copy) or Hollow Knight (Game Pass; Steam copy only in NVIDIA's list). The game-id links weren't tried. Moved to Work in progress.
+- Phase 9b/9c, first look (Dec 11, 2026): the layout looks good, and Live TV and the TV Guide fill in from the user's provider. With the default stream format (Automatic, which means MPEG-TS `.ts`), **no channel played**: three channels failed in DuoHome, and the same three played in the UHF app. Switching **Settings › Live TV › Stream format to HLS (.m3u8) fixed it**. With HLS, the rest of the 9b/9c checks **passed** ("everything looks good"). Merged.
 - CloudGear links (Dec 10, 2026): `cloudgear://` opens CloudGear; `cloudgear://open?url=<game's GeForce NOW link>` shows the game's page; `cloudgear://open?url=` + GeForce NOW's direct-launch address (store copy + game-id) **starts the game**. Every other form tried is "unsupported URL".

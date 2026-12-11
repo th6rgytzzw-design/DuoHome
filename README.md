@@ -4,7 +4,7 @@ All encompassing duo launcher.
 
 A full-screen, controller-first launcher for the iPhone Duo. You get one console-style home for your games, emulators, sideloaded apps, movies, music and the web, and you can drive it all with a controller.
 
-Five tabs, switched with **L2/R2**: **Home** (what you've been watching, playing and listening to), **Games** (your games and apps, on shelves: All Games, Native, Cloud, Switch, PS2, Wii and GameCube), **Watch** (your TorBox movies and shows), **Music** (Apple Music) and **Browser**.
+Five tabs, switched with **L2/R2**: **Home** (what you've been watching, playing and listening to), **Games** (your games and apps, on shelves: All Games, Native, Cloud, Switch, PS2, Wii and GameCube), **Watch** (your TorBox movies and shows, plus live TV and a TV guide from your IPTV provider), **Music** (Apple Music) and **Browser**.
 
 **One thing iOS won't allow:** no app can replace the real Home Screen. DuoHome is an app that opens your other apps. A Shortcuts automation can bring you back to it whenever you close a game, which makes it feel like a console.
 
@@ -129,7 +129,9 @@ Cloud games also show in All Games. Press and hold one, or press **X**, to edit 
 
 ## Watch (TorBox + TMDB)
 
-The **Watch** tab (formerly Movies & TV) turns your TorBox files into a Netflix-style library, even though everything sits in one flat folder.
+The **Watch** tab (formerly Movies & TV) turns your TorBox files into a Netflix-style library, even though everything sits in one flat folder. It also has live TV (see "Live TV" below).
+
+**Pills along the top:** **For You** (your TorBox library, below) · **Live TV** · **TV Guide**, then **All Movies**, **All Shows** and **Search**. Press ↑ from the top of whatever's showing to reach them, ←/→ to move, A to pick, and ↓ or B to go back down. Watch remembers which one you were on.
 
 1. Open Settings and fill in **Watch**. Keep the server as `https://webdav.torbox.app`, use the username `torbox`, and paste your TorBox API key as the password.
 2. Paste a free **TMDB API key**. Get one at themoviedb.org › Settings › API. Either the API key or the longer Read Access Token works.
@@ -146,17 +148,67 @@ The **Watch** tab (formerly Movies & TV) turns your TorBox files into a Netflix-
   - **People:** "Directed by …" and "Starring …" for anyone with three or more titles in your library.
 - The first four rows always lead. The rest are shuffled once a day, so the page feels different each day but never moves while you're looking at it.
 - Each row shows 10 titles and ends with a **Show all** card that opens the whole row in a grid.
-- **All Movies** and **All Shows** at the top (press up from the first row): full-screen poster grids you can sort and filter by genre.
+- **All Movies** and **All Shows** in the pills at the top (press up from the first row): full-screen poster grids you can sort and filter by genre.
 - Detail pages with title art, rating, runtime, genres, the full cast with photos, and the crew. The **right stick** scrolls the page, and ↓ past the last button or episode moves down a screen at a time (↑ comes back).
 - Movies in a collection show the rest of it as a row of posters in release order. The ones in your library open their page (B brings you back); the ones you don't have are dimmed and say "Not in your library".
 - For shows, a season picker and episode list with stills.
 - A built-in VLC player that handles MKV, HEVC, DTS/TrueHD and embedded subtitles. It resumes where you left off and moves on to the next episode.
 
-**Search:** press the **Search** button at the top of Watch (press up from the first row, then → to Search), or click the right stick. Search by title, actor, director, genre or year (`1999`, `90s`), and the poster grid updates as you type. With a controller you type on a glass on-screen keyboard: the d-pad or stick moves between keys, A types, B deletes (and hides the keyboard when the text is empty), X adds a space, Y jumps to the results, L1/R1 move the cursor, and Menu switches between lowercase, caps and symbols. Tap the search field to use the normal iOS keyboard instead.
+**Search:** press the **Search** pill at the top of Watch (press up from the first row, then → to Search), or click the right stick in For You. Search by title, actor, director, genre or year (`1999`, `90s`), and the poster grid updates as you type. With a controller you type on a glass on-screen keyboard: the d-pad or stick moves between keys, A types, B deletes (and hides the keyboard when the text is empty), X adds a space, Y jumps to the results, L1/R1 move the cursor, and Menu switches between lowercase, caps and symbols. Tap the search field to use the normal iOS keyboard instead.
 
 **Grids (All Movies, All Shows, Show all):** the d-pad moves, **A** opens the page, **Y** plays, **X** changes the sort (name, date added, release year, rating or length, plus the row's own order for Show all), **L1/R1** pick a genre, **L2/R2** jump a few rows and **B** closes. Touch the Sort button or the genre pills too. Rest on a title for 5 seconds and it grows to show the overview, year, rating, runtime, genres, director and top cast; move on and it shrinks back.
 
 **Player controls:** A pauses, ←/→ skip 10 seconds, L1/R1 skip 30 seconds, X opens the **Audio** list, Y opens **Subtitles**, ↑ switches between **Fit**, **Fill** (crop to the screen) and **Stretch**, and B closes the player. In the Audio or Subtitles list, ↑/↓ move, A chooses, X/Y switch lists and B closes it; you can also scroll and tap. Your Fit / Fill / Stretch choice is remembered.
+
+## Live TV (Xtream Codes)
+
+**Watch › Live TV** plays your IPTV provider's channels in the same VLC player as your movies, and **Watch › TV Guide** shows what's on across them.
+
+**Set it up** in **Settings › Live TV**: the server address your provider gave you (usually like `http://example.com:8080`; most providers use plain `http`), your username and your password, then tap **Sign in and load channels**. Or paste your M3U link (`…/get.php?username=…&password=…`) into the server box and DuoHome fills in all three. The password is kept in the iOS Keychain. The Account section shows your plan's status, when it expires and how many streams it allows at once.
+
+**Live TV:** a grid of your provider's categories, with **Favorites**, **Recently Watched** and **All Channels** first. A opens a category: each channel's logo, number, name, what's on now and how far into it it is. The highlighted channel starts playing in the preview at the top left after a short pause (so moving quickly down the list doesn't start every channel on the way), with now and next beside it.
+
+| Button | In a channel list |
+|---|---|
+| ↑ / ↓ | Move (the preview follows) |
+| L1 / R1 | Page up / down |
+| ← / → | Previous / next category |
+| A | Watch full screen (or tap the highlighted channel or the preview) |
+| Y | Add to Favorites, or remove |
+| X | Load the channel list again |
+| B | Back to the categories |
+
+A channel counts as **Recently Watched** after ten seconds full screen.
+
+**Full screen:** the preview grows to fill the screen on the same stream, so nothing restarts.
+
+| Button | Full-screen live TV |
+|---|---|
+| ↑ / ↓ or L1 / R1 | Previous / next channel in the list you came from, with a banner showing now and next |
+| A | The banner, with **Channels · Favorite · Audio · Subtitles · Fit**: ←/→ to pick one, A again to use it |
+| X | The channel list over the video: ↑/↓ move, ←/→ change category, A switches, Y favorites, B closes |
+| Y | Back to the last channel |
+| B | Back to the preview |
+
+**TV Guide:** channels down the side and half-hour columns across, with a line at the current time. The highlighted channel plays in the preview at the top left, next to the highlighted show's time and description.
+
+| Button | In the TV Guide |
+|---|---|
+| ← / → | The previous / next show in the row (it scrolls through time; there's no catch-up, so it stops at now) |
+| ↑ / ↓ | Change channel (the preview follows) |
+| L1 / R1 | Change category (the guide opens on the channel playing, or on Favorites when you have some) |
+| A | Watch full screen |
+| Y | Add to Favorites, or remove |
+| B | Back to now |
+| X | Download the guide again |
+
+The guide is your provider's XMLTV file (`xmltv.php`). It downloads in the background, keeps your channels from two hours ago to a day and a half ahead, and refreshes every 8 hours. Channels it doesn't cover get now and next from the provider one at a time. If what's on now looks a few hours off, your provider's guide is in another time zone: **Settings › Live TV › Move guide times** by whole hours until it matches.
+
+**One stream or two:** **Settings › Live TV › More than one stream at once** (on by default). With it on, DuoHome opens at most two streams: the next channel starts behind the one you're watching and swaps in once it plays, so there's no black gap, and the channel list over full-screen video previews the highlighted channel in a small window, so A switches to it at once. If a second stream turns out not to work, DuoHome falls back to one for that change. With it off, DuoHome only ever opens one stream: the preview and full screen share it, and changing channel closes the old stream before opening the new one. Turn it off if your plan allows one stream.
+
+**Stream format:** Automatic asks for MPEG-TS (`/live/…/<id>.ts`) unless your plan only allows HLS; you can pick either in Settings › Live TV. **If channels show "couldn't be played" but work in other IPTV apps, switch Stream format to HLS (.m3u8)**: some providers' MPEG-TS streams don't play in DuoHome's player.
+
+Live TV lets go of its stream when DuoHome goes to the background and picks the channel up again when you come back.
 
 ## Music
 
@@ -238,12 +290,12 @@ Press **Menu** to open the Guide, then choose **Discord**. It opens Discord's ow
 | A | Open |
 | B | Close menus (in the Browser: back a page, or hold it to go Home) |
 | X | Manage the selected tile (Games); on Home, a movie's page (Details) or the game's or album's tab |
-| Y | Add, in Games, aimed at the shelf (App Store, installed apps, emulator games, GeForce NOW games); play, on a movie or show in Home |
+| Y | Add, in Games, aimed at the shelf (App Store, installed apps, emulator games, GeForce NOW games); play, on a movie or show in Home; favorite, on a live channel |
 | L1 / R1 (or up / down) | Switch shelf in Games: All Games · Native · Cloud · Switch · PS2 · Wii · GameCube |
 | L2 / R2 | Switch tabs: Home · Games · Watch · Music · Browser (in the Browser, L2/R2 click; use Menu) |
 | Right stick | Scroll a movie's or show's page (and the Browser) |
 | Right stick click | Search Watch or Music |
-| ↑ from the first row (Watch) | All Movies · All Shows · Search |
+| ↑ from the top (Watch) | The Watch pills: For You · Live TV · TV Guide · All Movies · All Shows · Search |
 | Menu (≡) | Guide: Now Playing, tabs, Discord, recently played, add, settings |
 | View (⧉) | Settings |
 
@@ -275,7 +327,8 @@ DuoHome/
   Art/                       SteamGridDB client, art auto-fill and the artwork picker
 Extras/RewindBox/            Patch that adds play links to RewindBox, with instructions
   Keyboard/                  Reusable controller keyboard, search field and full-screen search layout
-  Media/                     Watch: TorBox, TMDB, rows (MediaRows), grids, search, detail pages and collections, VLC player
+  Media/                     Watch: the pills (WatchView), TorBox, TMDB, rows (MediaRows), grids, search, detail pages and collections, VLC player
+  LiveTV/                    Live TV: Xtream Codes client, channels and favorites, XMLTV guide, the live player (corner preview and full screen), TV Guide, Settings › Live TV
   Music/                     Apple Music control, playlists and albums, song window
   GuideView.swift            Slide-out Guide panel (Menu button), with Apple Music's Now Playing card
   Discord.swift              Built-in Discord web client panel

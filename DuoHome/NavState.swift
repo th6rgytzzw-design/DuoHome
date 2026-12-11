@@ -77,6 +77,8 @@ final class NavState: ObservableObject {
     let sectionEvents = PassthroughSubject<PadButton, Never>()
     /// Every controller press while a full-screen overlay (like search) is open, Menu included.
     let overlayEvents = PassthroughSubject<PadButton, Never>()
+    /// Every controller press while live TV is full screen.
+    let liveEvents = PassthroughSubject<PadButton, Never>()
 
     private var toastTask: Task<Void, Never>?
 

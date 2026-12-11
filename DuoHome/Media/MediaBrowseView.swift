@@ -1,55 +1,32 @@
+import Combine
 import SwiftUI
 
-/// Netflix-style browse: the focused title fills the top, rows of posters underneath.
+/// Watch › For You. Netflix-style browse: the focused title fills the top, rows of posters underneath.
 ///
 /// Every row is exactly the same height and snaps into one spot just under the hero, so moving
 /// between rows never makes the list jump. The focused card's zoom is drawn on top of its
 /// neighbours and never changes the layout.
 ///
 /// Rows show their first ten titles and end with a Show all card, which opens the whole row in
-/// a full-screen grid. Above the rows (↑ from the first row) sit All Movies, All Shows and Search.
+/// a full-screen grid. ↑ from the first row reaches the Watch pills (For You, Live TV, TV Guide,
+/// All Movies, All Shows, Search), which `WatchView` draws above.
 struct MediaBrowseView: View {
+    /// Presses from `WatchView` while its pills don't have the controller.
+    let events: PassthroughSubject<PadButton, Never>
+    /// False while the Watch pills have the controller (no title shows a focus ring then).
+    let hasFocus: Bool
+    let onExitTop: () -> Void
+
     @EnvironmentObject private var media: MediaLibrary
     @EnvironmentObject private var nav: NavState
-    @EnvironmentObject private var controller: ControllerInput
 
     /// The focused row, by ID, so focus stays put when rows come and go (like Continue Watching).
     @State private var focusedRowID: String?
     @State private var columns: [String: Int] = [:]
     /// The row sitting at the top of the list. Drives the scroll position and follows touch scrolling.
     @State private var scrolledRowID: String?
-    /// Which button above the rows has focus (press up from the first row), if any.
-    @State private var topFocus: TopButton?
     /// The day's row shuffle, kept for the whole visit so rows never move while you look.
     @State private var seed = MediaLibrary.daySeed()
-
-    enum TopButton: Hashable {
-        case allMovies, allShows, search
-
-        var title: String {
-            switch self {
-            case .allMovies: return "All Movies"
-            case .allShows: return "All Shows"
-            case .search: return "Search"
-            }
-        }
-
-        var symbol: String {
-            switch self {
-            case .allMovies: return "film"
-            case .allShows: return "tv"
-            case .search: return "magnifyingglass"
-            }
-        }
-    }
-
-    private var topButtons: [TopButton] {
-        var buttons: [TopButton] = []
-        if media.titles.contains(where: { $0.kind == .movie }) { buttons.append(.allMovies) }
-        if media.titles.contains(where: { $0.kind == .show }) { buttons.append(.allShows) }
-        buttons.append(.search)
-        return buttons
-    }
 
     private func rowIndex(in rows: [MediaRow]) -> Int {
         guard let id = focusedRowID, let index = rows.firstIndex(where: { $0.id == id }) else { return 0 }
@@ -103,7 +80,7 @@ struct MediaBrowseView: View {
                 } else {
                     VStack(alignment: .leading, spacing: 0) {
                         Group {
-                            if let showAllRow, topFocus == nil {
+                            if let showAllRow {
                                 ShowAllHero(row: showAllRow, compact: !portrait && size.height < 460,
                                             onOpen: { openGrid(for: showAllRow) })
                             } else {
@@ -121,7 +98,7 @@ struct MediaBrowseView: View {
                                 ForEach(Array(rows.enumerated()), id: \.element.id) { index, row in
                                     MediaRowView(
                                         row: row,
-                                        focusedIndex: (index == currentRow && topFocus == nil) ? column(for: row) : nil,
+                                        focusedIndex: (index == currentRow && hasFocus) ? column(for: row) : nil,
                                         rememberedIndex: column(for: row),
                                         metrics: metrics,
                                         progress: media.progress,
@@ -143,36 +120,12 @@ struct MediaBrowseView: View {
                                   oldPhase == .interacting || oldPhase == .decelerating,
                                   let id = scrolledRowID, id != focusedRowID else { return }
                             focusedRowID = id
-                            topFocus = nil
                         }
                     }
-                }
-            }
-            .overlay(alignment: .topTrailing) {
-                if !titlesEmpty {
-                    HStack(spacing: 10) {
-                        if case .working(let message) = media.scanState {
-                            HStack(spacing: 8) {
-                                ProgressView().controlSize(.small).tint(Theme.text)
-                                Text(message).lineLimit(1)
-                            }
-                            .font(.system(size: 13, weight: .semibold, design: .rounded))
-                            .foregroundStyle(Theme.text)
-                            .padding(.horizontal, 14)
-                            .padding(.vertical, 8)
-                            .glassEffect(.regular, in: .capsule)
-                        }
-                        GlassEffectContainer(spacing: 10) {
-                            HStack(spacing: 10) {
-                                ForEach(topButtons, id: \.self) { button in topButton(button) }
-                            }
-                        }
-                    }
-                    .padding(.trailing, 28)
                 }
             }
         }
-        .onReceive(nav.sectionEvents) { handle($0, rows: rows) }
+        .onReceive(events) { handle($0, rows: rows) }
         .onAppear { updateBackdrop(focused) }
         .onChange(of: focused?.id) { _, _ in
             // The Show all card keeps the last title's backdrop.
@@ -185,25 +138,6 @@ struct MediaBrowseView: View {
     }
 
     private var titlesEmpty: Bool { media.titles.isEmpty }
-
-    private func topButton(_ button: TopButton) -> some View {
-        let focused = topFocus == button
-        return Button { activate(button) } label: {
-            HStack(spacing: 8) {
-                Image(systemName: button.symbol)
-                Text(button.title)
-                if button == .search && controller.controllerName != nil { ButtonGlyph("R3") }
-            }
-            .font(.system(size: 15, weight: .bold, design: .rounded))
-            .foregroundStyle(Theme.text)
-        }
-        .buttonStyle(.glass)
-        .overlay {
-            Capsule().strokeBorder(Theme.focus, lineWidth: focused ? 2.5 : 0)
-        }
-        .scaleEffect(focused ? 1.08 : 1)
-        .animation(.spring(response: 0.25, dampingFraction: 0.75), value: focused)
-    }
 
     private func resumeLabel(for item: MediaRowItem) -> String {
         (item.resume ?? media.resumeTarget(for: item.title))?.buttonLabel ?? "Play"
@@ -225,26 +159,8 @@ struct MediaBrowseView: View {
     // MARK: Actions
 
     private func openSearch() {
-        topFocus = nil
         withAnimation(.easeInOut(duration: 0.2)) { nav.showMediaSearch = true }
         Haptics.select()
-    }
-
-    private func activate(_ button: TopButton) {
-        switch button {
-        case .search:
-            openSearch()
-        case .allMovies:
-            Haptics.select()
-            withAnimation(.easeInOut(duration: 0.2)) {
-                nav.mediaGrid = MediaGridRequest(source: .allMovies, title: "All Movies")
-            }
-        case .allShows:
-            Haptics.select()
-            withAnimation(.easeInOut(duration: 0.2)) {
-                nav.mediaGrid = MediaGridRequest(source: .allShows, title: "All Shows")
-            }
-        }
     }
 
     /// Show all: every title in the row, in a full-screen grid.
@@ -272,7 +188,6 @@ struct MediaBrowseView: View {
     private func tap(rowIndex index: Int, itemIndex: Int, rows: [MediaRow]) {
         guard rows.indices.contains(index) else { return }
         let row = rows[index]
-        topFocus = nil
         if isShowAll(itemIndex, in: row) {
             openGrid(for: row)
         } else if index == rowIndex(in: rows), column(for: row) == itemIndex, row.items.indices.contains(itemIndex) {
@@ -287,34 +202,15 @@ struct MediaBrowseView: View {
 
     private func handle(_ button: PadButton, rows: [MediaRow]) {
         guard !rows.isEmpty else {
-            if button == .a || button == .x { Task { await media.scan() } }
+            switch button {
+            case .a, .x: Task { await media.scan() }
+            case .up: onExitTop()
+            default: break
+            }
             return
         }
         if button == .r3 {
             openSearch()
-            return
-        }
-
-        if let top = topFocus {
-            let buttons = topButtons
-            let index = buttons.firstIndex(of: top) ?? 0
-            switch button {
-            case .a:
-                activate(top)
-            case .left, .right:
-                let next = index + (button == .left ? -1 : 1)
-                if buttons.indices.contains(next) { topFocus = buttons[next]; Haptics.tick() } else { Haptics.bump() }
-            case .down, .b:
-                topFocus = nil
-                Haptics.tick()
-            case .x:
-                Task { await media.scan() }
-                nav.showToast("Refreshing your library…")
-            case .up:
-                Haptics.bump()
-            default:
-                break
-            }
             return
         }
 
@@ -325,12 +221,12 @@ struct MediaBrowseView: View {
         switch button {
         case .up:
             if current == 0 {
-                // All Movies first; Search when the library has neither.
-                topFocus = topButtons.first
+                // The Watch pills: For You, Live TV, TV Guide, All Movies, All Shows, Search.
+                onExitTop()
             } else {
                 focusedRowID = rows[current - 1].id
+                Haptics.tick()
             }
-            Haptics.tick()
         case .down:
             if current + 1 < rows.count {
                 focusedRowID = rows[current + 1].id
