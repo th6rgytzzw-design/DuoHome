@@ -4,7 +4,7 @@ All encompassing duo launcher.
 
 A full-screen, controller-first launcher for the iPhone Duo. You get one console-style home for your games, emulators, sideloaded apps, movies, music and the web, and you can drive it all with a controller.
 
-Five tabs, switched with **L2/R2**: **Home** (what you've been watching, playing and listening to), **Games** (your launcher tiles), **Watch** (your TorBox movies and shows), **Music** (Apple Music) and **Browser**.
+Six tabs, switched with **L2/R2**: **Home** (what you've been watching, playing and listening to), **Games** (your launcher tiles), **Cloud** (GeForce NOW games played in CloudGear), **Watch** (your TorBox movies and shows), **Music** (Apple Music) and **Browser**.
 
 **One thing iOS won't allow:** no app can replace the real Home Screen. DuoHome is an app that opens your other apps. A Shortcuts automation can bring you back to it whenever you close a game, which makes it feel like a console.
 
@@ -33,6 +33,7 @@ Your tiles live in the **Games** tab. Press **Y** there (or tap **+**, or Guide 
 - **App Store:** search the store and press **A** to add an app. It's added with its real icon and its bundle ID, so it opens instantly with no shortcut. Games go to the Games shelf and get box art automatically (see Artwork).
 - **Installed:** every app on your iPhone, sideloaded ones included, like your nx2apple Switch games. Apps that aren't from the App Store go to **Games** unless DuoHome recognizes them (Kodi goes to Media, RewindBox to Emulators). If iOS won't let DuoHome list your apps, this tab says so; use App Store search or add a tile by hand.
 - **RewindBox game:** type a game's name as RewindBox shows it, then pick its console. See "RewindBox games" below.
+- **Cloud:** GeForce NOW games for the Cloud tab. See "Cloud" below.
 
 Press **Y** on a result to change which shelf it goes on (or press and hold it), and **View (⧉)** or the pencil button to add a tile by hand.
 
@@ -44,6 +45,7 @@ Each tile opens its app one of four ways. Change it by editing the tile (X butto
 | **Shortcut** | Runs a Shortcut that opens the app. Shortcuts shows up for a split second. | Anything, sideloaded apps included |
 | **URL scheme** | Opens the app directly, e.g. `infuse://` | Apps that register a scheme |
 | **RewindBox game** | Opens one game straight in RewindBox | Your RewindBox library (needs the patch below) |
+| **CloudGear game** | Opens a GeForce NOW game in CloudGear | The Cloud tab (see "Cloud" below) |
 
 **Finding a bundle ID:** Sideloadly, SideStore and AltStore show each app's bundle ID. Sideloading can change it (for example adding your team ID), so copy it from there rather than guessing. App Store apps keep their usual ID, like `com.firecore.infuse`. Switching an existing Shortcut tile to Bundle ID keeps its shortcut as the fallback.
 
@@ -72,7 +74,7 @@ Kodi and Infuse tiles aren't needed any more, since **Watch** plays everything i
 
 Then switch the tile to **URL scheme** with `kodiduo://`. The app opens instantly without the Shortcuts flash.
 
-**Artwork:** tiles can have four kinds of art: square tile art, portrait **box art** (on the Games shelf), a wide **banner** (behind the tile when it's selected) and a **logo** (shown instead of the name above Play). Add a free SteamGridDB API key in **Settings › Artwork** (get it at steamgriddb.com › Preferences › API), and new games and emulators get all four by name automatically. **Fill in missing art for games** there does your existing tiles. To pick different images, edit a tile and tap **Find art on SteamGridDB**; you can also use a photo for the tile art.
+**Artwork:** tiles can have four kinds of art: square tile art, portrait **box art** (on the Games shelf), a wide **banner** (behind the tile when it's selected) and a **logo** (shown instead of the name above Play). Add a free SteamGridDB API key in **Settings › Artwork** (get it at steamgriddb.com › Preferences › API), and new games, emulators and cloud games get all four by name automatically. **Fill in missing art for games** there does your existing tiles. To pick different images, edit a tile and tap **Find art on SteamGridDB**; you can also use a photo for the tile art.
 
 **Games shelf:** big box art with each game's console and when you last played it, most recent first.
 
@@ -83,13 +85,37 @@ Then switch the tile to **URL scheme** with `kodiduo://`. The app opens instantl
 
 ## Home
 
-**Home** is a summary of what you've been up to, in up to three rows:
+**Home** is a summary of what you've been up to, in up to four rows:
 
 - **Continue Watching & Recently Added:** half-watched movies and shows' next episodes first, then the newest titles in Watch.
 - **Recently Played:** your games and emulators, most recent first (or all your games A–Z until you've played one).
+- **Recent Cloud Games:** your GeForce NOW games, most recent first.
 - **Recently Played Music:** albums and playlists you've played lately in Apple Music.
 
-↑/↓ move between rows. **A** plays or opens the selected item right there: it resumes a show, opens a new movie's page, launches a game or starts an album. **Y** plays a movie or show straight away, and **X** jumps to its tab (Watch, Games or Music).
+↑/↓ move between rows. **A** plays or opens the selected item right there: it resumes a show, opens a new movie's page, launches a game or starts an album. **Y** plays a movie or show straight away. **X** opens a movie's or show's page (**Details**); on a game or an album it jumps to Games, Cloud or Music. The hint bar at the bottom always says what A, Y and X do for the selected item.
+
+## Cloud (GeForce NOW in CloudGear)
+
+The **Cloud** tab holds your GeForce NOW games. They play in **CloudGear**, which streams GeForce NOW at its top quality on iPhone (up to 5K/120, AV1, HDR, 7.1), so install CloudGear from the App Store and sign in to GeForce NOW there first.
+
+**Adding games:** press **Y** in Cloud (or tap **+**) and the Add screen opens on its **Cloud** tab. Type a name: results come from NVIDIA's public list of GeForce NOW games, with the stores each is on. It's an unofficial list, so the last card always adds exactly what you typed. With a SteamGridDB key (Settings › Artwork), each game gets box art, a banner and a logo.
+
+**Playing:** select a game and press **A**. The background music fades and the game moves to the front of Cloud and of Home's Recent Cloud Games row. What happens next depends on what DuoHome knows:
+
+1. **The game's own Quick Launch link**, if you've given it one (press **X** on it and fill in "Quick Launch link"): it opens straight into the game.
+2. **Your link pattern** from Settings › Cloud, filled in for the game.
+3. Otherwise **CloudGear opens**, and you pick the game's Quick Launch bookmark there (one extra press). In CloudGear, make one per game from its menu while you play it (Save quick launch).
+
+The hero under the game's logo says which of these it will use.
+
+**Why the extra press:** CloudGear's Quick Launch bookmarks open from its own widgets and from Spotlight, but CloudGear doesn't document a link or a Shortcuts action that other apps can use. **Settings › Cloud** has tools to find one:
+
+- **Find CloudGear's URL schemes** lists the links iOS has registered for CloudGear (through a private iOS API, so it may come back empty). Tap **Try** to see whether one opens CloudGear.
+- **Link pattern** fills in each game: `{name}` is its name, `{id}` its GeForce NOW ID and `{gfn}` its GeForce NOW web link. If you find a link that opens a game, put it here and every game uses it.
+- **Try a link** opens anything you type, for testing.
+- **Bundle ID** is CloudGear's App Store ID (`com.bitwise.CloudGear`); change it only if your copy uses another.
+
+Cloud games stay out of the Games tab (even its All shelf). Press and hold one, or press **X**, to edit or remove it.
 
 ## Watch (TorBox + TMDB)
 
@@ -111,7 +137,8 @@ The **Watch** tab (formerly Movies & TV) turns your TorBox files into a Netflix-
 - The first four rows always lead. The rest are shuffled once a day, so the page feels different each day but never moves while you're looking at it.
 - Each row shows 10 titles and ends with a **Show all** card that opens the whole row in a grid.
 - **All Movies** and **All Shows** at the top (press up from the first row): full-screen poster grids you can sort and filter by genre.
-- Detail pages with title art, rating, runtime, genres, the full cast with photos, and the crew. Movies in a collection say so and list the other parts you have.
+- Detail pages with title art, rating, runtime, genres, the full cast with photos, and the crew. The **right stick** scrolls the page, and ↓ past the last button or episode moves down a screen at a time (↑ comes back).
+- Movies in a collection show the rest of it as a row of posters in release order. The ones in your library open their page (B brings you back); the ones you don't have are dimmed and say "Not in your library".
 - For shows, a season picker and episode list with stills.
 - A built-in VLC player that handles MKV, HEVC, DTS/TrueHD and embedded subtitles. It resumes where you left off and moves on to the next episode.
 
@@ -155,7 +182,7 @@ Both mix with your other audio and follow the silent switch, so with the switch 
 
 The **Browser** tab is a full web browser you can drive with the controller. Pages open in their mobile versions by default.
 
-To give the page room, the header and tab pills hide in the Browser; the toolbar has the time, battery and a Guide button instead. The button hints show for a few seconds when you open it (X › Show controls keeps them up), and **X › Full screen** hides the toolbar until you press Y or X.
+To give the page room, the header and tab pills hide in the Browser and the page runs all the way to the bottom of the screen; the toolbar has the time, battery and a Guide button instead. The button hints float over the bottom of the page for a few seconds when you open it (X › Show controls keeps them up), and **X › Full screen** hides the toolbar until you press Y or X.
 
 | Button | In the Browser |
 |---|---|
@@ -200,10 +227,11 @@ Press **Menu** to open the Guide, then choose **Discord**. It opens Discord's ow
 | D-pad / left stick | Move (hold to scroll) |
 | A | Open |
 | B | Close menus (in the Browser: back a page, or hold it to go Home) |
-| X | Manage the selected tile (Games), see all (Home) |
-| Y | Add, in Games (App Store, installed apps, RewindBox games) |
+| X | Manage the selected tile (Games, Cloud); on Home, a movie's page (Details) or the game's or album's tab |
+| Y | Add, in Games and Cloud (App Store, installed apps, RewindBox games, GeForce NOW games); play, on a movie or show in Home |
 | L1 / R1 (or up / down) | Switch shelf in Games: All · Games · Emulators · Media · Apps |
-| L2 / R2 | Switch tabs: Home · Games · Watch · Music · Browser (in the Browser, L2/R2 click; use Menu) |
+| L2 / R2 | Switch tabs: Home · Games · Cloud · Watch · Music · Browser (in the Browser, L2/R2 click; use Menu) |
+| Right stick | Scroll a movie's or show's page (and the Browser) |
 | Right stick click | Search Watch or Music |
 | ↑ from the first row (Watch) | All Movies · All Shows · Search |
 | Menu (≡) | Guide: Now Playing, tabs, Discord, recently played, add, settings |
@@ -224,8 +252,9 @@ scripts/ci-build.sh          Build script the workflow runs
 DuoHome/
   DuoHomeApp.swift           App entry, hides status bar + home indicator
   RootView.swift             Header, section tabs, Guide, search layer and controller routing
-  Home/                      The Home tab: recent movies and TV, games and music
+  Home/                      The Home tab: recent movies and TV, games, cloud games and music
   LauncherSection.swift      The Games tab: shelves, tiles and launching
+  Cloud/                     The Cloud tab, CloudGear launching, the GeForce NOW game list, Settings › Cloud
   Browser/                   The Browser tab: tabs, controller cursor, page script, menus, address bar
   Components.swift           Liquid Glass header, shelves, hero details, tiles, hints, backdrop
   Theme.swift                Every color, Light / Dark / Match System, pill and button styles
@@ -236,13 +265,14 @@ DuoHome/
   Art/                       SteamGridDB client, art auto-fill and the artwork picker
 Extras/RewindBox/            Patch that adds play links to RewindBox, with instructions
   Keyboard/                  Reusable controller keyboard, search field and full-screen search layout
-  Media/                     Watch: TorBox, TMDB, rows (MediaRows), grids, search, detail pages, VLC player
+  Media/                     Watch: TorBox, TMDB, rows (MediaRows), grids, search, detail pages and collections, VLC player
   Music/                     Apple Music control, playlists and albums, song window
   GuideView.swift            Slide-out Guide panel (Menu button), with Apple Music's Now Playing card
   Discord.swift              Built-in Discord web client panel
   EditorView.swift           Add / edit a tile
   SettingsView.swift         Controls, return-automation help, backup
-  ControllerInput.swift      GameController → button events with key repeat, press-and-hold, and a per-frame stick stream
+  ControllerInput.swift      GameController → button events with key repeat, press-and-hold, and per-frame stick streams
+  PageScroller.swift         Lets the right stick and d-pad scroll a SwiftUI page directly
   AppLauncher.swift          Shortcut / URL / bundle-ID launching
   LibraryStore.swift         Saves library.json + cover art in Documents
   Models.swift               Data model, haptics (each paired with a UI sound)
