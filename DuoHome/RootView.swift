@@ -105,6 +105,14 @@ struct RootView: View {
                         .zIndex(2)
                 }
 
+                if let grid = nav.mediaGrid {
+                    MediaGridView(request: grid)
+                        .id(grid.id)
+                        .frame(width: size.width, height: size.height)
+                        .transition(.opacity)
+                        .zIndex(2)
+                }
+
                 if nav.showMusicSearch {
                     MusicSearchView(startsWithControllerKeyboard: controller.controllerName != nil)
                         .frame(width: size.width, height: size.height)
@@ -165,6 +173,8 @@ struct RootView: View {
         .task {
             if media.isConfigured && media.needsRefresh {
                 await media.scan()
+            } else if media.isConfigured {
+                await media.fillMissingKeywords()
             }
         }
     }

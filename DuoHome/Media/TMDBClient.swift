@@ -75,20 +75,32 @@ struct TMDBClient {
 
     func movie(id: Int) async throws -> TMDBMovie {
         try await get("/movie/\(id)", query: [
-            "append_to_response": "credits,release_dates,images",
+            "append_to_response": "credits,release_dates,images,keywords",
             "include_image_language": "en,null"
         ])
     }
 
     func show(id: Int) async throws -> TMDBShow {
         try await get("/tv/\(id)", query: [
-            "append_to_response": "credits,content_ratings,images",
+            "append_to_response": "credits,content_ratings,images,keywords",
             "include_image_language": "en,null"
         ])
     }
 
     func season(showID: Int, number: Int) async throws -> TMDBSeason {
         try await get("/tv/\(showID)/season/\(number)")
+    }
+
+    /// A title's TMDB keywords ("time travel", "heist"…), for titles scanned before keywords
+    /// came with the details request.
+    func keywords(movieID: Int) async throws -> [String] {
+        let result: TMDBKeywords = try await get("/movie/\(movieID)/keywords")
+        return result.names
+    }
+
+    func keywords(showID: Int) async throws -> [String] {
+        let result: TMDBKeywords = try await get("/tv/\(showID)/keywords")
+        return result.names
     }
 }
 
@@ -135,6 +147,19 @@ struct TMDBImageFile: Decodable {
     let iso6391: String?
 }
 
+/// Movies list keywords under `keywords`, shows under `results`.
+struct TMDBKeywords: Decodable {
+    let keywords: [TMDBKeyword]?
+    let results: [TMDBKeyword]?
+
+    var names: [String] { (keywords ?? results ?? []).map { $0.name.lowercased() } }
+}
+
+struct TMDBKeyword: Decodable {
+    let id: Int
+    let name: String
+}
+
 struct TMDBCollection: Decodable {
     let name: String
 }
@@ -167,6 +192,7 @@ struct TMDBMovie: Decodable {
     let credits: TMDBCredits?
     let releaseDates: TMDBReleaseDates?
     let images: TMDBImages?
+    let keywords: TMDBKeywords?
 }
 
 struct TMDBCreator: Decodable {
@@ -200,6 +226,7 @@ struct TMDBShow: Decodable {
     let credits: TMDBCredits?
     let contentRatings: TMDBContentRatings?
     let images: TMDBImages?
+    let keywords: TMDBKeywords?
 }
 
 struct TMDBSeason: Decodable {
@@ -284,7 +311,8 @@ extension MediaTitle {
             seasonCount: nil,
             files: files,
             episodes: [],
-            addedAt: addedAt
+            addedAt: addedAt,
+            keywords: m.keywords?.names ?? []
         )
     }
 
@@ -318,7 +346,8 @@ extension MediaTitle {
             seasonCount: s.numberOfSeasons,
             files: [],
             episodes: episodes,
-            addedAt: addedAt
+            addedAt: addedAt,
+            keywords: s.keywords?.names ?? []
         )
     }
 }

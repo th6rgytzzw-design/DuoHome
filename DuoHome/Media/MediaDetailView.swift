@@ -153,6 +153,27 @@ struct MediaDetailView: View {
                     .frame(maxWidth: 640, alignment: .leading)
             }
             crewLines
+            collectionLine
+        }
+    }
+
+    /// Collection rows left the main page in Phase 7; a movie's page still says which
+    /// collection it belongs to and which other parts are in the library.
+    @ViewBuilder
+    private var collectionLine: some View {
+        if let collection = title.collection {
+            let others = media.titles
+                .filter { $0.collection == collection && $0.id != title.id }
+                .sorted { ($0.year ?? 0) < ($1.year ?? 0) }
+            VStack(alignment: .leading, spacing: 4) {
+                (Text("Part of ").foregroundStyle(Theme.text.opacity(0.6)) + Text(collection))
+                if !others.isEmpty {
+                    (Text("Also in your library: ").foregroundStyle(Theme.text.opacity(0.6))
+                        + Text(others.map { other in other.year.map { "\(other.title) (\($0))" } ?? other.title }.joined(separator: ", ")))
+                        .lineLimit(2)
+                }
+            }
+            .font(.system(size: 14, weight: .medium, design: .rounded))
         }
     }
 

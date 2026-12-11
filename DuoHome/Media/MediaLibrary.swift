@@ -17,11 +17,21 @@ enum ScanState: Equatable {
 /// Your TorBox movies and shows: scanning, TMDB matching, caching, watch progress and the browse rows.
 final class MediaLibrary: ObservableObject {
     @Published private(set) var titles: [MediaTitle] = [] {
-        didSet { cachedSearchIndex = nil }
+        didSet {
+            cachedSearchIndex = nil
+            rowCache = nil
+        }
     }
     @Published private(set) var scanState: ScanState = .idle
-    @Published private(set) var progress: [String: WatchProgress] = [:]
+    @Published private(set) var progress: [String: WatchProgress] = [:] {
+        didSet { rowCache = nil }
+    }
     @Published private(set) var lastScan: Date?
+
+    /// The main page's rows, kept until the library, watch progress or the day's shuffle changes
+    /// (see MediaRows.swift).
+    var rowCache: (seed: UInt64, rows: [MediaRow])?
+    private var fillingKeywords = false
 
     // Settings. Passwords and keys live in the Keychain.
     @Published var server: String = "" { didSet { UserDefaults.standard.set(server, forKey: "media.server") } }
@@ -274,73 +284,6 @@ final class MediaLibrary: ObservableObject {
         return continuing + added
     }
 
-    func rows() -> [MediaRow] {
-        var rows: [MediaRow] = []
-        let matched = titles.filter { $0.kind != .other }
-        let movies = matched.filter { $0.kind == .movie }
-        let shows = matched.filter { $0.kind == .show }
-
-        func items(_ list: [MediaTitle], row: String) -> [MediaRowItem] {
-            list.map { MediaRowItem(id: "\(row)|\($0.id)", title: $0, resume: nil) }
-        }
-
-        let continueItems = continueWatching()
-        if !continueItems.isEmpty {
-            rows.append(MediaRow(id: "continue", title: "Continue Watching", style: .wide, items: continueItems))
-        }
-
-        let recent = matched.sorted { $0.addedAt > $1.addedAt }.prefix(20)
-        if !recent.isEmpty { rows.append(MediaRow(id: "recent", title: "Recently Added", style: .poster, items: items(Array(recent), row: "recent"))) }
-
-        if !movies.isEmpty {
-            rows.append(MediaRow(id: "movies", title: "Movies", style: .poster,
-                                 items: items(movies.sorted { $0.addedAt > $1.addedAt }, row: "movies")))
-        }
-        if !shows.isEmpty {
-            rows.append(MediaRow(id: "shows", title: "TV Shows", style: .poster,
-                                 items: items(shows.sorted { $0.addedAt > $1.addedAt }, row: "shows")))
-        }
-
-        let topRated = matched.filter { ($0.rating ?? 0) >= 7.5 }.sorted { ($0.rating ?? 0) > ($1.rating ?? 0) }.prefix(20)
-        if topRated.count >= 3 {
-            rows.append(MediaRow(id: "top", title: "Top Rated", style: .poster, items: items(Array(topRated), row: "top")))
-        }
-
-        // Collections like "The Lord of the Rings Collection", oldest first.
-        let collections = Dictionary(grouping: movies.filter { $0.collection != nil }) { $0.collection ?? "" }
-        // Ties are broken by name so the rows never swap places between redraws.
-        let collectionOrder = collections.sorted {
-            $0.value.count != $1.value.count ? $0.value.count > $1.value.count : $0.key < $1.key
-        }
-        for (name, list) in collectionOrder where list.count >= 2 {
-            let ordered = list.sorted { ($0.year ?? 0) < ($1.year ?? 0) }
-            rows.append(MediaRow(id: "collection-\(name)", title: name, style: .poster, items: items(ordered, row: "collection-\(name)")))
-        }
-
-        // Genres, biggest first.
-        var genreCounts: [String: Int] = [:]
-        for title in matched { for genre in title.genres { genreCounts[genre, default: 0] += 1 } }
-        let minimum = matched.count > 30 ? 3 : 1
-        for (genre, count) in genreCounts.sorted(by: { $0.value > $1.value || ($0.value == $1.value && $0.key < $1.key) }) where count >= minimum {
-            let list = matched.filter { $0.genres.contains(genre) }.sorted { ($0.rating ?? 0) > ($1.rating ?? 0) }
-            rows.append(MediaRow(id: "genre-\(genre)", title: genre, style: .poster, items: items(list, row: "genre-\(genre)")))
-        }
-
-        // Decades.
-        let decades = Dictionary(grouping: matched.filter { $0.year != nil }) { (($0.year ?? 0) / 10) * 10 }
-        for (decade, list) in decades.sorted(by: { $0.key > $1.key }) where list.count >= 3 {
-            let label = decade >= 2000 ? "From the \(decade)s" : "From the '\(String(decade).suffix(2))s"
-            rows.append(MediaRow(id: "decade-\(decade)", title: label, style: .poster,
-                                 items: items(list.sorted { ($0.rating ?? 0) > ($1.rating ?? 0) }, row: "decade-\(decade)")))
-        }
-
-        let others = titles.filter { $0.kind == .other }.sorted { $0.title < $1.title }
-        if !others.isEmpty {
-            rows.append(MediaRow(id: "other", title: "Other Videos", style: .wide, items: items(others, row: "other")))
-        }
-        return rows
-    }
-
     // MARK: Scanning
 
     private struct MovieGroup {
@@ -516,6 +459,50 @@ final class MediaLibrary: ObservableObject {
         } catch {
             scanState = .failed(error.localizedDescription)
         }
+        Task { @MainActor [weak self] in await self?.fillMissingKeywords() }
+    }
+
+    // MARK: Keywords
+
+    /// One-time background pass: titles matched before keywords came with the details request
+    /// get theirs, a few at a time, so rows like "Time Travel" and "Heists" can find them.
+    /// New titles already have them, so after the first run this finds nothing to do.
+    @MainActor
+    func fillMissingKeywords() async {
+        guard !fillingKeywords, !tmdbKey.isEmpty else { return }
+        let missing = titles.filter { $0.keywords == nil && $0.tmdbID != nil && $0.kind != .other }
+        guard !missing.isEmpty else { return }
+        fillingKeywords = true
+        defer { fillingKeywords = false }
+        let tmdb = TMDBClient(key: tmdbKey)
+        var found: [String: [String]] = [:]
+
+        func apply() {
+            guard !found.isEmpty else { return }
+            titles = titles.map { title in
+                guard title.keywords == nil, let words = found[title.id] else { return title }
+                var updated = title
+                updated.keywords = words
+                return updated
+            }
+            found = [:]
+            saveLibrary()
+        }
+
+        for (index, title) in missing.enumerated() {
+            guard let id = title.tmdbID else { continue }
+            let words: [String]?
+            switch title.kind {
+            case .movie: words = try? await tmdb.keywords(movieID: id)
+            case .show: words = try? await tmdb.keywords(showID: id)
+            case .other: words = nil
+            }
+            // A failed request stays nil and is tried again next launch.
+            if let words { found[title.id] = words }
+            if (index + 1) % 40 == 0 { apply() }
+            try? await Task.sleep(nanoseconds: 60_000_000)
+        }
+        apply()
     }
 
     private func unmatchedTitle(id: String, name: String, year: Int?, files: [MediaFile], added: Date) -> MediaTitle {
