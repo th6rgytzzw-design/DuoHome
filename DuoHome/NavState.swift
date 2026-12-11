@@ -77,6 +77,12 @@ final class NavState: ObservableObject {
     /// A link to open in a new Browser tab, from anywhere (a movie page's Open on Letterboxd).
     /// The root closes what's on top, switches to the Browser and opens it.
     @Published var browserRequest: URL?
+    /// Store (Phase 13): Show all, search results or the Wishlist, as a full-screen grid.
+    @Published var storeGrid: StoreGridRequest?
+    /// Store search, full screen.
+    @Published var showStoreSearch = false
+    /// A Store game page, on top of everything else.
+    @Published var storeGame: StoreGameRoute?
 
     /// Controller presses meant for the visible section (the root keeps L2/R2, Menu and View).
     let sectionEvents = PassthroughSubject<PadButton, Never>()
@@ -84,13 +90,24 @@ final class NavState: ObservableObject {
     let overlayEvents = PassthroughSubject<PadButton, Never>()
     /// Every controller press while live TV is full screen.
     let liveEvents = PassthroughSubject<PadButton, Never>()
+    /// Every controller press while a Store game page is open.
+    let storeGameEvents = PassthroughSubject<PadButton, Never>()
 
     private var toastTask: Task<Void, Never>?
 
     var isSheetOpen: Bool { editing != nil || showSettings || showDiscord }
 
     /// A full-screen layer that takes every controller press.
-    var isOverlayOpen: Bool { showMediaSearch || showMusicSearch || showAddApps || mediaGrid != nil || cameraViewer != nil }
+    var isOverlayOpen: Bool {
+        showMediaSearch || showMusicSearch || showAddApps || mediaGrid != nil || cameraViewer != nil
+            || showStoreSearch || storeGrid != nil
+    }
+
+    /// A Store game's page.
+    func openStoreGame(_ game: StoreGame) {
+        Haptics.select()
+        withAnimation(.easeInOut(duration: 0.2)) { storeGame = StoreGameRoute(game: game) }
+    }
 
     /// Opens the Guide (Menu). The root picks which row starts highlighted.
     func openGuide() {

@@ -352,12 +352,12 @@ enum Haptics {
 
 /// The tabs along the top, in L2/R2 order.
 enum AppSection: Int, CaseIterable, Identifiable {
-    // Raw values are kept as they were (saved settings use them); Smart Home (Phase 11) is new
-    // at the end, and `allCases` puts it before the Browser.
-    case home, games, watch, music, browser, smartHome
+    // Raw values are kept as they were (saved settings use them); Smart Home (Phase 11) and
+    // Store (Phase 13) are new at the end, and `allCases` puts them in their places.
+    case home, games, watch, music, browser, smartHome, store
 
     /// Tab order, for L2/R2, the tab pills and the Guide.
-    static var allCases: [AppSection] { [.home, .games, .watch, .music, .smartHome, .browser] }
+    static var allCases: [AppSection] { [.home, .games, .store, .watch, .music, .smartHome, .browser] }
 
     /// The tabs that show. Smart Home is left out when this copy of DuoHome plainly has no
     /// HomeKit (sideloading dropped the entitlement, as the first Phase 11 test found);
@@ -376,6 +376,7 @@ enum AppSection: Int, CaseIterable, Identifiable {
         case .music: return "Music"
         case .smartHome: return "Smart Home"
         case .browser: return "Browser"
+        case .store: return "Store"
         }
     }
 
@@ -387,6 +388,7 @@ enum AppSection: Int, CaseIterable, Identifiable {
         case .music: return "music.note"
         case .smartHome: return "homekit"
         case .browser: return "safari.fill"
+        case .store: return "bag.fill"
         }
     }
 }

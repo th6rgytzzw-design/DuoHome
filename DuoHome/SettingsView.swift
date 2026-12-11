@@ -59,6 +59,11 @@ struct SettingsView: View {
         return letterboxd.username.isEmpty ? "Not set up" : letterboxd.username
     }
 
+    private var storeStatus: String {
+        let country = Locale.current.localizedString(forRegionCode: StoreSettings.country) ?? StoreSettings.country
+        return StoreSettings.controllerOnly ? "\(country) · controller games" : "\(country) · everything"
+    }
+
     private var version: String {
         let short = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "?"
         let build = Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "?"
@@ -217,6 +222,22 @@ struct SettingsView: View {
                 }
 
                 Section {
+                    NavigationLink {
+                        StoreSettingsView()
+                    } label: {
+                        LabeledContent {
+                            Text(storeStatus)
+                        } label: {
+                            Label("Store", systemImage: "bag")
+                        }
+                    }
+                } header: {
+                    Text("Store")
+                } footer: {
+                    Text("The country for prices, showing only controller games, your Steam account (to mark games you own) and clearing the store caches.")
+                }
+
+                Section {
                     LabeledContent("Apple Music access", value: musicStatus)
                     if music.authorization == .notDetermined {
                         Button("Allow access") { music.requestAccess() }
@@ -249,16 +270,26 @@ struct SettingsView: View {
                     LabeledContent("B", value: "Back / close")
                     LabeledContent("X", value: "Details or see all (Home), manage (Games), refresh (Watch)")
                     LabeledContent("Y", value: "Add (Games), play (Home, Watch), favorite (Live TV), pause (Music), subtitles (player)")
-                    LabeledContent("L1 / R1", value: "Games shelves (All Games · Native · Cloud · Switch · PS2 · Wii · GameCube), seasons, skip tracks, Smart Home rooms")
-                    LabeledContent("L2 / R2", value: "Home · Games · Watch · Music · Smart Home (when HomeKit works) · Browser")
-                    LabeledContent("Right stick", value: "Scroll movie and show pages (and the Browser)")
-                    LabeledContent("Right stick click", value: "Search Watch or Music")
+                    LabeledContent("L1 / R1", value: "Games shelves (All Games · Native · Cloud · Switch · PS2 · Wii · GameCube), the Store's two stores, seasons, skip tracks, Smart Home rooms")
+                    LabeledContent("L2 / R2", value: "Home · Games · Store · Watch · Music · Smart Home (when HomeKit works) · Browser")
+                    LabeledContent("Right stick", value: "Scroll movie, show and Store game pages (and the Browser)")
+                    LabeledContent("Right stick click", value: "Search Watch, Music or the Store")
                     LabeledContent("↑ from the top of Watch", value: "For You · Live TV · TV Guide · All Movies · All Shows · Search")
                     LabeledContent("X / Y in the player", value: "Audio / Subtitles list")
                     LabeledContent("↑ in the player", value: "Fit · Fill · Stretch")
                     LabeledContent("Menu (≡)", value: "Guide, with downloads and Apple Music's Now Playing on top")
                     LabeledContent("→ from Play (movie page)", value: "Open on Letterboxd")
                     LabeledContent("View (⧉)", value: "Settings")
+                }
+
+                Section("Store controls") {
+                    LabeledContent("L1 / R1", value: "App Store · Steam on GeForce NOW")
+                    LabeledContent("A", value: "A game's page, or a row's Show all")
+                    LabeledContent("Y", value: "Add to or remove from your Wishlist")
+                    LabeledContent("X", value: "Refresh (rows), sort (Show all)")
+                    LabeledContent("Show all", value: "L1/R1 category or genre, ≡ filters, L2/R2 jump rows")
+                    LabeledContent("Game page", value: "←→ buttons, ↓ screenshots, A press, Y Wishlist, B close")
+                    LabeledContent("Get (App Store sheet)", value: "Touch only; B closes it")
                 }
 
                 Section("Live TV controls") {

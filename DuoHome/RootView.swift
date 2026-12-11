@@ -74,6 +74,7 @@ struct RootView: View {
                         switch nav.section {
                         case .home: HomeSummaryView()
                         case .games: LauncherSection()
+                        case .store: StoreView()
                         case .watch: WatchView()
                         case .music: MusicView()
                         case .smartHome: SmartHomeView()
@@ -153,6 +154,31 @@ struct RootView: View {
                         .transition(.opacity)
                         .zIndex(2)
                 }
+
+                // Store: search, then a grid (search's X opens its results in one), then a game
+                // page over both.
+                if nav.showStoreSearch {
+                    StoreSearchView(startsWithControllerKeyboard: controller.controllerName != nil)
+                        .frame(width: size.width, height: size.height)
+                        .transition(.opacity)
+                        .zIndex(2)
+                }
+
+                if let grid = nav.storeGrid {
+                    StoreGridView(request: grid)
+                        .id(grid.id)
+                        .frame(width: size.width, height: size.height)
+                        .transition(.opacity)
+                        .zIndex(2)
+                }
+
+                if let route = nav.storeGame {
+                    StoreGameView(route: route)
+                        .id(route.id)
+                        .frame(width: size.width, height: size.height)
+                        .transition(.opacity)
+                        .zIndex(3)
+                }
             }
             .frame(width: size.width, height: size.height)
             .coordinateSpace(.named(LivePlayer.rootSpace))
@@ -194,6 +220,9 @@ struct RootView: View {
             nav.showGuide = false
             nav.mediaGrid = nil
             nav.showMediaSearch = false
+            nav.storeGame = nil
+            nav.storeGrid = nil
+            nav.showStoreSearch = false
             browser.newTab(url: url)
             switchSection(to: .browser)
         }
@@ -240,6 +269,14 @@ struct RootView: View {
             SmartHome.shared.startForMovieModeIfNeeded()
         }
         .task {
+            // Store: the Wishlist's prices, once a day; a drop shows as a toast.
+            try? await Task.sleep(nanoseconds: 5_000_000_000)
+            let drops = await StoreModel.shared.checkWishlistIfDue()
+            if let first = drops.first {
+                nav.showToast(drops.count > 1 ? "\(first), and \(drops.count - 1) more on your Wishlist" : first)
+            }
+        }
+        .task {
             if media.isConfigured && media.needsRefresh {
                 await media.scan()
             } else if media.isConfigured {
@@ -251,6 +288,12 @@ struct RootView: View {
     // MARK: Controller routing
 
     private func route(_ button: PadButton) {
+        // Apple's App Store sheet (a Store game's Get) is touch only; B closes it.
+        if StoreProductSheet.shared.isOpen {
+            if button == .b { StoreProductSheet.shared.dismiss() }
+            return
+        }
+
         // Movie pages and the player handle their own input.
         if nav.mediaRoute != nil { return }
 
@@ -267,6 +310,12 @@ struct RootView: View {
                 nav.showSettings = false
                 nav.showDiscord = false
             }
+            return
+        }
+
+        // A Store game page takes every press.
+        if nav.storeGame != nil {
+            nav.storeGameEvents.send(button)
             return
         }
 
@@ -331,6 +380,7 @@ struct RootView: View {
         switch nav.section {
         case .watch, .music: nav.openAddApps(category: .media)
         case .games: nav.openAddApps(for: nav.currentGamesShelf)
+        case .store: nav.openAddApps(category: .game)
         case .home, .browser, .smartHome: nav.openAddApps(category: nil)
         }
     }
