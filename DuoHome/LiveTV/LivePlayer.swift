@@ -38,6 +38,8 @@ final class LiveStream {
     private(set) var mbps: Double = 0
     private var sample: (at: Date, displayed: Int32, lost: Int32, bytes: Int32)?
     private var problemUntil: Date?
+    /// When the picture stopped moving, while it hasn't moved since.
+    private var frozenSince: Date?
 
     init(slot: Int) {
         self.slot = slot
@@ -101,7 +103,11 @@ final class LiveStream {
         mbps = 0
         sample = nil
         problemUntil = nil
+        frozenSince = nil
     }
+
+    /// Seconds the picture has stood still (0 while it moves).
+    var frozenFor: TimeInterval { frozenSince.map { Date().timeIntervalSince($0) } ?? 0 }
 
     /// Reads VLC's counters every 2 seconds (call it as often as you like): data rate, pictures
     /// shown and pictures lost. A problem stays up for 6 seconds so the warning doesn't flicker.
@@ -126,10 +132,12 @@ final class LiveStream {
         if isUp, age > 6, current.displayed > 0 {
             if shown <= 0 && lost <= 0 {
                 problem = .stalled
+                if frozenSince == nil { frozenSince = last.at }
             } else if lost >= 4, lost * 20 > shown + lost {
                 problem = .droppingFrames
             }
         }
+        if shown > 0 { frozenSince = nil }
         if problem != .ok {
             health = problem
             problemUntil = now.addingTimeInterval(6)
@@ -199,6 +207,11 @@ struct QuadBox: Identifiable, Equatable {
     var health: StreamHealth = .ok
     var retries = 0
     var retryAt: Date?
+    /// Restarted with the longer buffer after its picture froze.
+    var longBuffer = false
+    /// A short note on the box ("Restarted with a longer buffer"), and until when.
+    var note: String?
+    var noteUntil: Date?
 }
 
 /// Live TV playback, shared by the corner preview, full screen and the quad box: full screen
@@ -695,8 +708,15 @@ final class LivePlayer: ObservableObject {
 // MARK: - Quad box
 
 extension LivePlayer {
-    /// Small boxes buffer less than full screen, so they start sooner.
-    private static let boxCaching = 1000
+    /// VLC's buffer for a box, in milliseconds. The first build's 1 second froze some channels
+    /// (Dec 11, 2026 test), so boxes buffer 3 seconds, and a box whose picture freezes for 8
+    /// seconds starts again with 6.
+    private static let boxCaching = 3000
+    private static let longBoxCaching = 6000
+
+    private func caching(for box: QuadBox) -> Int {
+        box.longBuffer ? Self.longBoxCaching : Self.boxCaching
+    }
     /// Boxes are 16:9.
     fileprivate static let boxShape = CGSize(width: 16, height: 9)
 
@@ -894,6 +914,9 @@ extension LivePlayer {
         box.retries = 0
         box.retryAt = nil
         box.health = .ok
+        box.longBuffer = false
+        box.note = nil
+        box.noteUntil = nil
         if let pending = box.pending {
             streams[pending].stop()
             box.pending = nil
@@ -902,7 +925,7 @@ extension LivePlayer {
         if current.isUp, let spare = spareStream(), let url = store?.streamURL(for: channel) {
             // A connection to spare: the new channel starts behind the old picture.
             current.setMuted(true)
-            streams[spare].start(url, channelID: channel.id, muted: position != quadFocus, caching: Self.boxCaching)
+            streams[spare].start(url, channelID: channel.id, muted: position != quadFocus, caching: caching(for: quadBoxes[position]))
             quadBoxes[position].pending = spare
             quadBoxes[position].buffering = true
         } else {
@@ -912,20 +935,42 @@ extension LivePlayer {
         saveQuad()
     }
 
-    /// L1/R1: the highlighted box's next or previous channel in the list you came from
-    /// (skipping channels already in other boxes). It starts once you stop pressing, so stepping
-    /// through doesn't open a stream for every channel on the way.
-    func quadStep(_ delta: Int) {
-        guard mode == .quad, quadBoxes.indices.contains(quadFocus) else { return }
+    /// L1/R1: the highlighted box's next or previous channel, skipping channels already in other
+    /// boxes. It steps through the list you came from; when that has nothing else left (a short
+    /// Favorites list that's all on screen), through the box channel's own category, then All
+    /// Channels. The channel starts once you stop pressing, so stepping doesn't open a stream for
+    /// every channel on the way. Returns false when there's no other channel at all.
+    @discardableResult
+    func quadStep(_ delta: Int) -> Bool {
+        guard mode == .quad, quadBoxes.indices.contains(quadFocus) else { return false }
         // Another box still waiting for its channel starts first.
         if let waiting = quadStepBox, waiting != quadBoxes[quadFocus].id { commitUpcoming() }
         let box = quadBoxes[quadFocus]
+        let base = box.upcoming ?? box.channel
         let others = Set(quadBoxes.enumerated().compactMap { $0.offset == quadFocus ? nil : $0.element.channel?.id })
-        let source = (list.isEmpty ? (store?.channels(in: group) ?? []) : list).filter { !others.contains($0.id) }
-        guard !source.isEmpty else { return }
+
+        var lists: [[LiveChannel]] = [list.isEmpty ? (store?.channels(in: group) ?? []) : list]
+        if let base, let store {
+            for id in base.categoryIDs {
+                if let category = store.categories.first(where: { $0.id == id }) {
+                    lists.append(store.channels(in: .category(category)))
+                }
+            }
+            lists.append(store.channels)
+        }
+        var source: [LiveChannel] = []
+        for candidate in lists {
+            let usable = candidate.filter { !others.contains($0.id) }
+            if usable.contains(where: { $0.id != base?.id }) {
+                source = usable
+                break
+            }
+        }
+        guard !source.isEmpty else { return false }
+
         let count = source.count
         let next: Int
-        if let base = box.upcoming ?? box.channel, let index = source.firstIndex(where: { $0.id == base.id }) {
+        if let base, let index = source.firstIndex(where: { $0.id == base.id }) {
             next = ((index + delta) % count + count) % count
         } else {
             next = delta > 0 ? 0 : count - 1
@@ -938,6 +983,7 @@ extension LivePlayer {
             guard !Task.isCancelled, let self else { return }
             self.commitUpcoming()
         }
+        return true
     }
 
     /// Starts any channel L1/R1 picked and is still waiting.
@@ -1033,7 +1079,7 @@ extension LivePlayer {
         box.retryAt = nil
         box.health = .ok
         if let channel = box.channel, let url = store?.streamURL(for: channel) {
-            stream.start(url, channelID: channel.id, muted: position != quadFocus, caching: Self.boxCaching)
+            stream.start(url, channelID: channel.id, muted: position != quadFocus, caching: caching(for: box))
             box.failed = false
             box.buffering = true
         } else {
@@ -1100,7 +1146,7 @@ extension LivePlayer {
                     box.pending = nil
                     stream.stop()
                     if let url = store?.streamURL(for: channel) {
-                        stream.start(url, channelID: channel.id, muted: position != quadFocus, caching: Self.boxCaching)
+                        stream.start(url, channelID: channel.id, muted: position != quadFocus, caching: caching(for: box))
                         box.buffering = true
                     } else {
                         box.failed = true
@@ -1111,7 +1157,7 @@ extension LivePlayer {
                 if now >= retryAt {
                     box.retryAt = nil
                     if let url = store?.streamURL(for: channel) {
-                        stream.start(url, channelID: channel.id, muted: position != quadFocus, caching: Self.boxCaching)
+                        stream.start(url, channelID: channel.id, muted: position != quadFocus, caching: caching(for: box))
                         box.buffering = true
                     } else {
                         box.failed = true
@@ -1123,7 +1169,16 @@ extension LivePlayer {
                 if box.buffering && up { refit = true }
                 box.buffering = !up
                 if up && stream.age > 20 { box.retries = 0 }
-                if stream.hasFailed || (!up && stream.age > 25) {
+                if up, stream.frozenFor > 8, let url = store?.streamURL(for: channel) {
+                    // The picture has stood still for 8 seconds: start it again with the longer
+                    // buffer, which rides out a channel that arrives in fits and starts.
+                    box.longBuffer = true
+                    stream.stop()
+                    stream.start(url, channelID: channel.id, muted: position != quadFocus, caching: caching(for: box))
+                    box.buffering = true
+                    box.note = "Froze: restarted with a longer buffer"
+                    box.noteUntil = now.addingTimeInterval(8)
+                } else if stream.hasFailed || (!up && stream.age > 25) {
                     stream.stop()
                     if box.retries < 2 {
                         // A quiet retry or two, a few seconds apart: at the plan's limit the
@@ -1136,6 +1191,10 @@ extension LivePlayer {
                         box.buffering = false
                     }
                 }
+            }
+            if let until = box.noteUntil, now >= until {
+                box.note = nil
+                box.noteUntil = nil
             }
             let current = streams[box.stream]
             current.sampleHealth(now: now)

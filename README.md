@@ -227,13 +227,13 @@ The guide is your provider's XMLTV file (`xmltv.php`). It downloads in the backg
 | D-pad | Move between boxes. The highlighted box has a ring, its channel and what's on, and **the only sound**; the others are muted |
 | A | The highlighted box full screen; A (or B) again goes back to the quad box. On a box that couldn't play, A tries again |
 | X | The channel list for that box: A puts the channel in it (a channel already in another box swaps places with it) |
-| L1 / R1 | That box's previous / next channel (it starts once you stop pressing) |
+| L1 / R1 | That box's previous / next channel, skipping channels already in other boxes: the channel shows in the middle of the box and starts once you stop pressing. It steps through the list you came from; if every other channel there is already on screen (a short Favorites list), through the channel's own category, then All Channels |
 | Y | Swap that box into the first box (the big one in 1 + 3) |
 | R3 | Layout: **2×2**, **1 + 3** (one big box, three small down the side) or **Side by side** (two boxes) |
 | B | Leave the quad box for normal full screen on the highlighted channel |
 | Menu | Show or hide the names and controls |
 
-Each box keeps 16:9, centered, so the inner display may show thin bars; in portrait the boxes stack. Small boxes use a shorter buffer. A box that fails says "Couldn't play" without touching the others: that's likely when your plan is at its limit because another device is watching. The status bar shows the layout, how many boxes are playing and the data used (each HD channel is roughly 3–8 Mbps). A warning appears at the top if a box drops frames or stalls, or if the phone gets hot; if four is too many, set Streams at once to 3 or 2 (or press R3 for Side by side).
+Each box keeps 16:9, centered, so the inner display may show thin bars; in portrait the boxes stack. Boxes buffer 3 seconds; a box whose picture freezes for 8 seconds starts again by itself with a 6-second buffer ("Froze: restarted with a longer buffer"). A box that fails says "Couldn't play" without touching the others: that's likely when your plan is at its limit because another device is watching. The status bar shows the layout, how many boxes are playing and the data used (each HD channel is roughly 3–8 Mbps). A warning appears at the top if a box drops frames or stalls, or if the phone gets hot; if four is too many, set Streams at once to 3 or 2 (or press R3 for Side by side).
 
 **Stream format:** Automatic asks for MPEG-TS (`/live/…/<id>.ts`) unless your plan only allows HLS; you can pick either in Settings › Live TV. **If channels show "couldn't be played" but work in other IPTV apps, switch Stream format to HLS (.m3u8)**: some providers' MPEG-TS streams don't play in DuoHome's player.
 

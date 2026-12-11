@@ -295,7 +295,7 @@ Built in two parts on the `phase-8` branch, like Phase 7: **8a** (the four "Fix 
 
 Phase 9 starts with a quick change the user asked for (Dec 11, 2026), **9a**, then Live TV as planned, split in two: **9b** (the provider, channels, corner preview and full-screen player) and **9c** (the TV Guide), both built on the `phase-9b` branch.
 
-### 9a: Games shelves ✅ Built and merged (Dec 11, 2026); not tested on the Duo yet (see the checks below)
+### 9a: Games shelves ✅ Done (merged Dec 11, 2026; tested Dec 11: shelves working; adding from a console shelf and nx2apple not tried yet)
 
 **Asked for:** Cloud becomes a sub-category of Games rather than its own tab, and Games gets these shelves, moved between with L1/R1: **All Games** (recently played), **Native** (native iOS games and apps), **Cloud** (all cloud games), **Switch**, **PS2**, **Wii** and **GameCube**. The console shelves are one per console: their games will all run in RewindBox once it's patched (Switch also has nx2apple games).
 
@@ -387,7 +387,7 @@ Watch gains two more pills along the top, so it reads: For You (today's rows) ·
 - Lock the phone or switch apps while watching, then come back: the same channel starts again.
 - A TorBox movie still plays normally, with Fit/Fill/Stretch and the Audio/Subtitles lists (that code was shared with Live TV).
 
-## Phase 10: Quad box and offline movies and shows ✅ Built (Dec 11, 2026); not tested on the Duo yet (see the checks below)
+## Phase 10: Quad box and offline movies and shows ✅ Built and tested (Dec 11, 2026): 10b working; 10a working except two fixes, built and waiting for a second test (see "Fixes after the first test")
 
 Two parts, both built on the `phase-10` branch: **10a**, an experimental quad box for Live TV (asked for on Dec 11, 2026, for sports), then **10b**, offline movies and shows. Both build on GitHub Actions; the PR to main waits for testing on the Duo.
 
@@ -435,6 +435,18 @@ Up to four live channels on screen at once, for watching several games together.
 - **Warnings and data:** every 2 seconds each box's VLC counters (pictures shown and lost, bytes read) are checked. More than 5% of frames lost reads **Dropping frames**, nothing new on screen for 2 seconds reads **Stalled** (radio channels never do); both stay up 6 seconds and show on the box and in a line at the top ("Box 3 dropping frames · fewer boxes may help (R3)"). The phone's temperature (iOS thermal state) shows in the status bar when warm and at the top when hot. The status bar at the bottom shows the layout, how many boxes are playing and the total Mbps.
 - **Background:** going to the background stops every stream; coming back reopens the quad box as it was.
 - A channel counts as Recently Watched after 10 seconds with the sound in the quad box.
+
+**First test (Dec 11, 2026):** everything passed except two things. **L1/R1 did nothing** on a box, though ↑/↓ worked in a box made full screen. In the 20-minute run with four boxes, **one or two boxes kept freezing**, with a warning showing, while the rest played. Not tried yet: a fifth stream from another device, and the banner in portrait full screen.
+
+**Fixes after the first test (built on `phase-10`):**
+
+- **L1/R1:** stepping skips channels already in other boxes, so with a short list (four favorites, all on screen) there was nothing to step to, and it did nothing without saying so. Now, when the list you came from has nothing else left, it steps through the box channel's own category, then All Channels. If there's still nothing, it says "No other channel to change to" (or "Press X to pick a channel" on an empty box). The channel you're stepping to now shows as a card in the middle of the box (logo, name, what's on), not just in the small caption.
+- **Freezing boxes:** boxes buffer **3 seconds** instead of 1. A box whose picture stands still for 8 seconds starts again by itself with a **6-second** buffer, and says "Froze: restarted with a longer buffer" for a few seconds. A box keeps the longer buffer until its channel changes.
+
+**Second test (10a fixes):**
+
+- On a box, press R1 three times in a row, slowly, then stop: the card in the middle of the box shows each channel, and the last one starts. Then try it with your four favorites in the boxes and the list from Favorites: it should move on to the channel's category instead of doing nothing.
+- Run four boxes for 20 minutes again: do boxes still freeze? When one does, does it come back by itself with the "restarted with a longer buffer" note? Do channels take a little longer to start (expected: about 2 seconds more)?
 
 **What to check on the Duo (10a):** (Settings › Live TV: Stream format HLS, then set **Streams at once** to 4)
 
@@ -618,5 +630,6 @@ Asked for on Dec 11, 2026: a Store page for finding new games to play with a con
 - Phase 7: **working** (desktop sites, the roomier Browser, hold B, Now Playing in the Guide, the Watch grids, Show all, 5-second details and the new rows). Four fixes found, listed at the top of Phase 8: space left under the Browser, X on Home should open details, the details page needs right-stick scrolling, and collection movies should show as posters (with the missing ones dimmed).
 - Phase 8: 8a **working** (Browser to the bottom edge, Home X → Details, right-stick scrolling, collection posters; Dec 11, 2026). Cloud: Steam games start in one press; other stores moved to Work in progress. Merged.
 - Cloud store test (Dec 11, 2026): the store-copy-only direct launch **starts** Phasmophobia (Steam). It **doesn't** start Apex Legends (EA app copy) or Hollow Knight (Game Pass; Steam copy only in NVIDIA's list). The game-id links weren't tried. Moved to Work in progress.
+- Phase 10 (Dec 11, 2026): **10b (downloads) passed every check**: background, Airplane Mode in the middle, swiped away, offline play with art, seasons, episodes, versions, Wi-Fi only, space, removing. **10a (quad box) passed** opening, filling, 2×2, sound, captions, layouts, Y, full screen per box, the X list, leaving, reopening, the background, portrait, touch, and Streams at once at 1 and 2. Two fixes (L1/R1 did nothing; one or two boxes kept freezing in the 20-minute run) are listed under Phase 10. The 9a Games shelves checks passed (tabs, shelves, what's on each, the Cloud shelf, Home X); adding from a console shelf and nx2apple weren't tried.
 - Phase 9b/9c, first look (Dec 11, 2026): the layout looks good, and Live TV and the TV Guide fill in from the user's provider. With the default stream format (Automatic, which means MPEG-TS `.ts`), **no channel played**: three channels failed in DuoHome, and the same three played in the UHF app. Switching **Settings › Live TV › Stream format to HLS (.m3u8) fixed it**. With HLS, the rest of the 9b/9c checks **passed** ("everything looks good"). Merged.
 - CloudGear links (Dec 10, 2026): `cloudgear://` opens CloudGear; `cloudgear://open?url=<game's GeForce NOW link>` shows the game's page; `cloudgear://open?url=` + GeForce NOW's direct-launch address (store copy + game-id) **starts the game**. Every other form tried is "unsupported URL".

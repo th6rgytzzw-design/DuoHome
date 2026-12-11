@@ -158,18 +158,20 @@ struct LiveQuadView: View {
                 }
                 .multilineTextAlignment(.center)
                 .padding(6)
-            } else if box.buffering || box.upcoming != nil {
+            } else if let upcoming = box.upcoming {
+                changingCard(upcoming, small: small)
+            } else if box.buffering {
                 ProgressView()
                     .tint(Color.white)
             }
 
-            if let label = box.health.label, !box.failed {
+            if let label = box.note ?? box.health.label, !box.failed {
                 healthBadge(label, small: small)
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
                     .padding(small ? 5 : 8)
             }
 
-            if let shown, infoVisible || box.upcoming != nil {
+            if let shown, infoVisible, box.upcoming == nil {
                 caption(for: shown, focused: focused, small: small)
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading)
                     .padding(small ? 5 : 8)
@@ -217,6 +219,28 @@ struct LiveQuadView: View {
         .glassEffect(.regular, in: .rect(cornerRadius: 10))
     }
 
+    /// L1/R1: the channel the box is about to change to, in the middle of the box.
+    private func changingCard(_ channel: LiveChannel, small: Bool) -> some View {
+        VStack(spacing: small ? 4 : 6) {
+            ChannelLogo(channel: channel, height: small ? 26 : 38)
+            Text(channel.name)
+                .font(.system(size: small ? 13 : 17, weight: .heavy, design: .rounded))
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
+            if !small, let program = store.nowAndNext(for: channel, at: now).now {
+                Text(program.title)
+                    .font(.system(size: 12, weight: .medium, design: .rounded))
+                    .foregroundStyle(Theme.text.opacity(0.8))
+                    .lineLimit(1)
+            }
+        }
+        .padding(.horizontal, small ? 10 : 16)
+        .padding(.vertical, small ? 8 : 12)
+        .glassEffect(.regular, in: .rect(cornerRadius: 14))
+        .padding(6)
+        .onAppear { store.requestEPG(for: channel) }
+    }
+
     private func healthBadge(_ text: String, small: Bool) -> some View {
         HStack(spacing: 4) {
             Image(systemName: "exclamationmark.triangle.fill")
@@ -254,7 +278,7 @@ struct LiveQuadView: View {
                         .controlSize(.large)
                         .tint(Color.white)
                 }
-                if let label = box.health.label, !box.failed {
+                if let label = box.note ?? box.health.label, !box.failed {
                     healthBadge(label, small: false)
                         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
                         .padding(.top, insets.top + 14)
@@ -642,6 +666,18 @@ struct LiveQuadView: View {
         live.exitQuad()
     }
 
+    /// L1/R1: the box's previous or next channel, or a note when there's none to change to.
+    private func step(_ delta: Int) {
+        if live.quadStep(delta) {
+            Haptics.tick()
+        } else {
+            Haptics.bump()
+            flash(live.quadBoxes.indices.contains(live.quadFocus) && live.quadBoxes[live.quadFocus].channel == nil
+                  ? "Press X to pick a channel for this box"
+                  : "No other channel to change to")
+        }
+    }
+
     /// Moves the highlight to the nearest box in that direction.
     private func moveFocus(_ direction: PadButton) {
         let rects = self.rects
@@ -715,11 +751,9 @@ struct LiveQuadView: View {
                 Haptics.back()
                 live.quadToggleZoom()
             case .up, .l1:
-                Haptics.tick()
-                live.quadStep(-1)
+                step(-1)
             case .down, .r1:
-                Haptics.tick()
-                live.quadStep(1)
+                step(1)
             case .x:
                 openPicker(for: live.quadFocus, filling: false)
             default:
@@ -736,11 +770,9 @@ struct LiveQuadView: View {
         case .x:
             openPicker(for: live.quadFocus, filling: false)
         case .l1:
-            Haptics.tick()
-            live.quadStep(-1)
+            step(-1)
         case .r1:
-            Haptics.tick()
-            live.quadStep(1)
+            step(1)
         case .y:
             if live.quadFocus == 0 {
                 Haptics.bump()
