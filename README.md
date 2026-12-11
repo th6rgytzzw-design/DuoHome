@@ -108,12 +108,14 @@ The **Cloud** tab holds your GeForce NOW games. They play in **CloudGear**, whic
 
 The hero under the game's logo says which of these it will use.
 
-**Why the extra press:** CloudGear's Quick Launch bookmarks open from its own widgets and from Spotlight, but CloudGear doesn't document a link or a Shortcuts action that other apps can use. **Settings › Cloud** has tools to find one:
+**Going straight into a game:** `cloudgear://` opens CloudGear, but CloudGear doesn't document how that link takes a game. **Settings › Cloud › Find the link that opens a game** narrows it down:
 
-- **Find CloudGear's URL schemes** lists the links iOS has registered for CloudGear (through a private iOS API, so it may come back empty). Tap **Try** to see whether one opens CloudGear.
-- **Link pattern** fills in each game: `{name}` is its name, `{id}` its GeForce NOW ID and `{gfn}` its GeForce NOW web link. If you find a link that opens a game, put it here and every game uses it.
-- **Try a link** opens anything you type, for testing.
-- **Bundle ID** is CloudGear's App Store ID (`com.bitwise.CloudGear`); change it only if your copy uses another.
+1. Copy a game's GeForce NOW link: in CloudGear (or on play.geforcenow.com in Safari), open the game's page and copy its address or share link. It has `game-id=` in it; that long ID is what GeForce NOW's own links use (the numbers in NVIDIA's game list are a different ID).
+2. Paste it in, and DuoHome builds a dozen likely `cloudgear://` links for that game (the forms other browsers and launchers take).
+3. Tap **Try** on each. When one opens that game in CloudGear, come back and tap **Use for all games**. That makes it the **link pattern** every cloud game uses.
+4. Each game then needs its GeForce NOW link once: in Cloud, press **X** on it, paste the link and save. (The hero says "add its GeForce NOW link" until it has one.)
+
+Also in Settings › Cloud: the **link pattern** itself (`{name}`, `{id}`, `{gfn}` and friends, explained there), **Find CloudGear's URL schemes** (through a private iOS API; any extra schemes it finds join the tester), **Try a link** for anything you type, and CloudGear's **bundle ID** (`com.bitwise.CloudGear`; change it only if your copy uses another).
 
 Cloud games stay out of the Games tab (even its All shelf). Press and hold one, or press **X**, to edit or remove it.
 

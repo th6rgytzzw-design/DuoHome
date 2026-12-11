@@ -237,7 +237,7 @@ private struct CloudHero: View {
                         .minimumScaleFactor(0.5)
                 }
                 if let route {
-                    Label(routeText(route), systemImage: route == .app ? "arrow.up.forward.app" : "bolt.fill")
+                    Label(routeText(route), systemImage: route == .ownLink || route == .pattern ? "bolt.fill" : "arrow.up.forward.app")
                         .font(.system(size: 13, weight: .medium, design: .rounded))
                         .foregroundStyle(Theme.text.opacity(0.7))
                 }
@@ -299,6 +299,7 @@ private struct CloudHero: View {
         switch route {
         case .ownLink: return "Opens straight into the game"
         case .pattern: return "Opens with your CloudGear link"
+        case .needsGameLink: return "Opens CloudGear; add its GeForce NOW link (X) to go straight in"
         case .app: return "Opens CloudGear; pick it from Quick Launch"
         }
     }

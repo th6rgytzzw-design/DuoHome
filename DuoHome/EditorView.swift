@@ -15,12 +15,16 @@ struct EditorView: View {
     @State private var photo: PhotosPickerItem?
     @State private var confirmDelete = false
     @State private var testMessage: String?
+    /// Cloud games: the game's GeForce NOW link (or game-id) as typed or pasted.
+    @State private var cloudLinkText: String
     @ObservedObject private var fetcher = ArtFetcher.shared
 
     init(item: LauncherItem, isNew: Bool, initialArt: UIImage?) {
         self.isNew = isNew
         _item = State(initialValue: item)
         _art = State(initialValue: initialArt)
+        _cloudLinkText = State(initialValue: CloudGear.isGameLinkID(item.cloudGameID)
+                                ? CloudGear.geForceNowLink(gameID: item.cloudGameID) : "")
     }
 
     private var canSave: Bool {
@@ -125,13 +129,35 @@ struct EditorView: View {
                             .textInputAutocapitalization(.never)
                             .autocorrectionDisabled()
                     case .cloudGear:
+                        HStack {
+                            TextField("GeForce NOW game link", text: $cloudLinkText)
+                                .keyboardType(.URL)
+                                .textInputAutocapitalization(.never)
+                                .autocorrectionDisabled()
+                            Button("Paste") {
+                                if let text = UIPasteboard.general.url?.absoluteString ?? UIPasteboard.general.string {
+                                    cloudLinkText = text
+                                }
+                            }
+                            .buttonStyle(.borderless)
+                        }
+                        if !cloudLinkText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+                            && CloudGear.gameID(from: cloudLinkText) == nil {
+                            Text("No game-id in that link. Copy the address of the game's own GeForce NOW page; it has game-id= in it.")
+                                .font(.footnote)
+                                .foregroundStyle(.secondary)
+                        }
+                        if CloudGear.isGameLinkID(item.cloudGameID) {
+                            LabeledContent("game-id", value: item.cloudGameID)
+                                .font(.footnote.monospaced())
+                        } else if !item.cloudGameID.isEmpty {
+                            LabeledContent("GeForce NOW list ID", value: item.cloudGameID)
+                                .font(.footnote)
+                        }
                         TextField("Quick Launch link (optional)", text: $item.target)
                             .keyboardType(.URL)
                             .textInputAutocapitalization(.never)
                             .autocorrectionDisabled()
-                        if !item.cloudGameID.isEmpty {
-                            LabeledContent("GeForce NOW ID", value: item.cloudGameID)
-                        }
                     }
                     Button {
                         test()
@@ -169,6 +195,15 @@ struct EditorView: View {
             }
             .onChange(of: item.method) { oldMethod, newMethod in
                 carryTarget(from: oldMethod, to: newMethod)
+            }
+            .onChange(of: cloudLinkText) { _, text in
+                // A pasted GeForce NOW link keeps just its game-id; clearing the field clears it.
+                if let id = CloudGear.gameID(from: text) {
+                    item.cloudGameID = id
+                } else if text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
+                          CloudGear.isGameLinkID(item.cloudGameID) {
+                    item.cloudGameID = ""
+                }
             }
             .onChange(of: photo) { _, newValue in
                 guard let newValue else { return }

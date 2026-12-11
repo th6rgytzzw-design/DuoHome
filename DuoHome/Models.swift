@@ -91,7 +91,7 @@ enum LaunchMethod: String, Codable, CaseIterable, Identifiable {
         case .rewindBox:
             return "Opens this game straight in RewindBox. Type its name as RewindBox's library shows it and pick its console. This needs the DuoHome play-link patch in your RewindBox build (see the README); without it, RewindBox opens to its library instead."
         case .cloudGear:
-            return "A GeForce NOW game played in CloudGear. With a Quick Launch link (or the link pattern in Settings › Cloud), it opens straight into the game. Without one, it opens CloudGear and you pick the game's Quick Launch bookmark there."
+            return "A GeForce NOW game played in CloudGear. Paste the game's GeForce NOW link (from its page in CloudGear or on play.geforcenow.com) so the link pattern in Settings › Cloud can open it straight away, or give it its own Quick Launch link. Without either, it opens CloudGear and you pick the game's Quick Launch bookmark there."
         }
     }
 }
