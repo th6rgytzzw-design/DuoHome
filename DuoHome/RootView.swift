@@ -66,6 +66,7 @@ struct RootView: View {
                         switch nav.section {
                         case .home: HomeSummaryView()
                         case .games: LauncherSection()
+                        case .cloud: CloudSection()
                         case .watch: MediaBrowseView()
                         case .music: MusicView()
                         case .browser: BrowserView()
@@ -259,6 +260,7 @@ struct RootView: View {
         let category: ItemCategory?
         switch nav.section {
         case .watch, .music: category = .media
+        case .cloud: category = .cloud
         case .home, .games, .browser: category = nil
         }
         nav.openAddApps(category: category)

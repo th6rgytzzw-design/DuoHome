@@ -10,7 +10,7 @@ import UIKit
 
 enum WallpaperSlot: String, CaseIterable, Identifiable {
     // "media" is the Watch tab; the raw value stays so saved wallpapers keep working.
-    case all, home, games, media, music, browser
+    case all, home, games, cloud, media, music, browser
 
     var id: String { rawValue }
 
@@ -19,18 +19,20 @@ enum WallpaperSlot: String, CaseIterable, Identifiable {
         case .all: return "Everywhere"
         case .home: return "Home"
         case .games: return "Games"
+        case .cloud: return "Cloud"
         case .media: return "Watch"
         case .music: return "Music"
         case .browser: return "Browser"
         }
     }
 
-    static let tabs: [WallpaperSlot] = [.home, .games, .media, .music, .browser]
+    static let tabs: [WallpaperSlot] = [.home, .games, .cloud, .media, .music, .browser]
 
     static func forSection(_ section: AppSection) -> WallpaperSlot {
         switch section {
         case .home: return .home
         case .games: return .games
+        case .cloud: return .cloud
         case .watch: return .media
         case .music: return .music
         case .browser: return .browser
@@ -137,13 +139,13 @@ final class WallpaperSettings: ObservableObject {
         seedNewTabs()
     }
 
-    /// Games and Browser became tabs in Phase 6. Until they have their own wallpaper they start
-    /// from Home's, which is what the launcher (now Games) used to show.
+    /// Games and Browser became tabs in Phase 6, and Cloud in Phase 8. Until they have their own
+    /// wallpaper they start from Home's, which is what the launcher (now Games) used to show.
     private func seedNewTabs() {
         guard perTab, let home = configs[.home] else { return }
         let homePhoto = photoURL(for: .home)
         var changed = false
-        for slot in [WallpaperSlot.games, .browser] where configs[slot] == nil {
+        for slot in [WallpaperSlot.games, .cloud, .browser] where configs[slot] == nil {
             configs[slot] = home
             changed = true
             if home.kind == .photo, FileManager.default.fileExists(atPath: homePhoto.path) {

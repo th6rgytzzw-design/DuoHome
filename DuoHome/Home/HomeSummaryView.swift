@@ -2,8 +2,9 @@ import MediaPlayer
 import SwiftUI
 import UIKit
 
-/// Home: a summary of what you've been up to, in up to three rows: recent movies and TV
-/// (Continue Watching, then recently added), recently played games, and recently played music.
+/// Home: a summary of what you've been up to, in up to four rows: recent movies and TV
+/// (Continue Watching, then recently added), recently played games, recent cloud games and
+/// recently played music.
 /// A plays or opens the focused item right here. X opens a movie's or show's page (Details);
 /// on a game or an album it jumps to that tab.
 struct HomeSummaryView: View {
@@ -118,6 +119,14 @@ struct HomeSummaryView: View {
             rows.append(HomeRow(id: .games, title: "Your Games", entries: sorted.prefix(16).map { .game($0) }))
         }
 
+        let cloud = store.items(in: .category(.cloud))
+        if cloud.contains(where: { $0.lastLaunched != nil }) {
+            let played = cloud.filter { $0.lastLaunched != nil }
+            rows.append(HomeRow(id: .cloud, title: "Recent Cloud Games", entries: played.prefix(16).map { .game($0) }))
+        } else if !cloud.isEmpty {
+            rows.append(HomeRow(id: .cloud, title: "Cloud Games", entries: cloud.prefix(16).map { .game($0) }))
+        }
+
         if !music.recent.isEmpty {
             rows.append(HomeRow(id: .music, title: "Recently Played Music", entries: music.recent.map { .music($0) }))
         }
@@ -171,7 +180,7 @@ struct HomeSummaryView: View {
     private func secondaryLabel(for entry: HomeEntry) -> String {
         switch entry {
         case .watch: return "Details"
-        case .game: return "All games"
+        case .game(let game): return game.category == .cloud ? "Cloud" : "All games"
         case .music: return "Music"
         }
     }
@@ -280,8 +289,8 @@ struct HomeSummaryView: View {
             launchingID = nil
             if opened {
                 store.markLaunched(game.id)
-                // It moves to the front of Recently Played; keep it selected.
-                columns[.games] = 0
+                // It moves to the front of its row; keep it selected.
+                columns[game.category == .cloud ? .cloud : .games] = 0
             } else {
                 nav.showToast("Couldn't open \(game.name). Check how it opens in Games (X).")
             }
@@ -293,7 +302,7 @@ struct HomeSummaryView: View {
     private func secondary(for entry: HomeEntry) {
         switch entry {
         case .watch(let item): openDetail(item)
-        case .game: go(to: .games)
+        case .game(let game): go(to: game.category == .cloud ? .cloud : .games)
         case .music: go(to: .music)
         }
     }
@@ -307,7 +316,7 @@ struct HomeSummaryView: View {
 // MARK: - Model
 
 enum HomeRowID: String, Hashable {
-    case watch, games, music
+    case watch, games, cloud, music
 }
 
 struct HomeRow: Identifiable {
@@ -439,7 +448,8 @@ private struct HomeHero: View {
         case .watch(let item):
             label = item.resume != nil ? ("Continue Watching", "play.circle.fill") : ("Recently Added", "sparkles")
         case .game(let game):
-            label = (game.console?.title ?? game.category.singular, game.category.symbol)
+            let name = game.category == .cloud ? "GeForce NOW" : (game.console?.title ?? game.category.singular)
+            label = (name, game.category.symbol)
         case .music(let item):
             label = (item.kind == .album ? "Album" : "Playlist", item.kind == .album ? "square.stack.fill" : "music.note.list")
         }

@@ -55,36 +55,32 @@ final class LibraryStore: ObservableObject {
         items.contains { $0.id == id }
     }
 
-    /// "All" is sorted by most recently played (like a console home), the other shelves A–Z.
+    /// "All" is sorted by most recently played (like a console home), Games and Cloud too, the
+    /// other shelves A–Z. "All" is the Games tab's, so it leaves out cloud games (they have
+    /// their own tab).
     func items(in shelf: Shelf) -> [LauncherItem] {
         switch shelf {
         case .all:
-            return items.sorted { a, b in
-                switch (a.lastLaunched, b.lastLaunched) {
-                case let (x?, y?): return x > y
-                case (.some, .none): return true
-                case (.none, .some): return false
-                case (.none, .none):
-                    return a.name.localizedCaseInsensitiveCompare(b.name) == .orderedAscending
-                }
-            }
-        case .category(.game):
-            // Games: most recently played first, like a console.
-            return items
-                .filter { $0.category == .game }
-                .sorted { a, b in
-                    switch (a.lastLaunched, b.lastLaunched) {
-                    case let (x?, y?): return x > y
-                    case (.some, .none): return true
-                    case (.none, .some): return false
-                    case (.none, .none):
-                        return a.name.localizedCaseInsensitiveCompare(b.name) == .orderedAscending
-                    }
-                }
+            return items.filter { $0.category != .cloud }.sorted(by: Self.recentFirst)
+        case .category(.game), .category(.cloud):
+            // Games and cloud games: most recently played first, like a console.
+            guard case .category(let category) = shelf else { return [] }
+            return items.filter { $0.category == category }.sorted(by: Self.recentFirst)
         case .category(let category):
             return items
                 .filter { $0.category == category }
                 .sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
+        }
+    }
+
+    /// Played ones first, most recent first; never-played ones after them, A–Z.
+    private static func recentFirst(_ a: LauncherItem, _ b: LauncherItem) -> Bool {
+        switch (a.lastLaunched, b.lastLaunched) {
+        case let (x?, y?): return x > y
+        case (.some, .none): return true
+        case (.none, .some): return false
+        case (.none, .none):
+            return a.name.localizedCaseInsensitiveCompare(b.name) == .orderedAscending
         }
     }
 

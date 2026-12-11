@@ -2,7 +2,7 @@ import Foundation
 import ObjectiveC
 import UIKit
 
-/// Opens another app. iOS has no public "open app by ID" call, so there are three routes.
+/// Opens another app. iOS has no public "open app by ID" call, so there are several routes.
 enum AppLauncher {
     /// Returns true if iOS accepted the request. (For Shortcuts this means Shortcuts opened;
     /// a misspelled shortcut name shows its own error there.)
@@ -34,6 +34,10 @@ enum AppLauncher {
         case .rewindBox:
             guard let url = rewindBoxURL(title: target, console: item.platform) else { return false }
             return await UIApplication.shared.open(url, options: [:])
+
+        case .cloudGear:
+            // Its Quick Launch link, the Settings link pattern, or CloudGear itself.
+            return await CloudGear.open(item)
         }
     }
 

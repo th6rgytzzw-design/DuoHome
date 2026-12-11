@@ -27,6 +27,7 @@ struct EditorView: View {
         !item.name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
     }
 
+    /// Tiles that can say which console they're for.
     private var isGameLike: Bool {
         item.category == .game || item.category == .emulator || item.method == .rewindBox
     }
@@ -34,7 +35,8 @@ struct EditorView: View {
     private var hasLaunchTarget: Bool {
         let target = item.target.trimmingCharacters(in: .whitespacesAndNewlines)
         let fallback = item.fallbackShortcut.trimmingCharacters(in: .whitespacesAndNewlines)
-        return !target.isEmpty || (item.method == .bundleID && !fallback.isEmpty)
+        // Cloud games always have somewhere to go: CloudGear itself.
+        return !target.isEmpty || (item.method == .bundleID && !fallback.isEmpty) || item.method == .cloudGear
     }
 
     var body: some View {
@@ -122,6 +124,14 @@ struct EditorView: View {
                             .keyboardType(.URL)
                             .textInputAutocapitalization(.never)
                             .autocorrectionDisabled()
+                    case .cloudGear:
+                        TextField("Quick Launch link (optional)", text: $item.target)
+                            .keyboardType(.URL)
+                            .textInputAutocapitalization(.never)
+                            .autocorrectionDisabled()
+                        if !item.cloudGameID.isEmpty {
+                            LabeledContent("GeForce NOW ID", value: item.cloudGameID)
+                        }
                     }
                     Button {
                         test()
@@ -187,7 +197,10 @@ struct EditorView: View {
         case (_, .rewindBox):
             item.target = item.name
             item.category = .game
-        case (.rewindBox, _):
+        case (_, .cloudGear):
+            item.target = ""
+            item.category = .cloud
+        case (.rewindBox, _), (.cloudGear, _):
             item.target = ""
         case (.shortcut, .bundleID):
             if item.fallbackShortcut.isEmpty { item.fallbackShortcut = item.target }
@@ -215,8 +228,7 @@ struct EditorView: View {
         }
         store.upsert(saved)
         // New games get their box art, banner and logo filled in from SteamGridDB.
-        let gameLike = saved.category == .game || saved.category == .emulator
-        if isNew && gameLike && SteamGridDB.isConfigured {
+        if isNew && saved.category.isPlayable && SteamGridDB.isConfigured {
             let id = saved.id
             let store = self.store
             Task { @MainActor in await ArtFetcher.shared.fillIn(id, store: store) }
@@ -277,6 +289,8 @@ struct EditorView: View {
                 testMessage = "Couldn't open that bundle ID. Check it in your sideloading app, or add a fallback shortcut."
             case (false, .rewindBox):
                 testMessage = "Couldn't open RewindBox. Check that it's installed."
+            case (false, .cloudGear):
+                testMessage = "Couldn't open CloudGear. Check that it's installed, and its bundle ID in Settings › Cloud."
             }
         }
     }
