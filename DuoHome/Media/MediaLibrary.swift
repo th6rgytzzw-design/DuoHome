@@ -566,9 +566,10 @@ final class MediaLibrary: ObservableObject {
         for (index, title) in missing.enumerated() {
             guard let id = title.tmdbID else { continue }
             // A failed request leaves the movie as it was, to be tried again next launch.
-            if let result = try? await tmdb.collectionID(movieID: id) {
+            do {
+                let result = try await tmdb.collectionID(movieID: id)
                 found[title.id] = .some(result)
-            }
+            } catch {}
             if (index + 1) % 40 == 0 { apply() }
             try? await Task.sleep(nanoseconds: 60_000_000)
         }
@@ -600,8 +601,14 @@ final class MediaLibrary: ObservableObject {
     func prepareCollection(for title: MediaTitle) async {
         guard title.kind == .movie, !tmdbKey.isEmpty else { return }
         var collectionID = title.collectionID
-        if collectionID == nil, title.collection != nil, let tmdbID = title.tmdbID,
-           let result = try? await TMDBClient(key: tmdbKey).collectionID(movieID: tmdbID) {
+        if collectionID == nil, title.collection != nil, let tmdbID = title.tmdbID {
+            // nil means TMDB no longer lists the movie in a collection; a failed request changes nothing.
+            let result: Int?
+            do {
+                result = try await TMDBClient(key: tmdbKey).collectionID(movieID: tmdbID)
+            } catch {
+                return
+            }
             collectionID = result
             titles = titles.map { other in
                 guard other.id == title.id else { return other }
