@@ -84,7 +84,7 @@ struct RootView: View {
                 // Live TV's video: in a list's corner, or full screen over everything.
                 if live.isActive {
                     LivePlayerLayer(size: size, insets: geo.safeAreaInsets)
-                        .zIndex(live.mode == .fullScreen ? 5 : 0)
+                        .zIndex(live.coversScreen ? 5 : 0)
                 }
 
                 if nav.showGuide {
@@ -203,8 +203,8 @@ struct RootView: View {
         // Movie pages and the player handle their own input.
         if nav.mediaRoute != nil { return }
 
-        // Full-screen live TV takes every press.
-        if live.mode == .fullScreen {
+        // Full-screen live TV and the quad box take every press.
+        if live.coversScreen {
             nav.liveEvents.send(button)
             return
         }

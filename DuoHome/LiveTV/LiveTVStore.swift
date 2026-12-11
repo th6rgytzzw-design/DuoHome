@@ -79,7 +79,9 @@ final class LiveTVStore: ObservableObject {
         static let server = "live.server"
         static let username = "live.username"
         static let password = "live.password"
+        /// The Phase 9 switch ("More than one stream at once"), read once to set the limit.
         static let twoStreams = "live.twoStreams"
+        static let streamLimit = "live.streamLimit"
         static let format = "live.format"
         static let offset = "live.guideOffsetHours"
         static let favorites = "live.favorites"
@@ -92,9 +94,21 @@ final class LiveTVStore: ObservableObject {
     @Published var server: String { didSet { Self.defaults.set(server, forKey: Keys.server) } }
     @Published var username: String { didSet { Self.defaults.set(username, forKey: Keys.username) } }
     @Published private(set) var password: String
-    /// The provider allows more than one stream at once: a channel can start behind the one on
-    /// screen, and the full-screen channel list can preview the highlighted channel.
-    @Published var allowsTwoStreams: Bool { didSet { Self.defaults.set(allowsTwoStreams, forKey: Keys.twoStreams) } }
+    /// How many streams DuoHome may open at once (1 to 4). With 2 or more, a channel can start
+    /// behind the one on screen and the full-screen channel list can preview the highlighted
+    /// channel; the quad box gets as many boxes as this allows.
+    @Published var streamLimit: Int {
+        didSet {
+            // (Setting the property inside its own didSet doesn't call didSet again.)
+            if !(1...Self.maxStreams).contains(streamLimit) {
+                streamLimit = min(max(streamLimit, 1), Self.maxStreams)
+            }
+            Self.defaults.set(streamLimit, forKey: Keys.streamLimit)
+        }
+    }
+    static let maxStreams = 4
+    /// More than one stream at once.
+    var allowsTwoStreams: Bool { streamLimit >= 2 }
     @Published var format: LiveStreamFormat { didSet { Self.defaults.set(format.rawValue, forKey: Keys.format) } }
     /// Moves every guide time by whole hours, for providers whose guide is in the wrong time zone.
     @Published var guideOffsetHours: Int {
@@ -159,7 +173,12 @@ final class LiveTVStore: ObservableObject {
         server = defaults.string(forKey: Keys.server) ?? ""
         username = defaults.string(forKey: Keys.username) ?? ""
         password = Keychain.get(Keys.password) ?? ""
-        allowsTwoStreams = defaults.object(forKey: Keys.twoStreams) as? Bool ?? true
+        // Streams at once replaced the two-stream switch: on (the default) becomes 2, off 1.
+        if let saved = defaults.object(forKey: Keys.streamLimit) as? Int {
+            streamLimit = min(max(saved, 1), Self.maxStreams)
+        } else {
+            streamLimit = (defaults.object(forKey: Keys.twoStreams) as? Bool ?? true) ? 2 : 1
+        }
         format = LiveStreamFormat(rawValue: defaults.string(forKey: Keys.format) ?? "") ?? .automatic
         guideOffsetHours = defaults.integer(forKey: Keys.offset)
         favorites = (defaults.array(forKey: Keys.favorites) as? [Int]) ?? []

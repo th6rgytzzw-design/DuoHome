@@ -205,10 +205,20 @@ struct SettingsView: View {
                     LabeledContent("Channel list", value: "↑↓ move, ←→ category, A watch, Y favorite, B categories")
                     LabeledContent("TV Guide", value: "←→ time, ↑↓ channel, L1/R1 category, A watch, B back to now")
                     LabeledContent("↑ / ↓ or L1 / R1", value: "Change channel (full screen)")
-                    LabeledContent("A", value: "Banner with now and next; ←→ then A for Channels, Favorite, Audio, Subtitles, Fit")
+                    LabeledContent("A", value: "Banner with now and next; ←→ then A for Channels, Quad box, Favorite, Audio, Subtitles, Fit")
                     LabeledContent("X", value: "Channel list over the video")
                     LabeledContent("Y", value: "Last channel")
                     LabeledContent("B", value: "Back to the corner preview")
+                }
+
+                Section("Quad box (Live TV, experimental)") {
+                    LabeledContent("D-pad", value: "Move between boxes; the highlighted box has the sound")
+                    LabeledContent("A", value: "That box full screen; A again back to the quad box")
+                    LabeledContent("X", value: "Channel list for that box")
+                    LabeledContent("L1 / R1", value: "Change that box's channel")
+                    LabeledContent("Y", value: "Swap it into the big (first) box")
+                    LabeledContent("R3", value: "Layout: 2×2 · 1 + 3 · Side by side")
+                    LabeledContent("B", value: "Leave for normal full screen on that channel")
                 }
 
                 Section("Browser controls") {

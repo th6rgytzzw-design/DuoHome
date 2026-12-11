@@ -189,6 +189,102 @@ struct LiveNowNext: View {
     }
 }
 
+/// The channel list over full-screen video (and the quad box's channel picker): the group's
+/// name with ←/→, its channels with what's on now, and controller hints.
+struct LiveChannelListPanel: View {
+    /// Shown before the group's name ("Box 2").
+    var label: String? = nil
+    let group: LiveGroup
+    let channels: [LiveChannel]
+    let focus: Int
+    let date: Date
+    /// Channels marked with a speaker.
+    let playing: Set<Int>
+    let controllerConnected: Bool
+    let hints: [(glyph: String, text: String)]
+    let width: CGFloat
+    let onTap: (Int) -> Void
+
+    @EnvironmentObject private var store: LiveTVStore
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            if let label {
+                Text(label)
+                    .font(.system(size: 12, weight: .heavy, design: .rounded))
+                    .foregroundStyle(Theme.text.opacity(0.6))
+                    .textCase(.uppercase)
+            }
+            HStack(spacing: 8) {
+                if controllerConnected { ButtonGlyph("←").foregroundStyle(Theme.text.opacity(0.6)) }
+                Image(systemName: group.symbol)
+                Text(group.title)
+                    .font(.system(size: 18, weight: .heavy, design: .rounded))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.7)
+                if controllerConnected { ButtonGlyph("→").foregroundStyle(Theme.text.opacity(0.6)) }
+                Spacer(minLength: 4)
+                Text("\(channels.count)")
+                    .font(.system(size: 13, weight: .semibold, design: .rounded).monospacedDigit())
+                    .foregroundStyle(Theme.text.opacity(0.6))
+            }
+            if channels.isEmpty {
+                Text(group == .favorites ? "No favorites yet. Press Y on a channel to add it." : "No channels here.")
+                    .font(.system(size: 14, weight: .medium, design: .rounded))
+                    .foregroundStyle(Theme.text.opacity(0.7))
+                    .padding(.vertical, 12)
+                Spacer(minLength: 0)
+            } else {
+                ScrollViewReader { proxy in
+                    ScrollView(.vertical, showsIndicators: false) {
+                        LazyVStack(spacing: 2) {
+                            ForEach(Array(channels.enumerated()), id: \.element.id) { index, channel in
+                                LiveChannelRow(channel: channel,
+                                               now: store.nowAndNext(for: channel, at: date).now,
+                                               date: date,
+                                               focused: index == focus,
+                                               favorite: store.isFavorite(channel),
+                                               playing: playing.contains(channel.id),
+                                               compact: true)
+                                    .id(channel.id)
+                                    .onAppear { store.requestEPG(for: channel) }
+                                    .onTapGesture { onTap(index) }
+                            }
+                        }
+                        .padding(.vertical, 4)
+                    }
+                    .onAppear {
+                        if channels.indices.contains(focus) { proxy.scrollTo(channels[focus].id, anchor: .center) }
+                    }
+                    .onChange(of: focus) { _, index in
+                        guard channels.indices.contains(index) else { return }
+                        withAnimation(.easeInOut(duration: 0.15)) { proxy.scrollTo(channels[index].id, anchor: .center) }
+                    }
+                    .onChange(of: group) { _, _ in
+                        guard channels.indices.contains(focus) else { return }
+                        proxy.scrollTo(channels[focus].id, anchor: .center)
+                    }
+                }
+            }
+            if controllerConnected {
+                HStack(spacing: 12) {
+                    ForEach(hints.indices, id: \.self) { index in
+                        Hint(glyph: hints[index].glyph, text: hints[index].text)
+                    }
+                }
+                .font(.system(size: 12, weight: .semibold, design: .rounded))
+                .foregroundStyle(Theme.text.opacity(0.75))
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
+            }
+        }
+        .padding(14)
+        .frame(width: width)
+        .frame(maxHeight: .infinity)
+        .glassEffect(.regular, in: .rect(cornerRadius: 26))
+    }
+}
+
 extension View {
     /// Reports where the corner preview goes, so the live player can draw the video there.
     func livePreviewSlot(_ player: LivePlayer, owner: String) -> some View {
