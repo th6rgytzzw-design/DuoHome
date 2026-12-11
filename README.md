@@ -28,7 +28,9 @@ Sideload `DuoHome.ipa` the same way you install your other apps (Sideloadly, Sid
 
 **Two files in each release (since Phase 11):**
 
-- `DuoHome.ipa` asks for the **HomeKit** entitlement, which the Smart Home tab needs. The build signs it ad hoc with that entitlement, so a sideloading tool that keeps an app's entitlements can ask your Apple ID for HomeKit when it re-signs it. Whether it does depends on the tool and on your account (free or paid). **Settings › Smart Home › HomeKit check** tells you if it worked.
+- `DuoHome.ipa` asks for the **HomeKit** entitlement, which the Smart Home tab needs. The build signs it ad hoc with that entitlement, so a sideloading tool that keeps an app's entitlements can ask your Apple ID for HomeKit when it re-signs it. **Settings › Smart Home › HomeKit check** tells you if it worked.
+  - **Which tools keep it:** [Impactor](https://github.com/claration/Impactor) (Windows, macOS or Linux, over USB) asks Apple for every capability the app's entitlements name, HomeKit included, and a free Apple ID can have HomeKit. Xcode does too. The first test (Dec 11, 2026) found the tool used then dropped it; SideStore and Sideloadly don't ask for HomeKit.
+  - Until HomeKit is there, the **Smart Home tab is hidden**; everything else works.
 - `DuoHome-without-HomeKit.ipa` is the same app without that signature, like every build before Phase 11. Use it if your sideloading tool refuses `DuoHome.ipa`. Everything except Smart Home works the same.
 
 ## 3. Add your apps and games
@@ -269,7 +271,7 @@ Tap a playlist or album (or press A) to open its songs in a floating window. Pic
 
 ## Smart Home (Apple Home)
 
-The **Smart Home** tab (between Music and Browser) shows your Apple Home through HomeKit, driven by the controller. It needs the HomeKit entitlement to survive sideloading (see "Install it"); if it didn't, the tab says so and **Settings › Smart Home › HomeKit check** shows what's missing.
+The **Smart Home** tab (between Music and Browser) shows your Apple Home through HomeKit, driven by the controller. It needs the HomeKit entitlement to survive sideloading (see "Install it"). Where it didn't, the tab is hidden and **Settings › Smart Home › HomeKit check** shows what's missing.
 
 The first time you open it, iOS asks to let DuoHome use your Home data.
 
@@ -352,7 +354,7 @@ Press **Menu** to open the Guide, then choose **Discord**. It opens Discord's ow
 | X | Manage the selected tile (Games); on Home, a movie's page (Details) or the game's or album's tab; on a movie or show page, download |
 | Y | Add, in Games, aimed at the shelf (App Store, installed apps, emulator games, GeForce NOW games); play, on a movie or show in Home; favorite, on a live channel |
 | L1 / R1 (or up / down) | Switch shelf in Games: All Games · Native · Cloud · Switch · PS2 · Wii · GameCube; in Smart Home, Scenes · rooms · Cameras |
-| L2 / R2 | Switch tabs: Home · Games · Watch · Music · Smart Home · Browser (in the Browser, L2/R2 click; use Menu) |
+| L2 / R2 | Switch tabs: Home · Games · Watch · Music · Smart Home (when HomeKit works) · Browser (in the Browser, L2/R2 click; use Menu) |
 | ← / → | In Smart Home, dim the highlighted light; on a movie page, → from Play reaches Open on Letterboxd |
 | Right stick | Scroll a movie's or show's page (and the Browser) |
 | Right stick click | Search Watch or Music; change the layout in the quad box |

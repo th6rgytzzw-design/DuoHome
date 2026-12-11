@@ -503,7 +503,7 @@ struct SmartHomeUnavailableCard: View {
                 checkLine("Provisioning profile allows HomeKit", profile.map(\.allowsHomeKit))
             }
             .font(.system(size: 15, weight: .semibold, design: .rounded))
-            Text("Everything else in DuoHome works as normal. Settings › Smart Home › HomeKit check has the details.")
+            Text("Installing DuoHome.ipa with Impactor (from a computer) asks Apple for HomeKit, even on a free Apple ID. Everything else in DuoHome works as normal. Settings › Smart Home › HomeKit check has the details.")
                 .font(.system(size: 14, weight: .medium, design: .rounded))
                 .foregroundStyle(Theme.text.opacity(0.7))
             Button(action: onTryAnyway) {

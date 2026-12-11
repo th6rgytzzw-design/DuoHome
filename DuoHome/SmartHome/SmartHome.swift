@@ -617,6 +617,9 @@ enum HomeKitCheck {
         return (value as? Bool) ?? ((value as? NSNumber)?.boolValue ?? false)
     }
 
+    /// The same, worked out once (the signature doesn't change while DuoHome runs).
+    static let inThisCopy: Bool? = signatureHasHomeKit()
+
     /// The team the signature names (`com.apple.developer.team-identifier`), if any.
     static var signatureTeam: String? { signatureValue("com.apple.developer.team-identifier") as? String }
 

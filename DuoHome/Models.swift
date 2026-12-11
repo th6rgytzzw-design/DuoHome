@@ -359,6 +359,13 @@ enum AppSection: Int, CaseIterable, Identifiable {
     /// Tab order, for L2/R2, the tab pills and the Guide.
     static var allCases: [AppSection] { [.home, .games, .watch, .music, .smartHome, .browser] }
 
+    /// The tabs that show. Smart Home is left out when this copy of DuoHome plainly has no
+    /// HomeKit (sideloading dropped the entitlement, as the first Phase 11 test found);
+    /// Settings › Smart Home still has the HomeKit check.
+    static var shown: [AppSection] {
+        allCases.filter { $0 != .smartHome || HomeKitCheck.inThisCopy != false }
+    }
+
     var id: Int { rawValue }
 
     var title: String {

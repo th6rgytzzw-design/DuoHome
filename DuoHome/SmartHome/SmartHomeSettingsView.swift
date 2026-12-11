@@ -77,7 +77,7 @@ struct SmartHomeSettingsView: View {
         } header: {
             Text("HomeKit check")
         } footer: {
-            Text("HomeKit needs the HomeKit entitlement in DuoHome's signature. DuoHome.ipa asks for it; whether it survives depends on the tool you sideload with and your Apple ID (free or paid). If DuoHome.ipa won't install, use DuoHome-without-HomeKit.ipa from the same release: everything but Smart Home works the same.")
+            Text("HomeKit needs the HomeKit entitlement in DuoHome's signature. DuoHome.ipa asks for it, but the tool you sideload with has to ask Apple for it too: Impactor (from a computer) does, SideStore and Sideloadly don't. A free Apple ID can have HomeKit. Until it's there, the Smart Home tab stays hidden. If DuoHome.ipa won't install, use DuoHome-without-HomeKit.ipa from the same release: everything but Smart Home works the same.")
         }
         .id(checkedAt)
     }
@@ -88,7 +88,7 @@ struct SmartHomeSettingsView: View {
             return "HomeKit works: \(smartHome.homes.count == 1 ? "1 home" : "\(smartHome.homes.count) homes"), \(accessories) accessories."
         }
         if signature == false || profile?.allowsHomeKit == false {
-            return "Sideloading dropped the HomeKit entitlement, so the Smart Home tab can't reach Apple Home in this copy."
+            return "Sideloading dropped the HomeKit entitlement, so the Smart Home tab is hidden in this copy. Installing DuoHome.ipa with Impactor (from a computer) asks Apple for HomeKit, even on a free Apple ID."
         }
         if smartHome.started && smartHome.authorization.contains(.determined) && !smartHome.isAuthorized {
             return "The entitlement is there; allow DuoHome in Settings › Privacy & Security › HomeKit."

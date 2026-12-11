@@ -505,7 +505,7 @@ Up to four live channels on screen at once, for watching several games together.
 - **Space:** Settings › Downloads shows space used and free; a 4K remux bigger than your free space should say there isn't room.
 - Normal streaming of a title you haven't downloaded still works, with Fit/Fill/Stretch and the Audio/Subtitles lists.
 
-## Phases 11 and 12, built together ✅ Built (Dec 11, 2026; waiting for testing on the Duo)
+## Phases 11 and 12, built together ✅ Downloads in the Guide and Letterboxd tested and working (Dec 11, 2026); Smart Home waits for HomeKit
 
 The user chose (Dec 11, 2026) to build Phase 11 (Smart Home) and Phase 12 (Letterboxd) in the same round, plus **downloads in the Guide** (below). Phase 11 starts with its quick HomeKit test; if that test shows sideloading drops the HomeKit entitlement, the Smart Home tab waits and the rest goes ahead. If everything doesn't fit in one session, the order is: downloads in the Guide, then Letterboxd, then Smart Home.
 
@@ -525,6 +525,12 @@ The user chose (Dec 11, 2026) to build Phase 11 (Smart Home) and Phase 12 (Lette
 - **Movie mode:** make two scenes in the Home app (say "Movie": lights dimmed, and "Movie over"). Settings › Smart Home › Movie mode: turn it on and pick them. Play a movie: the first scene runs; close the player: the second runs about 6 seconds later. Play an episode through to the next one: the lights shouldn't change in between. Live TV full screen does the same (turn "Live TV full screen counts too" off to stop that).
 - Everything else still works: the Watch rows and pages, downloads, Live TV, the Browser.
 
+**First test on the Duo (Dec 11, 2026):** downloads in the Guide and Letterboxd worked. The HomeKit check said **Signed with HomeKit: No** and **Profile allows HomeKit: No**, with HomeKit access Allowed: the sideloading tool dropped the entitlement, so, as planned, the Smart Home tab waits and the rest goes ahead.
+
+- **What changed after the test:** the Smart Home tab is now hidden (from L2/R2, the tab pills and the Guide) when this copy's signature plainly lacks HomeKit; Settings › Smart Home › HomeKit check stays, and points to Impactor.
+- **Next try for HomeKit:** install `DuoHome.ipa` with **Impactor** (github.com/claration/Impactor) from the Windows laptop over USB. Impactor reads the app's entitlements and asks Apple to turn on every capability they name on the App ID, skipping only a short list of ones free accounts can't have (HomeKit isn't on it; checked in its source, `plume_core/src/developer/v1/capabilities.rs`). Apple's capability table lists HomeKit for free Apple Developer accounts too. Then run the HomeKit check again: both lines should say Yes, and the tab appears. SideStore and Sideloadly don't ask for HomeKit (NX2Apple's notes on entitlements say the same for the memory entitlement).
+- **If that doesn't work either:** Xcode on the Mac mini with your Apple ID (Personal Team) can sign it with HomeKit. Without HomeKit at all, a later version could reach the WiZ bulbs directly on the local network and run Apple Home scenes through Shortcuts, with no entitlement; cameras would need Scrypted's own web view.
+
 ### Downloads in the Guide (asked for Dec 11, 2026)
 
 While a movie or episode is downloading, the Guide (Menu) shows a **current downloads** card at the top, above the Apple Music Now Playing card. It only shows while something is actively downloading; when nothing is, it's gone.
@@ -541,7 +547,7 @@ While a movie or episode is downloading, the Guide (Menu) shows a **current down
 - **The card:** poster, title, detail line, a progress bar, "34% · About 12 min left" (to the nearest 5 minutes past an hour). It ticks every second. Its group header reads "Downloading".
 - **The root:** a `downloadsActive` flag, fed from `Downloads.$items` (only when something starts or stops downloading, so progress doesn't redraw the root). When rows come or go with the Guide open, the highlight stays on the same row (or, if the highlighted card went away, the row that took its place); this replaced the Now Playing-only adjustment. A, or tapping the card, closes the Guide and opens the first title's page.
 
-## Phase 11: Smart Home ✅ Built with Phase 12 (waiting for the HomeKit check on the Duo)
+## Phase 11: Smart Home ✅ Built with Phase 12 (waiting for HomeKit: the first install dropped the entitlement)
 
 A tab for the apartment's Apple Home setup, driven by the controller. (Needs a name that doesn't clash with the Home tab: "Rooms" or "Smart Home".)
 
@@ -564,7 +570,7 @@ A tab for the apartment's Apple Home setup, driven by the controller. (Needs a n
 - **Movie mode** (Settings › Smart Home): on/off, a scene for "starts playing" and one for "stops", and "Live TV full screen counts too" (on by default). The video player and Live TV full screen (or the quad box) report playing; the start scene runs once per stretch of watching, and the stop scene 6 seconds after the last one stops, cancelled if something starts again. If movie mode is set up, HomeKit starts at launch so scenes can run right away.
 - **Tabs:** `AppSection.smartHome` keeps the old raw values (it's new at the end) and a custom `allCases` puts it before the Browser. It has its own wallpaper slot, starting from Home's.
 
-## Phase 12: Letterboxd ✅ Built with Phase 11 (waiting for testing on the Duo)
+## Phase 12: Letterboxd ✅ Tested and working (Dec 11, 2026)
 
 The user rates movies on Letterboxd. Their own rating goes on movie pages, and a button opens the film on Letterboxd for the community average.
 
@@ -679,7 +685,7 @@ Asked for on Dec 11, 2026: a Store page for finding new games to play with a con
 
 ## Test results (Dec 10, 2026)
 
-- Phases 11 and 12 (Dec 11, 2026): built and building on GitHub Actions; not tested on the Duo yet. The build's signature carries the HomeKit entitlement; whether sideloading keeps it is the first thing to check.
+- Phases 11 and 12 (Dec 11, 2026): downloads in the Guide and Letterboxd worked on the Duo. HomeKit check: signed with HomeKit No, profile allows HomeKit No, HomeKit access Allowed. The sideloading tool dropped the entitlement; Smart Home waits (next: install with Impactor).
 
 - Bundle ID launch (`com.apple.mobilesafari`): **works** on the user's iPhone Duo.
 - Universal "DuoHome Open" shortcut with Shortcut Input: **fails**. "Open app failed because no app was specified."

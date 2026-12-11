@@ -30,7 +30,7 @@ struct RootView: View {
         // under it whenever a song is loaded (playing or paused).
         var rows: [GuideRow] = downloadsActive ? [.downloads] : []
         if music.nowPlaying != nil { rows.append(.nowPlaying) }
-        rows += AppSection.allCases.map { GuideRow.section($0) } + [.discord, .discordApp]
+        rows += AppSection.shown.map { GuideRow.section($0) } + [.discord, .discordApp]
         rows += recent.map { GuideRow.recent($0) }
         rows += [.add, .settings]
         return rows
@@ -316,7 +316,7 @@ struct RootView: View {
     }
 
     private func switchSection(by delta: Int) {
-        let all = AppSection.allCases
+        let all = AppSection.shown
         guard let i = all.firstIndex(of: nav.section) else { return }
         switchSection(to: all[(i + delta + all.count) % all.count])
     }

@@ -250,7 +250,7 @@ struct SettingsView: View {
                     LabeledContent("X", value: "Details or see all (Home), manage (Games), refresh (Watch)")
                     LabeledContent("Y", value: "Add (Games), play (Home, Watch), favorite (Live TV), pause (Music), subtitles (player)")
                     LabeledContent("L1 / R1", value: "Games shelves (All Games · Native · Cloud · Switch · PS2 · Wii · GameCube), seasons, skip tracks, Smart Home rooms")
-                    LabeledContent("L2 / R2", value: "Home · Games · Watch · Music · Smart Home · Browser")
+                    LabeledContent("L2 / R2", value: "Home · Games · Watch · Music · Smart Home (when HomeKit works) · Browser")
                     LabeledContent("Right stick", value: "Scroll movie and show pages (and the Browser)")
                     LabeledContent("Right stick click", value: "Search Watch or Music")
                     LabeledContent("↑ from the top of Watch", value: "For You · Live TV · TV Guide · All Movies · All Shows · Search")
