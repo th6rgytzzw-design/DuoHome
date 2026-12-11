@@ -216,7 +216,8 @@ private struct CloudHero: View {
         VStack(alignment: .leading, spacing: compact ? 8 : 12) {
             if let item {
                 HStack(spacing: 10) {
-                    Label("GeForce NOW", systemImage: "cloud.fill")
+                    Label(item.cloudStore.isEmpty ? "GeForce NOW" : "GeForce NOW · \(GFNGame.storeName(item.cloudStore))",
+                          systemImage: "cloud.fill")
                         .font(.system(size: 13, weight: .semibold, design: .rounded))
                         .padding(.horizontal, 11)
                         .padding(.vertical, 6)

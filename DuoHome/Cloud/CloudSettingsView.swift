@@ -19,6 +19,7 @@ struct CloudSettingsView: View {
     @State private var testName = ""
     @State private var testStoreID = ""
     @State private var storeOnly = CloudGear.storeOnlyFallback
+    @State private var firstStore = CloudGear.firstStore
     @State private var testMessage: String?
 
     private var cloudGames: [LauncherItem] { store.items(in: .category(.cloud)) }
@@ -83,6 +84,15 @@ struct CloudSettingsView: View {
                         Label("Use the direct-launch link", systemImage: "arrow.uturn.backward")
                     }
                 }
+                Picker("Store to pick first", selection: Binding(
+                    get: { firstStore },
+                    set: { value in
+                        firstStore = value
+                        CloudGear.firstStore = value
+                    }
+                )) {
+                    ForEach(GFNGame.storeOrder, id: \.self) { Text($0).tag($0) }
+                }
                 Toggle("Games without a game-id: store-only link", isOn: Binding(
                     get: { storeOnly },
                     set: { value in
@@ -102,7 +112,7 @@ struct CloudSettingsView: View {
             } header: {
                 Text("Link pattern")
             } footer: {
-                Text("Every cloud game without its own Quick Launch link uses this. The default starts the game straight away: GeForce NOW's direct-launch address, opened in CloudGear. It needs the game's store (from NVIDIA's list) and its game-id (paste the game's GeForce NOW link in Cloud › X). Turn on the store-only link if \"Direct launch with just the store copy\" starts a game in the tester below; games without a game-id then use it. {name} is the game's name, {id} its GeForce NOW game-id (from its link), {cms} the ID of the store copy you play (from NVIDIA's list; pick the store in Cloud › X). {gfn} is its GeForce NOW link, encoded to go after ?url=. {enc:…} fills in what's inside and encodes it as a whole, for building an address after ?url=. Leave this empty to just open CloudGear.")
+                Text("Every cloud game without its own Quick Launch link uses this. The default starts the game straight away: GeForce NOW's direct-launch address, opened in CloudGear. It needs the store copy you own: picked from NVIDIA's list when you add a game (\"Store to pick first\" decides which when it's on several stores; change one game in Cloud › X). With the store-only link on, that's all a game needs. A game with its GeForce NOW link pasted in uses the full link. NVIDIA's list has no Xbox or Game Pass copies; for those, see the tester below. {name} is the game's name, {id} its GeForce NOW game-id (from its link), {cms} the ID of the store copy you play (from NVIDIA's list; pick the store in Cloud › X). {gfn} is its GeForce NOW link, encoded to go after ?url=. {enc:…} fills in what's inside and encodes it as a whole, for building an address after ?url=. Leave this empty to just open CloudGear.")
             }
 
             linkTester
@@ -198,6 +208,9 @@ struct CloudSettingsView: View {
                         Text("\(variant.store) · \(variant.id)").tag(variant.id)
                     }
                 }
+                TextField("Or another store copy ID", text: $testStoreID)
+                    .keyboardType(.numberPad)
+                    .font(.footnote)
             }
             HStack {
                 TextField("GeForce NOW game link", text: $testLink)
@@ -228,7 +241,7 @@ struct CloudSettingsView: View {
         } header: {
             Text("Link tester")
         } footer: {
-            Text("The first link is the one cloud games use: it starts the game. The rest are the other forms tried while finding it, kept for checking if GeForce NOW or CloudGear changes. Pick a game and the store you own it on; its game-id comes from GeForce NOW's catalog, or paste the game's GeForce NOW link.")
+            Text("The first link (with the game-id) and the second (store copy only) are the ones cloud games use; both start a game when the store copy is one you own. For an Xbox or Game Pass game, which NVIDIA's list has no copy of: paste its GeForce NOW link and Try the two \"just the game-id\" links. The rest are forms tried while finding these, kept for checking if GeForce NOW or CloudGear changes.")
         }
         .onChange(of: testLink) { _, text in
             if let storeID = CloudGear.storeID(from: text) { testStoreID = storeID }

@@ -27,15 +27,29 @@ struct GFNGame: Identifiable, Hashable, Codable {
     /// Every store copy, in the list's order.
     let variants: [GFNVariant]
 
-    /// Steam first, then Epic, Xbox and the rest; available copies before ones under maintenance.
+    /// The stores a game can be listed under, in the order they're picked when you haven't
+    /// chosen one (Settings › Cloud's "Store to pick first" goes ahead of them all).
+    static let storeOrder = ["Steam", "EA app", "Epic", "Ubisoft Connect", "GOG"]
+
+    /// The copy to use when adding a game: your first-choice store, then `storeOrder`; available
+    /// copies before ones under maintenance.
     static func preferred(_ variants: [GFNVariant]) -> GFNVariant? {
-        let order = ["steam", "epic", "xbox", "ubisoft", "ea", "battle", "gog"]
+        let first = UserDefaults.standard.string(forKey: "cloud.firstStore") ?? "Steam"
         func rank(_ variant: GFNVariant) -> Int {
-            let store = variant.store.lowercased()
-            let index = order.firstIndex { store.contains($0) } ?? order.count
+            let index = variant.store == first ? -1 : (storeOrder.firstIndex(of: variant.store) ?? storeOrder.count)
             return (variant.available ? 0 : 100) + index
         }
         return variants.min { rank($0) < rank($1) }
+    }
+
+    /// NVIDIA's list still says Origin for EA's store.
+    static func storeName(_ raw: String) -> String {
+        let trimmed = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+        switch trimmed.lowercased() {
+        case "": return "GeForce NOW"
+        case "origin", "ea", "ea app": return "EA app"
+        default: return trimmed
+        }
     }
 
     var subtitle: String {
@@ -67,7 +81,7 @@ final class GFNCatalog: ObservableObject {
     /// The merged catalog, as DuoHome's own JSON.
     private static var cacheURL: URL {
         FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0]
-            .appendingPathComponent("gfn-catalog-v2.json")
+            .appendingPathComponent("gfn-catalog-v3.json")
     }
 
     /// Where the list came from, for Settings › Cloud.
@@ -187,7 +201,7 @@ final class GFNCatalog: ObservableObject {
             let key = fold(title)
             let available = (entry.status ?? "AVAILABLE").uppercased() == "AVAILABLE"
             let store = entry.store?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
-            let variant = GFNVariant(id: id, store: store.isEmpty ? "GeForce NOW" : store, available: available)
+            let variant = GFNVariant(id: id, store: GFNGame.storeName(store), available: available)
             if var group = grouped[key] {
                 group.variants.append(variant)
                 if group.publisher == nil { group.publisher = entry.publisher }

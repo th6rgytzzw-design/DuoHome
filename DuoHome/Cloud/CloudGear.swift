@@ -21,6 +21,14 @@ enum CloudGear {
         static let bundleID = "cloud.bundleID"
         static let linkPattern = "cloud.linkPattern"
         static let storeOnly = "cloud.storeOnlyFallback"
+        static let firstStore = "cloud.firstStore"
+    }
+
+    /// The store whose copy is picked when adding a game listed on several (read by
+    /// `GFNGame.preferred`). A game's own store can still be changed in Cloud › X.
+    static var firstStore: String {
+        get { UserDefaults.standard.string(forKey: Keys.firstStore) ?? "Steam" }
+        set { UserDefaults.standard.set(newValue, forKey: Keys.firstStore) }
     }
 
     /// CloudGear's bundle ID (changeable in Settings in case a sideloaded copy uses another).
@@ -37,14 +45,14 @@ enum CloudGear {
     static let directLaunchPattern =
         "\(CloudGear.scheme)://open?url={enc:https://play.geforcenow.com/mall/#?cmsId={cms}&launchSource=External&shortName=&parentGameId={id}}"
 
-    /// The direct launch with just the store copy (no game-id). Untested when written: used for
-    /// games without a game-id only once "store-only" is turned on in Settings › Cloud.
+    /// The direct launch with just the store copy (no game-id). Tested on the Duo (Dec 11, 2026):
+    /// starts a game owned on Steam with its Steam copy. A copy you don't own doesn't start.
     static let storeOnlyPattern =
         "\(CloudGear.scheme)://open?url={enc:https://play.geforcenow.com/mall/#?cmsId={cms}&launchSource=External}"
 
-    /// Games without a game-id try `storeOnlyPattern` (turned on once it's been seen to work).
+    /// Games without a game-id use `storeOnlyPattern`. On unless turned off in Settings › Cloud.
     static var storeOnlyFallback: Bool {
-        get { UserDefaults.standard.bool(forKey: Keys.storeOnly) }
+        get { UserDefaults.standard.object(forKey: Keys.storeOnly) as? Bool ?? true }
         set { UserDefaults.standard.set(newValue, forKey: Keys.storeOnly) }
     }
 
@@ -309,7 +317,11 @@ enum CloudGear {
             Candidate(pattern: "\(open){gfn}",
                       note: "The game's page (tested: shows the page, not the game)"),
             Candidate(pattern: storeOnlyPattern,
-                      note: "Direct launch with just the store copy (no game-id needed)"),
+                      note: "Direct launch with just the store copy (tested: starts a Steam game you own)"),
+            Candidate(pattern: "\(open){enc:\(mall)#?cmsId=&launchSource=External&shortName=&parentGameId={id}}",
+                      note: "Direct launch with just the game-id, so GeForce NOW picks your copy (for Xbox and Game Pass)"),
+            Candidate(pattern: "\(open){enc:\(mall)#?launchSource=External&parentGameId={id}}",
+                      note: "The same, without an empty store copy"),
             Candidate(pattern: "\(open){enc:\(mall)#?cmsId={cms}&launchSource=GeForceNOW}",
                       note: "Direct launch, as if from GeForce NOW itself"),
             Candidate(pattern: "\(open){enc:\(mall)#/streamer?cmsId={cms}&launchSource=External&shortName=&parentGameId={id}}",

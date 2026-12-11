@@ -104,9 +104,9 @@ The **Cloud** tab holds your GeForce NOW games. They play in **CloudGear**, whic
 
 How it works: CloudGear opens web addresses given as `cloudgear://open?url=…`, and GeForce NOW starts a game from an address with the ID of the **store copy** you play (Steam, Epic…) and the game's **game-id**.
 
-- **Store:** filled in from NVIDIA's list when you add a game (Steam first when it's on several). If you own it elsewhere, press **X** on the game and change **Store**.
-- **Game-id:** NVIDIA's public list doesn't have it, so paste it once per game: in CloudGear (or on play.geforcenow.com), open the game's page and copy its address or share link (it has `game-id=` in it), then in DuoHome press **X** on the game and paste it in "GeForce NOW game link".
-- **Until then** the game just opens CloudGear, and the hero says what's missing. If the tester shows that the store copy alone is enough ("Direct launch with just the store copy"), turn on **Settings › Cloud › store-only link** and games without a game-id start straight away too.
+- **Store:** the copy you own has to be the one DuoHome launches. It's filled in from NVIDIA's list when you add a game; for a game on several stores, **Settings › Cloud › Store to pick first** decides (Steam by default). To change one game, press **X** on it and pick its **Store**. The hero shows which store a game uses ("GeForce NOW · Steam").
+- **That's enough for most games:** the store copy alone starts the game (tested with a Steam game). A game with its GeForce NOW link pasted in (**X** › "GeForce NOW game link", from the game's page; it has `game-id=` in it) uses the full link instead.
+- **Xbox and Game Pass games:** NVIDIA's list has no Xbox copies, so a game you own there (Hollow Knight through PC Game Pass, say) launches its Steam copy and fails. Until there's a fix, paste its GeForce NOW link and try the "just the game-id" links in Settings › Cloud's tester, or type its Xbox copy's ID in **X** › "Or another store copy ID" if you know it.
 - **Quick Launch link** (in **X**): a `cloudgear://` link or any web address, opened in CloudGear. It wins over the rest.
 - The hero under the game's logo says how it will open ("Starts straight away in CloudGear", or what's missing).
 

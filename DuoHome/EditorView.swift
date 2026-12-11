@@ -251,6 +251,10 @@ struct EditorView: View {
             .onChange(of: item.cloudCmsID) { _, id in
                 item.cloudStore = storeName(for: id) ?? item.cloudStore
             }
+            // A copy the list doesn't have (an Xbox or Game Pass copy, say), by its ID.
+            TextField("Or another store copy ID", text: $item.cloudCmsID)
+                .keyboardType(.numberPad)
+                .font(.footnote)
         }
     }
 
