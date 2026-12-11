@@ -67,7 +67,7 @@ struct AppearanceSettingsView: View {
             } header: {
                 Text("Wallpaper")
             } footer: {
-                Text("Shows behind Home when a tile has no cover art, behind Music when nothing is playing, and behind Movies & TV until a title's art loads. Dim fades it toward the background color so text stays easy to read.")
+                Text("Shows behind Home and Games when there's no cover art, behind Music when nothing is playing, behind Watch until a title's art loads, and around the Browser. Dim fades it toward the background color so text stays easy to read.")
             }
         }
         .navigationTitle("Appearance")

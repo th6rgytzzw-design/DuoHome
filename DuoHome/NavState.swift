@@ -22,13 +22,20 @@ struct PlaybackRequest: Identifiable, Equatable {
 
 /// App-wide navigation: which section is showing, what's presented on top, and the shared backdrop.
 final class NavState: ObservableObject {
-    @Published var section: AppSection = .home
+    @Published var section: AppSection = .home {
+        didSet { if section != oldValue { previousSection = oldValue } }
+    }
+    /// The tab you came from, so leaving the Browser with B goes back there.
+    private(set) var previousSection: AppSection = .home
+    /// The section wants every press, Menu and L2/R2 included (the Browser while its keyboard or
+    /// one of its menus is open).
+    @Published var sectionTakesAllInput = false
     @Published var editing: LauncherItem?
     @Published var showSettings = false
     @Published var showDiscord = false
     @Published var showGuide = false
     @Published var mediaRoute: MediaRoute?
-    /// Movies & TV search, shown full screen over everything.
+    /// Watch search, shown full screen over everything.
     @Published var showMediaSearch = false
     /// Apple Music search, full screen.
     @Published var showMusicSearch = false

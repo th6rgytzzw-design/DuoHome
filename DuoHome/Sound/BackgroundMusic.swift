@@ -25,12 +25,12 @@ final class BackgroundMusic: ObservableObject {
     /// through iOS's "other audio is playing" signal, which is more reliable than the Music
     /// app's own play state.
     enum Hush: Hashable {
-        case otherAudio, video, launch
+        case otherAudio, video, launch, web
     }
 
     /// What the music is doing, for Settings › Sound.
     enum Status: Equatable {
-        case off, preparing, playing, otherAudio, video, game, away, muted
+        case off, preparing, playing, otherAudio, video, web, game, away, muted
         case failed(String)
 
         var text: String {
@@ -40,6 +40,7 @@ final class BackgroundMusic: ObservableObject {
             case .playing: return "Playing"
             case .otherAudio: return "Paused while Apple Music or another app plays"
             case .video: return "Paused while a video plays"
+            case .web: return "Paused while a web page plays sound"
             case .game: return "Paused while a game is open"
             case .away: return "Paused while DuoHome is in the background"
             case .muted: return "Volume is at zero"
@@ -294,6 +295,7 @@ final class BackgroundMusic: ObservableObject {
         if hushes.contains(.launch) { return .game }
         if !appActive { return .away }
         if hushes.contains(.video) { return .video }
+        if hushes.contains(.web) { return .web }
         if hushes.contains(.otherAudio) { return .otherAudio }
         if targetVolume <= 0.001 { return .muted }
         return nil

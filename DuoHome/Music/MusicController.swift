@@ -25,6 +25,8 @@ struct MusicShelfItem: Identifiable {
     let subtitle: String
     let artwork: UIImage?
     let collection: MPMediaItemCollection
+    /// When a song from it was last played (Home's Recent Music row).
+    var lastPlayed: Date? = nil
 }
 
 /// Controls the system Music app (Apple Music): what's playing, artwork, play/pause/skip,
@@ -40,6 +42,9 @@ final class MusicController: ObservableObject {
     @Published private(set) var elapsed: Double = 0
     @Published private(set) var playlists: [MusicShelfItem] = []
     @Published private(set) var albums: [MusicShelfItem] = []
+    /// Recently played albums and playlists, newest first, for Home.
+    @Published private(set) var recent: [MusicShelfItem] = []
+    private var loadingRecent = false
 
     private var observers: [NSObjectProtocol] = []
     private var timer: Timer?
@@ -200,6 +205,74 @@ final class MusicController: ObservableObject {
                 collection: album
             )
         }
+    }
+}
+
+// MARK: - Recently played
+
+extension MusicController {
+    /// Rebuilds `recent` in the background: albums from your most recently played songs, plus
+    /// playlists ranked by their most recently played song (smart and Genius playlists are left
+    /// out, since they'd always look recent).
+    func loadRecent(limit: Int = 16) {
+        guard isAuthorized, !loadingRecent else { return }
+        loadingRecent = true
+        DispatchQueue.global(qos: .utility).async { [weak self] in
+            let items = Self.buildRecent(limit: limit)
+            DispatchQueue.main.async {
+                self?.recent = items
+                self?.loadingRecent = false
+            }
+        }
+    }
+
+    private static func buildRecent(limit: Int) -> [MusicShelfItem] {
+        let size = CGSize(width: 400, height: 400)
+        let songs = (MPMediaQuery.songs().items ?? []).filter { $0.lastPlayedDate != nil }
+            .sorted { ($0.lastPlayedDate ?? .distantPast) > ($1.lastPlayedDate ?? .distantPast) }
+
+        var result: [MusicShelfItem] = []
+        var seenAlbums = Set<MPMediaEntityPersistentID>()
+        for song in songs {
+            guard result.count < limit, let played = song.lastPlayedDate else { break }
+            guard song.albumPersistentID != 0, seenAlbums.insert(song.albumPersistentID).inserted else { continue }
+            let query = MPMediaQuery.albums()
+            query.addFilterPredicate(MPMediaPropertyPredicate(value: NSNumber(value: song.albumPersistentID),
+                                                              forProperty: MPMediaItemPropertyAlbumPersistentID))
+            guard let album = query.collections?.first else { continue }
+            let item = album.representativeItem ?? song
+            result.append(MusicShelfItem(
+                id: "album-\(song.albumPersistentID)-\(item.albumTitle ?? "")",
+                kind: .album,
+                name: item.albumTitle ?? "Album",
+                subtitle: item.albumArtist ?? item.artist ?? "",
+                artwork: item.artwork?.image(at: size),
+                collection: album,
+                lastPlayed: played
+            ))
+        }
+
+        let lists = (MPMediaQuery.playlists().collections ?? []).compactMap { $0 as? MPMediaPlaylist }
+        var playlists: [MusicShelfItem] = []
+        for list in lists where list.count > 0 {
+            let attributes = list.playlistAttributes
+            if attributes.contains(.smart) || attributes.contains(.genius) { continue }
+            guard let played = list.items.compactMap(\.lastPlayedDate).max() else { continue }
+            playlists.append(MusicShelfItem(
+                id: "playlist-\(list.persistentID)",
+                kind: .playlist,
+                name: list.name ?? "Playlist",
+                subtitle: "Playlist · \(list.count) songs",
+                artwork: list.representativeItem?.artwork?.image(at: size),
+                collection: list,
+                lastPlayed: played
+            ))
+        }
+        playlists.sort { ($0.lastPlayed ?? .distantPast) > ($1.lastPlayed ?? .distantPast) }
+
+        let merged = (result + playlists.prefix(6))
+            .sorted { ($0.lastPlayed ?? .distantPast) > ($1.lastPlayed ?? .distantPast) }
+        return Array(merged.prefix(limit))
     }
 }
 

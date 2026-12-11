@@ -1,6 +1,7 @@
 import Combine
 import Foundation
 import GameController
+import QuartzCore
 
 enum PadButton: Equatable {
     case up, down, left, right
@@ -10,11 +11,28 @@ enum PadButton: Equatable {
     case menu, options
 }
 
+/// Both sticks, read once per screen refresh. x is right, y is down, each from -1 to 1.
+struct AnalogFrame {
+    var left: CGVector
+    var right: CGVector
+    /// Seconds since the previous frame.
+    var dt: CFTimeInterval
+}
+
 /// Turns any MFi / Xbox / PlayStation / Backbone-style controller into a stream of button presses,
 /// with key-repeat when a direction is held (d-pad or left stick).
+///
+/// It can also stream both sticks every frame (`analog`), for things that need a continuous
+/// position rather than steps, like the Browser's cursor. While that's on, the left stick only
+/// feeds the stream and stops sending up/down/left/right; the d-pad still does.
 final class ControllerInput: ObservableObject {
     @Published private(set) var controllerName: String?
     let events = PassthroughSubject<PadButton, Never>()
+    /// Stick values every frame while `setAnalogCapture(true)` is on.
+    let analog = PassthroughSubject<AnalogFrame, Never>()
+    private(set) var leftStickCaptured = false
+    private var displayLink: CADisplayLink?
+    private var lastFrame: CFTimeInterval = 0
 
     private var heldDirection: PadButton?
     private var repeatTimer: Timer?
@@ -42,6 +60,48 @@ final class ControllerInput: ObservableObject {
     deinit {
         observers.forEach { NotificationCenter.default.removeObserver($0) }
         repeatTimer?.invalidate()
+        displayLink?.invalidate()
+    }
+
+    // MARK: Analog stream
+
+    /// Starts or stops the per-frame stick stream, and hands the left stick to it.
+    func setAnalogCapture(_ on: Bool) {
+        guard on != leftStickCaptured else { return }
+        leftStickCaptured = on
+        if on {
+            lastFrame = 0
+            let link = CADisplayLink(target: DisplayLinkTarget { [weak self] link in self?.frame(link) },
+                                     selector: #selector(DisplayLinkTarget.tick(_:)))
+            link.preferredFrameRateRange = CAFrameRateRange(minimum: 60, maximum: 120, preferred: 120)
+            link.add(to: .main, forMode: .common)
+            displayLink = link
+        } else {
+            displayLink?.invalidate()
+            displayLink = nil
+        }
+        // A stick that was already held starts or stops counting as a direction.
+        if let pad = currentPad {
+            directionChanged(pad)
+        } else {
+            heldDirection = nil
+            stopRepeat()
+        }
+    }
+
+    private var currentPad: GCExtendedGamepad? {
+        GCController.current?.extendedGamepad
+            ?? GCController.controllers().lazy.compactMap { $0.extendedGamepad }.first
+    }
+
+    private func frame(_ link: CADisplayLink) {
+        let now = link.timestamp
+        let dt = lastFrame == 0 ? link.duration : min(now - lastFrame, 0.05)
+        lastFrame = now
+        guard let pad = currentPad else { return }
+        let left = CGVector(dx: CGFloat(pad.leftThumbstick.xAxis.value), dy: CGFloat(-pad.leftThumbstick.yAxis.value))
+        let right = CGVector(dx: CGFloat(pad.rightThumbstick.xAxis.value), dy: CGFloat(-pad.rightThumbstick.yAxis.value))
+        analog.send(AnalogFrame(left: left, right: right, dt: dt))
     }
 
     private func refresh() {
@@ -98,7 +158,7 @@ final class ControllerInput: ObservableObject {
     private func direction(of pad: GCExtendedGamepad) -> PadButton? {
         var x = pad.dpad.xAxis.value
         var y = pad.dpad.yAxis.value
-        if x == 0 && y == 0 {
+        if x == 0 && y == 0 && !leftStickCaptured {
             x = pad.leftThumbstick.xAxis.value
             y = pad.leftThumbstick.yAxis.value
         }
@@ -136,4 +196,12 @@ final class ControllerInput: ObservableObject {
         repeatTimer?.invalidate()
         repeatTimer = nil
     }
+}
+
+/// CADisplayLink keeps a strong reference to its target, so it gets this small object instead of
+/// the controller.
+private final class DisplayLinkTarget: NSObject {
+    let onTick: (CADisplayLink) -> Void
+    init(_ onTick: @escaping (CADisplayLink) -> Void) { self.onTick = onTick }
+    @objc func tick(_ link: CADisplayLink) { onTick(link) }
 }

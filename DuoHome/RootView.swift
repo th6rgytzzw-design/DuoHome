@@ -10,6 +10,7 @@ struct RootView: View {
     @EnvironmentObject private var nav: NavState
     @EnvironmentObject private var media: MediaLibrary
     @EnvironmentObject private var music: MusicController
+    @EnvironmentObject private var browser: BrowserModel
     @AppStorage("profileName") private var profileName = "Player 1"
 
     @State private var guideIndex = 0
@@ -19,7 +20,7 @@ struct RootView: View {
             .filter { $0.lastLaunched != nil }
             .sorted { ($0.lastLaunched ?? .distantPast) > ($1.lastLaunched ?? .distantPast) }
             .prefix(3)
-        var rows: [GuideRow] = [.section(.home), .section(.media), .section(.music), .discord, .discordApp]
+        var rows: [GuideRow] = AppSection.allCases.map { GuideRow.section($0) } + [.discord, .discordApp]
         rows += recent.map { GuideRow.recent($0) }
         rows += [.add, .settings]
         return rows
@@ -47,9 +48,11 @@ struct RootView: View {
                     .padding(.top, 10)
                     Group {
                         switch nav.section {
-                        case .home: LauncherSection()
-                        case .media: MediaBrowseView()
+                        case .home: HomeSummaryView()
+                        case .games: LauncherSection()
+                        case .watch: MediaBrowseView()
                         case .music: MusicView()
+                        case .browser: BrowserView()
                         }
                     }
                     .padding(.top, 10)
@@ -118,6 +121,7 @@ struct RootView: View {
                 .environmentObject(controller)
                 .environmentObject(media)
                 .environmentObject(music)
+                .environmentObject(browser)
         }
         .fullScreenCover(isPresented: $nav.showDiscord) {
             DiscordPanel()
@@ -158,6 +162,12 @@ struct RootView: View {
             return
         }
 
+        // The Browser's keyboard and menus use Menu and L2/R2 themselves.
+        if nav.sectionTakesAllInput && !nav.showGuide {
+            nav.sectionEvents.send(button)
+            return
+        }
+
         if nav.showGuide {
             switch button {
             case .up: moveGuide(by: -1)
@@ -170,8 +180,9 @@ struct RootView: View {
         }
 
         switch button {
-        case .l2: switchSection(by: -1)
-        case .r2: switchSection(by: 1)
+        // In the Browser, L2/R2 are mouse clicks; Menu (the Guide) is the way to another tab.
+        case .l2 where nav.section != .browser: switchSection(by: -1)
+        case .r2 where nav.section != .browser: switchSection(by: 1)
         case .menu: openGuide()
         case .options:
             Haptics.select()
@@ -193,7 +204,11 @@ struct RootView: View {
     }
 
     private func addTile() {
-        let category: ItemCategory? = nav.section == .home ? nil : .media
+        let category: ItemCategory?
+        switch nav.section {
+        case .watch, .music: category = .media
+        case .home, .games, .browser: category = nil
+        }
         nav.openAddApps(category: category)
     }
 

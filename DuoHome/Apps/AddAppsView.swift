@@ -1,7 +1,7 @@
 import SwiftUI
 import UIKit
 
-/// The Add screen (Y on Home, +, or the Guide). Three tabs:
+/// The Add screen (Y in Games, +, or the Guide). Three tabs:
 /// - App Store: search the store; apps are added with their real icon and bundle ID, so they
 ///   open instantly with no shortcut.
 /// - Installed: the apps on this iPhone, sideloaded ones included (nx2apple games, Kodi…).
@@ -158,7 +158,7 @@ struct AddAppsView: View {
                     title: app.name,
                     subtitle: app.seller ?? app.genre ?? "",
                     chip: shelf(for: key, fallback: app.suggestedCategory).singular,
-                    badge: adding.contains(key) ? "Adding…" : (isOnHome(bundleID: app.bundleID) ? "On Home" : nil),
+                    badge: adding.contains(key) ? "Adding…" : (isOnHome(bundleID: app.bundleID) ? "Added" : nil),
                     width: width,
                     focused: focused
                 ) {
@@ -181,7 +181,7 @@ struct AddAppsView: View {
                     title: app.name,
                     subtitle: app.bundleID,
                     chip: shelf(for: key, fallback: defaultCategory ?? app.suggestedCategory).singular,
-                    badge: adding.contains(key) ? "Adding…" : (isOnHome(bundleID: app.bundleID) ? "On Home" : nil),
+                    badge: adding.contains(key) ? "Adding…" : (isOnHome(bundleID: app.bundleID) ? "Added" : nil),
                     width: width,
                     focused: focused
                 ) {
@@ -287,7 +287,7 @@ struct AddAppsView: View {
         guard !adding.contains(key) else { return }
         if isOnHome(bundleID: app.bundleID) {
             Haptics.bump()
-            nav.showToast("\(app.name) is already on Home.")
+            nav.showToast("\(app.name) is already in Games.")
             return
         }
         let category = shelf(for: key, fallback: app.suggestedCategory)
@@ -313,7 +313,7 @@ struct AddAppsView: View {
         guard !adding.contains(key) else { return }
         if isOnHome(bundleID: app.bundleID) {
             Haptics.bump()
-            nav.showToast("\(app.name) is already on Home.")
+            nav.showToast("\(app.name) is already in Games.")
             return
         }
         let chosen = shelfChoice[key]
@@ -354,7 +354,7 @@ struct AddAppsView: View {
         }
         if exists {
             Haptics.bump()
-            nav.showToast("\(title) (\(console.title)) is already on Home.")
+            nav.showToast("\(title) (\(console.title)) is already in Games.")
             return
         }
         var item = LauncherItem(name: title, category: .game, method: .rewindBox, target: title)

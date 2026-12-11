@@ -57,7 +57,7 @@ struct MediaSearchView: View {
             let columns = Self.columns(for: gridWidth, landscape: landscape)
 
             ZStack {
-                HeroBackdrop(backdrop: backdrop, section: .media)
+                HeroBackdrop(backdrop: backdrop, section: .watch)
 
                 VStack(alignment: .leading, spacing: 14) {
                     topBar

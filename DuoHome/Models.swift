@@ -166,13 +166,12 @@ extension LauncherItem {
         launchCount = try c.decodeIfPresent(Int.self, forKey: .launchCount) ?? 0
     }
 
+    /// A new library's starter tiles. Kodi and Infuse aren't here any more because Watch plays
+    /// everything itself, and Discord lives in the Guide (Menu) instead of a tile.
     static var samples: [LauncherItem] {
         [
-            LauncherItem(name: "Infuse", category: .media, method: .url, target: "infuse://"),
-            LauncherItem(name: "Kodi", category: .media, method: .shortcut, target: "Open Kodi"),
             LauncherItem(name: "RewindBox", category: .emulator, method: .shortcut, target: "Open RewindBox"),
-            LauncherItem(name: "CloudGear", category: .game, method: .shortcut, target: "Open CloudGear"),
-            LauncherItem(name: "Discord", category: .app, method: .url, target: "discord://")
+            LauncherItem(name: "CloudGear", category: .game, method: .shortcut, target: "Open CloudGear")
         ]
     }
 }
@@ -285,7 +284,7 @@ enum Haptics {
         UISounds.shared.play(.back)
     }
 
-    /// Switching between Home, Movies & TV and Music.
+    /// Switching between tabs (Home, Games, Watch, Music, Browser).
     static func tab() {
         UISelectionFeedbackGenerator().selectionChanged()
         UISounds.shared.play(.tab)
@@ -300,24 +299,29 @@ enum Haptics {
 
 // MARK: - App sections
 
+/// The tabs along the top, in L2/R2 order.
 enum AppSection: Int, CaseIterable, Identifiable {
-    case home, media, music
+    case home, games, watch, music, browser
 
     var id: Int { rawValue }
 
     var title: String {
         switch self {
         case .home: return "Home"
-        case .media: return "Movies & TV"
+        case .games: return "Games"
+        case .watch: return "Watch"
         case .music: return "Music"
+        case .browser: return "Browser"
         }
     }
 
     var symbol: String {
         switch self {
         case .home: return "house.fill"
-        case .media: return "film.fill"
+        case .games: return "gamecontroller.fill"
+        case .watch: return "film.fill"
         case .music: return "music.note"
+        case .browser: return "safari.fill"
         }
     }
 }

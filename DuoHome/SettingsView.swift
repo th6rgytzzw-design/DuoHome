@@ -7,6 +7,7 @@ struct SettingsView: View {
     @EnvironmentObject private var controller: ControllerInput
     @EnvironmentObject private var media: MediaLibrary
     @EnvironmentObject private var music: MusicController
+    @EnvironmentObject private var browser: BrowserModel
     @Environment(\.dismiss) private var dismiss
 
     @AppStorage("profileName") private var profileName = "Player 1"
@@ -15,6 +16,7 @@ struct SettingsView: View {
     @State private var importMessage: String?
     @State private var steamGridKey = SteamGridDB.apiKey
     @State private var fillingArt = false
+    @State private var confirmClearBrowser = false
     @ObservedObject private var fetcher = ArtFetcher.shared
 
     private var musicStatus: String {
@@ -88,7 +90,7 @@ struct SettingsView: View {
                         EmptyView()
                     }
                 } header: {
-                    Text("Movies & TV (TorBox WebDAV)")
+                    Text("Watch (TorBox WebDAV)")
                 } footer: {
                     Text("For TorBox, keep the server as https://webdav.torbox.app, use the username torbox, and paste your TorBox API key as the password. Get a free TMDB key at themoviedb.org › Settings › API. Your password and keys are stored in the iOS Keychain.")
                 }
@@ -129,19 +131,48 @@ struct SettingsView: View {
                     Text("Music")
                 }
 
+                Section {
+                    TextField("Home page", text: $browser.homePage)
+                        .keyboardType(.URL)
+                        .textInputAutocapitalization(.never)
+                        .autocorrectionDisabled()
+                    Picker("Search with", selection: $browser.searchEngine) {
+                        ForEach(SearchEngine.allCases) { engine in
+                            Text(engine.title).tag(engine)
+                        }
+                    }
+                    Toggle("Open sites as desktop", isOn: $browser.desktopByDefault)
+                    Button("Clear history and website data", role: .destructive) { confirmClearBrowser = true }
+                } header: {
+                    Text("Browser")
+                } footer: {
+                    Text("The Browser keeps its own sign-ins, separate from the Discord panel. Bookmarks are in the Browser under X › Bookmarks. Desktop sites apply to new tabs; switch one tab with X › Request desktop site.")
+                }
+
                 Section("Controls") {
                     LabeledContent("D-pad / left stick", value: "Move")
                     LabeledContent("A", value: "Open / select")
                     LabeledContent("B", value: "Back / close")
-                    LabeledContent("X", value: "Manage (Home), refresh (Movies & TV)")
-                    LabeledContent("Y", value: "Add (Home), play (Movies & TV), pause (Music), subtitles (player)")
+                    LabeledContent("X", value: "See all (Home), manage (Games), refresh (Watch)")
+                    LabeledContent("Y", value: "Add (Games), play (Watch), pause (Music), subtitles (player)")
                     LabeledContent("L1 / R1", value: "Shelves, seasons, skip tracks")
-                    LabeledContent("L2 / R2", value: "Home · Movies & TV · Music")
-                    LabeledContent("Right stick click", value: "Search Movies & TV or Music")
+                    LabeledContent("L2 / R2", value: "Home · Games · Watch · Music · Browser")
+                    LabeledContent("Right stick click", value: "Search Watch or Music")
                     LabeledContent("X / Y in the player", value: "Audio / Subtitles list")
                     LabeledContent("↑ in the player", value: "Fit · Fill · Stretch")
                     LabeledContent("Menu (≡)", value: "Guide")
                     LabeledContent("View (⧉)", value: "Settings")
+                }
+
+                Section("Browser controls") {
+                    LabeledContent("Left stick", value: "Move the cursor")
+                    LabeledContent("Right stick", value: "Scroll")
+                    LabeledContent("L2 or A / R2", value: "Click / right-click")
+                    LabeledContent("L1 / R1", value: "Back / forward")
+                    LabeledContent("B", value: "Back, or leave the Browser")
+                    LabeledContent("Y / X", value: "Address bar / menu")
+                    LabeledContent("D-pad", value: "↑↓ scroll a screen, ←→ switch tabs")
+                    LabeledContent("Menu (≡)", value: "Guide (to leave the Browser)")
                 }
 
                 Section {
@@ -198,6 +229,9 @@ struct SettingsView: View {
             }
             .confirmationDialog("Replace your library with the sample tiles?", isPresented: $confirmReset, titleVisibility: .visible) {
                 Button("Replace library", role: .destructive) { store.resetToSamples() }
+            }
+            .confirmationDialog("Clear the Browser's history, cookies and sign-ins?", isPresented: $confirmClearBrowser, titleVisibility: .visible) {
+                Button("Clear", role: .destructive) { browser.clearBrowsingData() }
             }
         }
     }
