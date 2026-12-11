@@ -206,7 +206,7 @@ The guide is your provider's XMLTV file (`xmltv.php`). It downloads in the backg
 
 **One stream or two:** **Settings › Live TV › More than one stream at once** (on by default). With it on, DuoHome opens at most two streams: the next channel starts behind the one you're watching and swaps in once it plays, so there's no black gap, and the channel list over full-screen video previews the highlighted channel in a small window, so A switches to it at once. If a second stream turns out not to work, DuoHome falls back to one for that change. With it off, DuoHome only ever opens one stream: the preview and full screen share it, and changing channel closes the old stream before opening the new one. Turn it off if your plan allows one stream.
 
-**Stream format:** Automatic asks for MPEG-TS (`/live/…/<id>.ts`) unless your plan only allows HLS; you can pick either in Settings › Live TV.
+**Stream format:** Automatic asks for MPEG-TS (`/live/…/<id>.ts`) unless your plan only allows HLS; you can pick either in Settings › Live TV. **If channels show "couldn't be played" but work in other IPTV apps, switch Stream format to HLS (.m3u8)**: some providers' MPEG-TS streams don't play in DuoHome's player.
 
 Live TV lets go of its stream when DuoHome goes to the background and picks the channel up again when you come back.
 

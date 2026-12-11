@@ -373,7 +373,7 @@ Watch gains two more pills along the top, so it reads: For You (today's rows) ·
 - The pill reads **TV Guide** rather than "Guide", so it isn't confused with the Guide that Menu opens.
 - The corner preview belongs to the view that started it, so switching between Live TV and the TV Guide never stops the new one (SwiftUI can deliver the new view's appear before the old one's disappear).
 
-**What to check on the Duo (9b and 9c):**
+**What to check on the Duo (9b and 9c):** (with the user's provider, set Stream format to HLS first: MPEG-TS streams don't play, see Test results)
 
 - Settings › Live TV: paste your M3U link into the server box (or type the `http://…` address, username and password), then **Sign in and load channels**. The message should give a channel count, and Account should show Active, the expiry and "Up to 4" streams.
 - Watch: ↑ from the top reaches the pills. ←/→ and A switch between For You, Live TV and TV Guide; For You works as before (rows, Show all, R3 search, All Movies and All Shows from the pills).
@@ -525,4 +525,5 @@ Asked for on Dec 11, 2026: a Store page for finding new games to play with a con
 - Phase 7: **working** (desktop sites, the roomier Browser, hold B, Now Playing in the Guide, the Watch grids, Show all, 5-second details and the new rows). Four fixes found, listed at the top of Phase 8: space left under the Browser, X on Home should open details, the details page needs right-stick scrolling, and collection movies should show as posters (with the missing ones dimmed).
 - Phase 8: 8a **working** (Browser to the bottom edge, Home X → Details, right-stick scrolling, collection posters; Dec 11, 2026). Cloud: Steam games start in one press; other stores moved to Work in progress. Merged.
 - Cloud store test (Dec 11, 2026): the store-copy-only direct launch **starts** Phasmophobia (Steam). It **doesn't** start Apex Legends (EA app copy) or Hollow Knight (Game Pass; Steam copy only in NVIDIA's list). The game-id links weren't tried. Moved to Work in progress.
+- Phase 9b/9c, first look (Dec 11, 2026): the layout looks good, and Live TV and the TV Guide fill in from the user's provider. With the default stream format (Automatic, which means MPEG-TS `.ts`), **no channel played**: three channels failed in DuoHome, and the same three played in the UHF app. Switching **Settings › Live TV › Stream format to HLS (.m3u8) fixed it**. The rest of the 9b/9c checks are still to do.
 - CloudGear links (Dec 10, 2026): `cloudgear://` opens CloudGear; `cloudgear://open?url=<game's GeForce NOW link>` shows the game's page; `cloudgear://open?url=` + GeForce NOW's direct-launch address (store copy + game-id) **starts the game**. Every other form tried is "unsupported URL".
