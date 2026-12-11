@@ -221,7 +221,7 @@ Built in two parts on the `phase-7` branch: **7a** (the "Fix first" items) and *
 - The main page keeps the same row order while you're in Watch, and should be in a different order tomorrow.
 - A movie from a collection (say a Lord of the Rings film) shows "Part of …" on its page.
 
-## Phase 8: Fixes and Cloud 🔧 Built (Dec 10, 2026), waiting to be tested on the Duo
+## Phase 8: Fixes and Cloud 🔧 Built (Dec 10–11, 2026); Steam cloud games launch in one press, other stores moved to Work in progress
 
 Built in two parts on the `phase-8` branch, like Phase 7: **8a** (the four "Fix first" items) and **8b** (the Cloud tab). Both build on GitHub Actions; the PR to main waits for testing on the Duo.
 
@@ -357,6 +357,12 @@ The user rates movies on Letterboxd. Their own rating goes on movie pages, and a
 
 ## Work in progress
 
+- **Cloud games from stores other than Steam** (moved here from Phase 8, Dec 11, 2026): Steam games start in one press (Phasmophobia, store copy only). Apex Legends (owned on the EA app, set to its "Origin"/EA app copy) and Hollow Knight (owned through Xbox PC Game Pass; NVIDIA's list only has its Steam copy) don't start with the store-only link. Still to try, in Settings › Cloud's tester with the game's GeForce NOW link pasted:
+  - the full direct launch (game-id plus the EA app copy) for Apex;
+  - the two "just the game-id" links for Hollow Knight, in case GeForce NOW picks your own copy;
+  - for Game Pass, the Xbox copy's ID if it can be found (a streaming page address with `cmsId=` in it, for example), typed into Cloud › X › "Or another store copy ID".
+  - Other leads: GeForce NOW may need the EA or Xbox account linked first (it is, if the games play when started inside CloudGear); asking Bitwise Solutions how CloudGear's Quick Launch starts non-Steam games.
+  - **Workaround for now:** set the game's Quick Launch link (Cloud › X) to `cloudgear://`. Its own link wins, so it just opens CloudGear, where you pick its Quick Launch bookmark.
 - **Discord in the Guide:** a more seamless integration when you press Menu, rather than a separate tile or full-screen panel. Ideas to explore: a Discord row in the Guide with unread counts and your voice channel, and the web client as a side panel next to the current tab. Details to be decided.
 
 ## Test results (Dec 10, 2026)
@@ -371,4 +377,5 @@ The user rates movies on Letterboxd. Their own rating goes on movie pages, and a
 - Phase 6: the Browser works. Requesting desktop sites **doesn't** (Google and Reddit stay mobile); the fix is listed at the top of Phase 7.
 - Phase 7: **working** (desktop sites, the roomier Browser, hold B, Now Playing in the Guide, the Watch grids, Show all, 5-second details and the new rows). Four fixes found, listed at the top of Phase 8: space left under the Browser, X on Home should open details, the details page needs right-stick scrolling, and collection movies should show as posters (with the missing ones dimmed).
 - Phase 8: built (8a and 8b both build on GitHub Actions); not fully tested on the Duo yet. See Phase 8's "What to check on the Duo".
+- Cloud store test (Dec 11, 2026): the store-copy-only direct launch **starts** Phasmophobia (Steam). It **doesn't** start Apex Legends (EA app copy) or Hollow Knight (Game Pass; Steam copy only in NVIDIA's list). The game-id links weren't tried. Moved to Work in progress.
 - CloudGear links (Dec 10, 2026): `cloudgear://` opens CloudGear; `cloudgear://open?url=<game's GeForce NOW link>` shows the game's page; `cloudgear://open?url=` + GeForce NOW's direct-launch address (store copy + game-id) **starts the game**. Every other form tried is "unsupported URL".
