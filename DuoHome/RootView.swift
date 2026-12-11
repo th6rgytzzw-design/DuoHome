@@ -66,7 +66,6 @@ struct RootView: View {
                         switch nav.section {
                         case .home: HomeSummaryView()
                         case .games: LauncherSection()
-                        case .cloud: CloudSection()
                         case .watch: MediaBrowseView()
                         case .music: MusicView()
                         case .browser: BrowserView()
@@ -126,7 +125,8 @@ struct RootView: View {
 
                 if nav.showAddApps {
                     AddAppsView(startsWithControllerKeyboard: controller.controllerName != nil,
-                                defaultCategory: nav.addAppsCategory)
+                                defaultCategory: nav.addAppsCategory,
+                                console: nav.addAppsConsole)
                         .frame(width: size.width, height: size.height)
                         .transition(.opacity)
                         .zIndex(2)
@@ -261,13 +261,11 @@ struct RootView: View {
     }
 
     private func addTile() {
-        let category: ItemCategory?
         switch nav.section {
-        case .watch, .music: category = .media
-        case .cloud: category = .cloud
-        case .home, .games, .browser: category = nil
+        case .watch, .music: nav.openAddApps(category: .media)
+        case .games: nav.openAddApps(for: nav.currentGamesShelf)
+        case .home, .browser: nav.openAddApps(category: nil)
         }
-        nav.openAddApps(category: category)
     }
 
     // MARK: Guide

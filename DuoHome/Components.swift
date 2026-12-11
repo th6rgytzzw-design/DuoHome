@@ -222,28 +222,36 @@ struct ShelfPills: View {
     let onSelect: (Int) -> Void
 
     var body: some View {
-        ScrollView(.horizontal, showsIndicators: false) {
-            GlassEffectContainer(spacing: 8) {
-                HStack(spacing: 8) {
-                    if showShoulderHints { ButtonGlyph("L1").foregroundStyle(Theme.text.opacity(0.6)) }
-                    ForEach(shelves.indices, id: \.self) { i in
-                        let active = i == selected
-                        Button { onSelect(i) } label: {
-                            Text(shelves[i].title)
-                                .font(.system(size: 15, weight: active ? .bold : .medium, design: .rounded))
-                                .padding(.horizontal, 16)
-                                .padding(.vertical, 9)
-                                .pill(active: active)
+        // Scrolls to keep the selected shelf in view when the pills don't all fit.
+        ScrollViewReader { proxy in
+            ScrollView(.horizontal, showsIndicators: false) {
+                GlassEffectContainer(spacing: 8) {
+                    HStack(spacing: 8) {
+                        if showShoulderHints { ButtonGlyph("L1").foregroundStyle(Theme.text.opacity(0.6)) }
+                        ForEach(shelves.indices, id: \.self) { i in
+                            let active = i == selected
+                            Button { onSelect(i) } label: {
+                                Text(shelves[i].title)
+                                    .font(.system(size: 15, weight: active ? .bold : .medium, design: .rounded))
+                                    .padding(.horizontal, 16)
+                                    .padding(.vertical, 9)
+                                    .pill(active: active)
+                            }
+                            .buttonStyle(.plain)
+                            .id(i)
                         }
-                        .buttonStyle(.plain)
+                        if showShoulderHints { ButtonGlyph("R1").foregroundStyle(Theme.text.opacity(0.6)) }
                     }
-                    if showShoulderHints { ButtonGlyph("R1").foregroundStyle(Theme.text.opacity(0.6)) }
+                    .padding(.horizontal, 28)
+                    .padding(.vertical, 4)
                 }
-                .padding(.horizontal, 28)
-                .padding(.vertical, 4)
+            }
+            .scrollClipDisabled()
+            .onAppear { proxy.scrollTo(selected, anchor: .center) }
+            .onChange(of: selected) { _, index in
+                withAnimation(.easeInOut(duration: 0.25)) { proxy.scrollTo(index, anchor: .center) }
             }
         }
-        .scrollClipDisabled()
         .animation(.easeInOut(duration: 0.2), value: selected)
     }
 }
@@ -264,7 +272,7 @@ struct HeroDetails: View {
         VStack(alignment: .leading, spacing: compact ? 8 : 12) {
             if let item {
                 HStack(spacing: 10) {
-                    Label(item.console?.title ?? item.category.singular, systemImage: item.category.symbol)
+                    Label(chipLabel(for: item), systemImage: item.category.symbol)
                         .font(.system(size: 13, weight: .semibold, design: .rounded))
                         .padding(.horizontal, 11)
                         .padding(.vertical, 6)
@@ -284,6 +292,14 @@ struct HeroDetails: View {
                         .font(.system(size: compact ? 30 : 44, weight: .heavy, design: .rounded))
                         .lineLimit(1)
                         .minimumScaleFactor(0.5)
+                }
+                if item.method == .cloudGear {
+                    // How a cloud game will open: straight into it, or CloudGear and what's missing.
+                    let route = CloudGear.route(for: item)
+                    Label(CloudGear.routeDescription(for: item),
+                          systemImage: route == .ownLink || route == .pattern ? "bolt.fill" : "arrow.up.forward.app")
+                        .font(.system(size: 13, weight: .medium, design: .rounded))
+                        .foregroundStyle(Theme.text.opacity(0.7))
                 }
                 GlassEffectContainer(spacing: 12) {
                     HStack(spacing: 12) {
@@ -323,6 +339,14 @@ struct HeroDetails: View {
         .foregroundStyle(Theme.text)
         .frame(maxWidth: .infinity, alignment: .leading)
         .animation(.easeInOut(duration: 0.2), value: item?.id)
+    }
+
+    /// The console, "GeForce NOW · Steam" for a cloud game, or the kind of tile.
+    private func chipLabel(for item: LauncherItem) -> String {
+        if item.category == .cloud {
+            return item.cloudStore.isEmpty ? "GeForce NOW" : "GeForce NOW · \(GFNGame.storeName(item.cloudStore))"
+        }
+        return item.console?.title ?? item.category.singular
     }
 
     /// Same treatment as movie logos: grayscale in Dark, an ink silhouette in Light.
@@ -430,12 +454,21 @@ struct Hint: View {
 // MARK: - Misc
 
 struct EmptyShelfView: View {
+    var message: String? = nil
+
     var body: some View {
         HStack(spacing: 12) {
             Image(systemName: "tray")
                 .font(.system(size: 26, weight: .semibold))
-            Text("Nothing on this shelf yet")
-                .font(.system(size: 16, weight: .bold, design: .rounded))
+            VStack(alignment: .leading, spacing: 2) {
+                Text("Nothing on this shelf yet")
+                    .font(.system(size: 16, weight: .bold, design: .rounded))
+                if let message {
+                    Text(message)
+                        .font(.system(size: 13, weight: .medium, design: .rounded))
+                        .foregroundStyle(Theme.text.opacity(0.7))
+                }
+            }
         }
         .foregroundStyle(Theme.text)
         .padding(.horizontal, 18)

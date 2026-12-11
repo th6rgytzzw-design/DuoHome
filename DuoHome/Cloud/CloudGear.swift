@@ -90,6 +90,18 @@ enum CloudGear {
         return .app
     }
 
+    /// One line for the hero: how this cloud game will open.
+    static func routeDescription(for item: LauncherItem) -> String {
+        switch route(for: item) {
+        case .ownLink: return "Opens with its own link"
+        case .pattern: return "Starts straight away in CloudGear"
+        case .needsGameInfo:
+            let missing = missingInfo(for: item) ?? "its GeForce NOW link"
+            return "Opens CloudGear; add \(missing) (X) to start it straight away"
+        case .app: return "Opens CloudGear; pick it from Quick Launch"
+        }
+    }
+
     /// What a game is missing for the link pattern ("its GeForce NOW link", "its store"…), or nil.
     static func missingInfo(for item: LauncherItem) -> String? {
         let pattern = linkPattern

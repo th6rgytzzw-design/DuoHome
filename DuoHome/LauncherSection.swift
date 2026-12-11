@@ -1,7 +1,8 @@
 import SwiftUI
 import UIKit
 
-/// The Games section (the launcher): shelves, the selected game's details and the row of tiles.
+/// The Games section (the launcher): shelves (All Games, Native, Cloud, Switch, PS2, Wii,
+/// GameCube; L1/R1 move between them), the selected game's details and the row of tiles.
 struct LauncherSection: View {
     @EnvironmentObject private var store: LibraryStore
     @EnvironmentObject private var controller: ControllerInput
@@ -16,8 +17,8 @@ struct LauncherSection: View {
 
     private let shelves = Shelf.allShelves
     private var shelf: Shelf { shelves[shelfIndex] }
-    /// The Games shelf shows big box art and when you last played.
-    private var isGamesShelf: Bool { shelf == .category(.game) }
+    /// Game shelves show big box art and when you last played; Native shows app icons.
+    private var usesBoxArt: Bool { shelf != .native }
     private var visible: [LauncherItem] { store.items(in: shelf) }
 
     private var selectedIndex: Int? {
@@ -52,13 +53,13 @@ struct LauncherSection: View {
                 HeroDetails(
                     item: selectedItem,
                     logo: selectedItem.flatMap { store.art(for: $0, kind: .logo) },
-                    compact: short || isGamesShelf,
+                    compact: short || usesBoxArt,
                     onPlay: { if let item = selectedItem { launch(item) } },
                     onManage: { if let item = selectedItem { manage(item) } }
                 )
                 .padding(.horizontal, 28)
                 Group {
-                    if isGamesShelf {
+                    if usesBoxArt {
                         gamesRow(height: min(tile * 1.3, size.height * 0.5))
                     } else {
                         tileRow(tile: tile)
@@ -72,12 +73,31 @@ struct LauncherSection: View {
             .frame(width: size.width, height: size.height, alignment: .topLeading)
         }
         .onReceive(nav.sectionEvents) { handle($0) }
-        .onAppear { updateBackdrop() }
+        .onAppear {
+            takeShelfRequest()
+            nav.currentGamesShelf = shelf
+            updateBackdrop()
+        }
+        .onChange(of: nav.gamesShelfRequest) { _, _ in takeShelfRequest() }
         .onChange(of: selectedID) { _, _ in updateBackdrop() }
-        .onChange(of: shelfIndex) { _, _ in updateBackdrop() }
+        .onChange(of: shelfIndex) { _, _ in
+            nav.currentGamesShelf = shelf
+            updateBackdrop()
+        }
+        // Cloud games added before they had a store copy get one (no-op otherwise).
+        .task { await CloudGear.fillMissingIDs(in: store) }
         .onChange(of: store.items) { _, _ in updateBackdrop() }
         .onChange(of: scenePhase) { _, phase in
             if phase == .active { scrollTick += 1 }
+        }
+    }
+
+    /// Home's X on a game asks for its shelf.
+    private func takeShelfRequest() {
+        guard let request = nav.gamesShelfRequest else { return }
+        nav.gamesShelfRequest = nil
+        if let index = shelves.firstIndex(of: request), index != shelfIndex {
+            switchShelf(to: index)
         }
     }
 
@@ -125,12 +145,21 @@ struct LauncherSection: View {
             .scrollClipDisabled()
             .frame(height: tile * 1.2)
             .overlay(alignment: .leading) {
-                if list.isEmpty { EmptyShelfView().padding(.leading, 28) }
+                if list.isEmpty { EmptyShelfView(message: emptyMessage).padding(.leading, 28) }
             }
             .onAppear { scroll(proxy, animated: false) }
             .onChange(of: selectedID) { _, _ in scroll(proxy, animated: true) }
             .onChange(of: shelfIndex) { _, _ in scroll(proxy, animated: false) }
             .onChange(of: scrollTick) { _, _ in scroll(proxy, animated: true) }
+        }
+    }
+
+    /// What an empty shelf says.
+    private var emptyMessage: String {
+        switch shelf {
+        case .cloud: return "Press Y to add GeForce NOW games"
+        case .console(let console): return "Press Y to add \(console.title) games"
+        default: return "Press Y or tap + to add a game or app"
         }
     }
 
@@ -146,9 +175,11 @@ struct LauncherSection: View {
             ScrollView(.horizontal, showsIndicators: false) {
                 LazyHStack(alignment: .top, spacing: cardWidth * 0.14) {
                     ForEach(list) { item in
+                        let box = store.art(for: item, kind: .box)
                         GameBoxCard(
                             item: item,
-                            art: store.art(for: item, kind: .box) ?? store.art(for: item, kind: .tile),
+                            art: box ?? store.art(for: item, kind: .tile),
+                            artIsIcon: box == nil,
                             width: cardWidth,
                             selected: item.id == currentID,
                             launching: item.id == launchingID
@@ -169,7 +200,7 @@ struct LauncherSection: View {
             .scrollClipDisabled()
             .frame(height: height)
             .overlay(alignment: .leading) {
-                if list.isEmpty { EmptyShelfView().padding(.leading, 28) }
+                if list.isEmpty { EmptyShelfView(message: emptyMessage).padding(.leading, 28) }
             }
             .onAppear { scroll(proxy, animated: false) }
             .onChange(of: selectedID) { _, _ in scroll(proxy, animated: true) }
@@ -242,13 +273,10 @@ struct LauncherSection: View {
         Haptics.tick()
     }
 
-    /// Y: the Add screen (App Store, installed apps, RewindBox games), aimed at this shelf.
+    /// Y: the Add screen, aimed at this shelf (Cloud opens on GeForce NOW games, a console on
+    /// its emulator games, the rest on apps).
     private func startAdding() {
-        if case .category(let category) = shelf {
-            nav.openAddApps(category: category)
-        } else {
-            nav.openAddApps(category: nil)
-        }
+        nav.openAddApps(for: shelf)
     }
 
     private func manage(_ item: LauncherItem) {
@@ -277,11 +305,13 @@ struct LauncherSection: View {
     }
 }
 
-/// A game on the Games shelf (and in Cloud): portrait box art (or its tile art), with its console and when you
+/// A game on a Games shelf: portrait box art (or its icon, centered), with its console and when you
 /// last played it.
 struct GameBoxCard: View {
     let item: LauncherItem
     let art: UIImage?
+    /// The art is a square icon or tile, not box art: show it whole, centered.
+    var artIsIcon = false
     let width: CGFloat
     let selected: Bool
     let launching: Bool
@@ -302,7 +332,19 @@ struct GameBoxCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             ZStack {
-                if let art {
+                if let art, artIsIcon {
+                    // An app's icon on a blurred copy of itself, so it isn't cropped to 2:3.
+                    Color.clear.overlay {
+                        Image(uiImage: art).resizable().scaledToFill().blur(radius: 18).opacity(0.55)
+                    }
+                    Theme.tile.opacity(0.35)
+                    Image(uiImage: art)
+                        .resizable()
+                        .scaledToFit()
+                        .frame(width: width * 0.62, height: width * 0.62)
+                        .clipShape(RoundedRectangle(cornerRadius: width * 0.14, style: .continuous))
+                        .shadow(color: Theme.shadow.opacity(0.3), radius: 6, y: 3)
+                } else if let art {
                     Color.clear.overlay {
                         Image(uiImage: art)
                             .resizable()

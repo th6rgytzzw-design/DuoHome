@@ -1,25 +1,28 @@
 import SwiftUI
 import UIKit
 
-/// The Add screen (Y in Games or Cloud, +, or the Guide). Four tabs:
+/// The Add screen (Y in Games, +, or the Guide). Four tabs:
 /// - App Store: search the store; apps are added with their real icon and bundle ID, so they
 ///   open instantly with no shortcut.
 /// - Installed: the apps on this iPhone, sideloaded ones included (nx2apple games, Kodi…).
-/// - RewindBox game: one tile per game, opening it straight in RewindBox.
+/// - Emulator game: a game for ARMSX2, MeloNX, Dolphin or RewindBox, set to its console (or a
+///   pasted launch link, like ARMSX2's Copy Launch Link).
 /// - Cloud: GeForce NOW games from NVIDIA's list (or any name), played through CloudGear.
+/// Opened from a Games shelf, it starts on that shelf's tab (Cloud, or Emulator game for a
+/// console, showing just that console).
 ///
 /// Controller on the results: d-pad moves, A adds, Y changes the shelf it goes on, X or ↑ from
 /// the top row goes to the keyboard, L2/R2 (or L1/R1) switch tabs, View adds a tile by hand,
 /// B closes.
 struct AddAppsView: View {
     enum Tab: Int, CaseIterable {
-        case appStore, installed, rewindBox, cloud
+        case appStore, installed, emulator, cloud
 
         var title: String {
             switch self {
             case .appStore: return "App Store"
             case .installed: return "Installed"
-            case .rewindBox: return "RewindBox game"
+            case .emulator: return "Emulator game"
             case .cloud: return "Cloud"
             }
         }
@@ -44,6 +47,9 @@ struct AddAppsView: View {
     @ObservedObject private var catalog = GFNCatalog.shared
 
     let defaultCategory: ItemCategory?
+    /// Opened from a console shelf: just that console's emulator options, and installed apps
+    /// added here (nx2apple games) are set to it.
+    let console: GameConsole?
 
     @StateObject private var keyboard = KeyboardModel(submitLabel: "Search")
     @State private var keyboardOpen: Bool
@@ -63,12 +69,35 @@ struct AddAppsView: View {
     /// GeForce NOW matches for the current text, worked out once per change.
     @State private var cloudMatches: [GFNGame] = []
 
-    init(startsWithControllerKeyboard: Bool, defaultCategory: ItemCategory?) {
+    init(startsWithControllerKeyboard: Bool, defaultCategory: ItemCategory?, console: GameConsole? = nil) {
         self.defaultCategory = defaultCategory
+        self.console = console
         _keyboardOpen = State(initialValue: startsWithControllerKeyboard)
         _systemEditing = State(initialValue: !startsWithControllerKeyboard)
-        // Opened from the Cloud tab, it starts on Cloud.
-        _tab = State(initialValue: defaultCategory == .cloud ? .cloud : .appStore)
+        // Opened from the Cloud shelf it starts on Cloud, from a console shelf on Emulator game.
+        let start: Tab = defaultCategory == .cloud ? .cloud : (console != nil ? .emulator : .appStore)
+        _tab = State(initialValue: start)
+    }
+
+    /// One card on Emulator game: an emulator for a console.
+    private struct EmulatorOption: Hashable {
+        let emulator: Emulator
+        let console: GameConsole
+    }
+
+    /// Emulator game's cards after "Paste a launch link": the shelf's console only, or every
+    /// console (Switch, PS2, Wii, GameCube first).
+    private var emulatorOptions: [EmulatorOption] {
+        let consoles: [GameConsole]
+        if let console {
+            consoles = [console]
+        } else {
+            let main: [GameConsole] = [.nintendoSwitch, .ps2, .wii, .gc]
+            consoles = main + GameConsole.rewindBox.filter { !main.contains($0) }
+        }
+        return consoles.flatMap { console in
+            Emulator.emulators(for: console).map { EmulatorOption(emulator: $0, console: console) }
+        }
     }
 
     /// The shelf App Store and installed apps default to. Cloud isn't one of those shelves.
@@ -100,7 +129,7 @@ struct AddAppsView: View {
         switch tab {
         case .appStore: return storeResults.count
         case .installed: return installedMatches.count
-        case .rewindBox: return GameConsole.rewindBox.count
+        case .emulator: return 1 + emulatorOptions.count
         case .cloud: return cloudResults.count
         }
     }
@@ -146,7 +175,7 @@ struct AddAppsView: View {
 
     private var placeholder: String {
         switch tab {
-        case .rewindBox: return "Game name, as RewindBox shows it"
+        case .emulator: return console == .ps2 ? "Game name or file name (for ARMSX2)" : "Game name"
         case .cloud: return "GeForce NOW game"
         case .appStore, .installed: return "App name"
         }
@@ -168,8 +197,8 @@ struct AddAppsView: View {
             guard let installed else { return "Installed apps" }
             if installed.isEmpty { return "No apps found" }
             return query.isEmpty ? "\(installed.count) apps on this iPhone" : "\(installedMatches.count) matches"
-        case .rewindBox:
-            return query.isEmpty ? "Type the game's name first" : "Add “\(query)” for…"
+        case .emulator:
+            return query.isEmpty ? "Type the game's name, or paste its launch link" : "Add “\(query)” for…"
         case .cloud:
             if query.isEmpty { return "Search GeForce NOW games" }
             if catalog.state == .loading && cloudMatches.isEmpty { return "Loading GeForce NOW's games…" }
@@ -186,8 +215,8 @@ struct AddAppsView: View {
                 return "iOS didn't let DuoHome list your apps. Search the App Store instead, or add a tile by hand with its bundle ID."
             }
             return "Apps that aren't from the App Store (like nx2apple Switch games) go to Games. Press Y or hold to pick another shelf."
-        case .rewindBox:
-            return "Pick its console. The tile opens the game straight in RewindBox once your RewindBox build has the DuoHome play-link patch (see the README). Until then it opens RewindBox."
+        case .emulator:
+            return emulatorNote
         case .cloud:
             if catalog.state == .failed {
                 return "Couldn't load GeForce NOW's game list. You can still add any name: type it and press A."
@@ -200,7 +229,7 @@ struct AddAppsView: View {
 
     private var resultHints: [(glyph: String, text: String)] {
         switch tab {
-        case .rewindBox, .cloud:
+        case .emulator, .cloud:
             return [("A", "Add"), ("X", "Keyboard"), ("L2", "Tabs"), ("B", "Close")]
         default:
             return [("A", "Add"), ("Y", "Shelf"), ("X", "Keyboard"), ("L2", "Tabs"), ("⧉", "By hand"), ("B", "Close")]
@@ -256,22 +285,41 @@ struct AddAppsView: View {
                 .onAppear { loadIcon(app.bundleID) }
                 .contextMenu { shelfMenu(key: key) }
             }
-        case .rewindBox:
-            let consoles = GameConsole.rewindBox
-            if consoles.indices.contains(index) {
-                let console = consoles[index]
+        case .emulator:
+            if index == 0 {
                 SearchResultTile(
-                    title: console.title,
-                    subtitle: query.isEmpty ? "RewindBox" : query,
+                    title: "Paste a launch link",
+                    subtitle: "Like ARMSX2's Copy Launch Link",
                     width: width,
                     focused: focused,
                     cornerRadius: 0.12
                 ) {
-                    Text(console.title)
-                        .font(.system(size: width * 0.17, weight: .heavy, design: .rounded))
-                        .foregroundStyle(Theme.text.opacity(0.8))
-                        .minimumScaleFactor(0.5)
+                    Image(systemName: "doc.on.clipboard")
+                        .font(.system(size: width * 0.26, weight: .semibold))
+                        .foregroundStyle(Theme.text.opacity(0.6))
+                }
+            } else {
+                let options = emulatorOptions
+                if options.indices.contains(index - 1) {
+                    let option = options[index - 1]
+                    SearchResultTile(
+                        title: "\(option.console.title) · \(option.emulator.title)",
+                        subtitle: option.emulator.summary,
+                        width: width,
+                        focused: focused,
+                        cornerRadius: 0.12
+                    ) {
+                        VStack(spacing: width * 0.04) {
+                            Text(option.console.title)
+                                .font(.system(size: width * 0.17, weight: .heavy, design: .rounded))
+                                .foregroundStyle(Theme.text.opacity(0.8))
+                                .minimumScaleFactor(0.5)
+                            Text(option.emulator.title)
+                                .font(.system(size: width * 0.1, weight: .semibold, design: .rounded))
+                                .foregroundStyle(Theme.text.opacity(0.6))
+                        }
                         .padding(8)
+                    }
                 }
             }
         case .cloud:
@@ -377,9 +425,13 @@ struct AddAppsView: View {
         case .installed:
             let matches = installedMatches
             if matches.indices.contains(index) { addInstalledApp(matches[index]) }
-        case .rewindBox:
-            let consoles = GameConsole.rewindBox
-            if consoles.indices.contains(index) { addRewindBoxGame(consoles[index]) }
+        case .emulator:
+            if index == 0 {
+                addFromPastedLink()
+            } else {
+                let options = emulatorOptions
+                if options.indices.contains(index - 1) { addEmulatorGame(options[index - 1]) }
+            }
         case .cloud:
             let results = cloudResults
             if results.indices.contains(index) { addCloudGame(results[index]) }
@@ -451,8 +503,11 @@ struct AddAppsView: View {
         Task { @MainActor in
             // App Store apps get their store icon and shelf; sideloaded ones use their own icon.
             let listing = await AppCatalog.lookup(bundleID: app.bundleID)
-            let category = chosen ?? appShelfDefault ?? listing?.suggestedCategory ?? app.suggestedCategory
+            // From a console shelf (nx2apple games on Switch), it's a game for that console.
+            let category = console != nil ? ItemCategory.game
+                : (chosen ?? appShelfDefault ?? listing?.suggestedCategory ?? app.suggestedCategory)
             var item = LauncherItem(name: listing?.name ?? app.name, category: category, method: .bundleID, target: app.bundleID)
+            if let console { item.platform = console.rawValue }
             var icon: UIImage?
             if let listing { icon = await AppCatalog.icon(for: listing) }
             if icon == nil { icon = icons[app.bundleID] ?? InstalledApps.icon(bundleID: app.bundleID) }
@@ -462,7 +517,7 @@ struct AddAppsView: View {
             }
             store.upsert(item)
             adding.remove(key)
-            nav.showToast("Added \(item.name) to \(category.title).")
+            nav.showToast("Added \(item.name) to \(console?.title ?? category.title).")
             if category.isPlayable {
                 await ArtFetcher.shared.fillIn(item.id, store: store)
             }
@@ -495,6 +550,108 @@ struct AddAppsView: View {
         Task { @MainActor in await ArtFetcher.shared.fillIn(id, store: store) }
     }
 
+    /// What Emulator game says under the heading, for the shelf's console.
+    private var emulatorNote: String {
+        switch console {
+        case .ps2?:
+            return "ARMSX2: best is its own link. In ARMSX2, hold the game › Copy Launch Link, then pick Paste a launch link here. Or type the game's file name as ARMSX2 lists it (like Ratchet & Clank.iso)."
+        case .nintendoSwitch?:
+            return "nx2apple games are their own apps: add them from Installed (they'll go on Switch). MeloNX tiles open MeloNX, where you pick the game; if MeloNX gives you a game link, paste it instead."
+        case .wii?, .gc?:
+            return "Dolphin has no game links, so the tile opens Dolphin and you pick the game there. RewindBox games start straight away once your RewindBox build has the DuoHome patch."
+        default:
+            return "Pick the emulator and console; the game goes on that console's shelf. ARMSX2 links start the game (hold it in ARMSX2 › Copy Launch Link, then Paste a launch link). MeloNX and Dolphin tiles open the emulator."
+        }
+    }
+
+    /// A tile from a launch link on the clipboard: its emulator and console from the link's
+    /// scheme (or the shelf's console), and its name from the link or the typed text.
+    private func addFromPastedLink() {
+        let text = UIPasteboard.general.url?.absoluteString ?? UIPasteboard.general.string ?? ""
+        guard let link = URL(string: text.trimmingCharacters(in: .whitespacesAndNewlines)), link.scheme != nil else {
+            Haptics.bump()
+            nav.showToast("Copy a game's launch link first. In ARMSX2: hold the game › Copy Launch Link.")
+            return
+        }
+        let emulator = Emulator.from(link: link)
+        let linkConsole: GameConsole? = {
+            if let raw = URLComponents(url: link, resolvingAgainstBaseURL: false)?.queryItems?
+                .first(where: { $0.name.lowercased() == "console" })?.value,
+               let match = GameConsole(rawValue: raw.lowercased()) { return match }
+            if let emulator, emulator.consoles.count == 1 { return emulator.consoles.first }
+            return nil
+        }()
+        let name = query.isEmpty ? (Emulator.gameName(from: link) ?? "") : query
+        guard !name.isEmpty else {
+            Haptics.bump()
+            nav.showToast("Type the game's name, then paste the link again.")
+            openKeyboard()
+            return
+        }
+        var item = LauncherItem(name: name, category: .game, method: .url, target: link.absoluteString)
+        if let chosen = linkConsole ?? console { item.platform = chosen.rawValue }
+        addGameTile(item)
+    }
+
+    /// A game for an emulator and console, opened the way that emulator allows.
+    private func addEmulatorGame(_ option: EmulatorOption) {
+        if option.emulator == .rewindBox {
+            addRewindBoxGame(option.console)
+            return
+        }
+        let typed = query
+        guard !typed.isEmpty else {
+            Haptics.bump()
+            nav.showToast("Type the game's name first.")
+            openKeyboard()
+            return
+        }
+        var item: LauncherItem
+        switch option.emulator {
+        case .armsx2:
+            // The typed text goes in the link as the file name; the tile's name drops the extension.
+            let name = Emulator.looksLikeFileName(typed) ? (typed as NSString).deletingPathExtension : typed
+            item = LauncherItem(name: name, category: .game, method: .url, target: Emulator.armsx2Link(fileName: typed))
+        case .melonx:
+            item = LauncherItem(name: typed, category: .game, method: .url, target: "melonx://")
+        case .dolphin, .rewindBox:
+            loadInstalledIfNeeded()
+            let apps = installed ?? InstalledApps.list() ?? []
+            guard let app = option.emulator.installedApp(in: apps) else {
+                // Not found: open the editor so the bundle ID can be filled in.
+                var blank = LauncherItem(name: typed, category: .game, method: .bundleID, target: "")
+                blank.platform = option.console.rawValue
+                Haptics.bump()
+                nav.showToast("Couldn't find \(option.emulator.title) on this iPhone. Fill in its bundle ID.")
+                nav.editing = blank
+                return
+            }
+            item = LauncherItem(name: typed, category: .game, method: .bundleID, target: app.bundleID)
+        }
+        item.platform = option.console.rawValue
+        addGameTile(item)
+        if option.emulator == .armsx2 && !Emulator.looksLikeFileName(typed) {
+            nav.showToast("Added \(item.name) to PS2. If it doesn't start, paste ARMSX2's launch link into the tile (X).")
+        }
+    }
+
+    /// Saves an emulator game tile, unless the same game is already on that console's shelf.
+    private func addGameTile(_ item: LauncherItem) {
+        let exists = store.items.contains {
+            $0.platform == item.platform && $0.name.caseInsensitiveCompare(item.name) == .orderedSame
+        }
+        if exists {
+            Haptics.bump()
+            nav.showToast("\(item.name) is already on \(item.console?.title ?? "Games").")
+            return
+        }
+        store.upsert(item)
+        Haptics.select()
+        nav.showToast("Added \(item.name) to \(item.console?.title ?? "Games").")
+        let id = item.id
+        Task { @MainActor in await ArtFetcher.shared.fillIn(id, store: store) }
+    }
+
     private func addManually() {
         var item = LauncherItem.blank()
         if tab == .cloud || defaultCategory == .cloud {
@@ -518,7 +675,7 @@ struct AddAppsView: View {
         switch newTab {
         case .appStore: scheduleSearch()
         case .installed: loadInstalledIfNeeded()
-        case .rewindBox: break
+        case .emulator: break
         case .cloud:
             updateCloudMatches()
             Task { @MainActor in await catalog.load() }
@@ -544,7 +701,7 @@ struct AddAppsView: View {
             guard matches.indices.contains(index) else { return }
             key = "installed-\(matches[index].bundleID)"
             fallback = appShelfDefault ?? matches[index].suggestedCategory
-        case .rewindBox, .cloud:
+        case .emulator, .cloud:
             return
         }
         let all = ItemCategory.allCases.filter { $0 != .cloud }

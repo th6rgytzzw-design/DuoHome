@@ -131,7 +131,7 @@ struct SettingsView: View {
                 } header: {
                     Text("Cloud")
                 } footer: {
-                    Text("How cloud games open in CloudGear, and tools for finding a link that goes straight into a game.")
+                    Text("How the games on Games › Cloud open in CloudGear, and tools for finding a link that goes straight into a game.")
                 }
 
                 Section {
@@ -165,10 +165,10 @@ struct SettingsView: View {
                     LabeledContent("D-pad / left stick", value: "Move")
                     LabeledContent("A", value: "Open / select")
                     LabeledContent("B", value: "Back / close")
-                    LabeledContent("X", value: "Details or see all (Home), manage (Games, Cloud), refresh (Watch)")
-                    LabeledContent("Y", value: "Add (Games, Cloud), play (Home, Watch), pause (Music), subtitles (player)")
-                    LabeledContent("L1 / R1", value: "Shelves, seasons, skip tracks")
-                    LabeledContent("L2 / R2", value: "Home · Games · Cloud · Watch · Music · Browser")
+                    LabeledContent("X", value: "Details or see all (Home), manage (Games), refresh (Watch)")
+                    LabeledContent("Y", value: "Add (Games), play (Home, Watch), pause (Music), subtitles (player)")
+                    LabeledContent("L1 / R1", value: "Games shelves (All Games · Native · Cloud · Switch · PS2 · Wii · GameCube), seasons, skip tracks")
+                    LabeledContent("L2 / R2", value: "Home · Games · Watch · Music · Browser")
                     LabeledContent("Right stick", value: "Scroll movie and show pages (and the Browser)")
                     LabeledContent("Right stick click", value: "Search Watch or Music")
                     LabeledContent("X / Y in the player", value: "Audio / Subtitles list")

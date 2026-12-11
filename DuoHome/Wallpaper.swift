@@ -26,13 +26,14 @@ enum WallpaperSlot: String, CaseIterable, Identifiable {
         }
     }
 
-    static let tabs: [WallpaperSlot] = [.home, .games, .cloud, .media, .music, .browser]
+    /// (`cloud` is left over from Phase 8's Cloud tab, now a Games shelf; it's kept so saved
+    /// settings still load.)
+    static let tabs: [WallpaperSlot] = [.home, .games, .media, .music, .browser]
 
     static func forSection(_ section: AppSection) -> WallpaperSlot {
         switch section {
         case .home: return .home
         case .games: return .games
-        case .cloud: return .cloud
         case .watch: return .media
         case .music: return .music
         case .browser: return .browser

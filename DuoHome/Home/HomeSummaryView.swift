@@ -6,7 +6,7 @@ import UIKit
 /// (Continue Watching, then recently added), recently played games, recent cloud games and
 /// recently played music.
 /// A plays or opens the focused item right here. X opens a movie's or show's page (Details);
-/// on a game or an album it jumps to that tab.
+/// on a game it jumps to Games (on the Cloud shelf for a cloud game), on an album to Music.
 struct HomeSummaryView: View {
     @EnvironmentObject private var store: LibraryStore
     @EnvironmentObject private var media: MediaLibrary
@@ -180,7 +180,7 @@ struct HomeSummaryView: View {
     private func secondaryLabel(for entry: HomeEntry) -> String {
         switch entry {
         case .watch: return "Details"
-        case .game(let game): return game.category == .cloud ? "Cloud" : "All games"
+        case .game(let game): return game.category == .cloud ? "Cloud games" : "All games"
         case .music: return "Music"
         }
     }
@@ -302,7 +302,10 @@ struct HomeSummaryView: View {
     private func secondary(for entry: HomeEntry) {
         switch entry {
         case .watch(let item): openDetail(item)
-        case .game(let game): go(to: game.category == .cloud ? .cloud : .games)
+        case .game(let game):
+            // Games opens on the shelf the game is on: Cloud for cloud games, otherwise All Games.
+            nav.gamesShelfRequest = game.category == .cloud ? .cloud : .all
+            go(to: .games)
         case .music: go(to: .music)
         }
     }

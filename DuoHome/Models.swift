@@ -5,8 +5,7 @@ import UIKit
 
 enum ItemCategory: String, Codable, CaseIterable, Identifiable {
     case game, emulator, media, app
-    /// GeForce NOW games played through CloudGear. They have their own tab (Cloud) instead of a
-    /// shelf in Games.
+    /// GeForce NOW games played through CloudGear (the Cloud shelf in Games).
     case cloud
 
     var id: String { rawValue }
@@ -45,19 +44,44 @@ enum ItemCategory: String, Codable, CaseIterable, Identifiable {
     var isPlayable: Bool { self == .game || self == .emulator || self == .cloud }
 }
 
+/// The Games tab's shelves, which L1/R1 move between (Phase 9a): All Games, Native, Cloud and
+/// one per console. A tile's shelf comes from what it is: a cloud game, a game set to a console,
+/// or anything else (native iOS games and apps).
 enum Shelf: Hashable {
+    /// Everything, most recently played first.
     case all
+    /// Native iOS games and apps: anything that isn't a cloud game or set to a console.
+    case native
+    /// GeForce NOW games played in CloudGear.
+    case cloud
+    /// Games for one console (nx2apple and MeloNX for Switch, ARMSX2 for PS2, Dolphin for Wii
+    /// and GameCube, and RewindBox games for any of them).
+    case console(GameConsole)
+    /// One kind of tile, for Home and Settings (not a Games shelf).
     case category(ItemCategory)
 
-    /// The Games tab's shelves. Cloud games live in their own tab, so they have no shelf here.
-    static var allShelves: [Shelf] {
-        [.all] + ItemCategory.allCases.filter { $0 != .cloud }.map { .category($0) }
-    }
+    static let allShelves: [Shelf] = [
+        .all, .native, .cloud,
+        .console(.nintendoSwitch), .console(.ps2), .console(.wii), .console(.gc)
+    ]
 
     var title: String {
         switch self {
-        case .all: return "All"
-        case .category(let c): return c.title
+        case .all: return "All Games"
+        case .native: return "Native"
+        case .cloud: return "Cloud"
+        case .console(let console): return console.title
+        case .category(let category): return category.title
+        }
+    }
+
+    func contains(_ item: LauncherItem) -> Bool {
+        switch self {
+        case .all: return true
+        case .native: return item.category != .cloud && item.console == nil
+        case .cloud: return item.category == .cloud
+        case .console(let console): return item.category != .cloud && item.console == console
+        case .category(let category): return item.category == category
         }
     }
 }
@@ -329,7 +353,7 @@ enum Haptics {
 
 /// The tabs along the top, in L2/R2 order.
 enum AppSection: Int, CaseIterable, Identifiable {
-    case home, games, cloud, watch, music, browser
+    case home, games, watch, music, browser
 
     var id: Int { rawValue }
 
@@ -337,7 +361,6 @@ enum AppSection: Int, CaseIterable, Identifiable {
         switch self {
         case .home: return "Home"
         case .games: return "Games"
-        case .cloud: return "Cloud"
         case .watch: return "Watch"
         case .music: return "Music"
         case .browser: return "Browser"
@@ -348,7 +371,6 @@ enum AppSection: Int, CaseIterable, Identifiable {
         switch self {
         case .home: return "house.fill"
         case .games: return "gamecontroller.fill"
-        case .cloud: return "cloud.fill"
         case .watch: return "film.fill"
         case .music: return "music.note"
         case .browser: return "safari.fill"
