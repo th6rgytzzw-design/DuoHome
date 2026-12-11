@@ -91,7 +91,7 @@ enum LaunchMethod: String, Codable, CaseIterable, Identifiable {
         case .rewindBox:
             return "Opens this game straight in RewindBox. Type its name as RewindBox's library shows it and pick its console. This needs the DuoHome play-link patch in your RewindBox build (see the README); without it, RewindBox opens to its library instead."
         case .cloudGear:
-            return "A GeForce NOW game played in CloudGear. Paste the game's GeForce NOW link (from its page in CloudGear or on play.geforcenow.com) so the link pattern in Settings › Cloud can open it straight away, or give it its own Quick Launch link. Without either, it opens CloudGear and you pick the game's Quick Launch bookmark there."
+            return "A GeForce NOW game played in CloudGear. The link pattern in Settings › Cloud opens it using the store you play it on and, for some links, its GeForce NOW link (paste it from the game's page). Or give it its own Quick Launch link: a cloudgear:// link, or any web address, which opens in CloudGear. Without these, it opens CloudGear and you pick the game's Quick Launch bookmark there."
         }
     }
 }
@@ -122,14 +122,19 @@ struct LauncherItem: Identifiable, Codable, Equatable {
     var steamGridID: Int? = nil
     /// A `GameConsole` raw value, or empty.
     var platform: String = ""
-    /// Cloud games: the game's ID in NVIDIA's GeForce NOW list (empty for names typed by hand).
+    /// Cloud games: the game's GeForce NOW game-id (a UUID, from the game's link), if known.
     var cloudGameID: String = ""
+    /// Cloud games: the GeForce NOW ID of the store copy you play (its `cmsId`, from NVIDIA's
+    /// list), and that store's name.
+    var cloudCmsID: String = ""
+    var cloudStore: String = ""
     var lastLaunched: Date? = nil
     var launchCount: Int = 0
 
     enum CodingKeys: String, CodingKey {
         case id, name, category, method, target, shortcutInput, fallbackShortcut, accentHex, hasArt
-        case hasBoxArt, hasHero, hasLogo, steamGridID, platform, cloudGameID, lastLaunched, launchCount
+        case hasBoxArt, hasHero, hasLogo, steamGridID, platform, cloudGameID, cloudCmsID, cloudStore
+        case lastLaunched, launchCount
     }
 
     var console: GameConsole? { GameConsole(rawValue: platform) }
@@ -178,6 +183,13 @@ extension LauncherItem {
         steamGridID = (try? c.decodeIfPresent(Int.self, forKey: .steamGridID)) ?? nil
         platform = (try? c.decodeIfPresent(String.self, forKey: .platform)) ?? ""
         cloudGameID = (try? c.decodeIfPresent(String.self, forKey: .cloudGameID)) ?? ""
+        cloudCmsID = (try? c.decodeIfPresent(String.self, forKey: .cloudCmsID)) ?? ""
+        cloudStore = (try? c.decodeIfPresent(String.self, forKey: .cloudStore)) ?? ""
+        // The first Phase 8 builds kept the list's store-copy ID in cloudGameID.
+        if cloudCmsID.isEmpty, !cloudGameID.isEmpty, cloudGameID.allSatisfy(\.isNumber) {
+            cloudCmsID = cloudGameID
+            cloudGameID = ""
+        }
         lastLaunched = try c.decodeIfPresent(Date.self, forKey: .lastLaunched)
         launchCount = try c.decodeIfPresent(Int.self, forKey: .launchCount) ?? 0
     }

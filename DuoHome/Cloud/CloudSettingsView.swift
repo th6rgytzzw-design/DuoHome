@@ -5,6 +5,7 @@ import UIKit
 /// that opens a game, the link pattern every cloud tile uses, and a URL-scheme finder.
 struct CloudSettingsView: View {
     @EnvironmentObject private var store: LibraryStore
+    @ObservedObject private var catalog = GFNCatalog.shared
 
     @State private var bundleID = CloudGear.bundleID
     @State private var pattern = CloudGear.linkPattern
@@ -13,9 +14,10 @@ struct CloudSettingsView: View {
     @State private var findMessage: String?
     @State private var tryLink = ""
     @State private var openMessage: String?
-    /// The link tester's game: its GeForce NOW link (or game-id) and name.
+    /// The link tester's game: its GeForce NOW link (or game-id), name and store copy.
     @State private var testLink = ""
     @State private var testName = ""
+    @State private var testStoreID = ""
     @State private var testMessage: String?
 
     private var cloudGames: [LauncherItem] { store.items(in: .category(.cloud)) }
@@ -27,9 +29,14 @@ struct CloudSettingsView: View {
         cloudGames.first { CloudGear.patternURL(for: $0) != nil }
     }
 
-    /// Cloud games the pattern can't fill in yet because they have no game link.
+    /// Cloud games the pattern can't fill in yet (no game link, or no store).
     private var gamesNeedingLinks: [LauncherItem] {
-        cloudGames.filter { CloudGear.route(for: $0) == .needsGameLink }
+        cloudGames.filter { CloudGear.route(for: $0) == .needsGameInfo }
+    }
+
+    /// The tester game's store copies, from NVIDIA's list.
+    private var testVariants: [GFNVariant] {
+        catalog.game(named: testName)?.variants ?? []
     }
 
     var body: some View {
@@ -70,14 +77,14 @@ struct CloudSettingsView: View {
                         .textSelection(.enabled)
                 }
                 if !gamesNeedingLinks.isEmpty {
-                    Text("\(gamesNeedingLinks.count) of your cloud games need their GeForce NOW link before this works for them: \(gamesNeedingLinks.prefix(4).map(\.name).joined(separator: ", "))\(gamesNeedingLinks.count > 4 ? "…" : ""). In Cloud, press X on a game and paste it.")
+                    Text("\(gamesNeedingLinks.count) of your cloud games need more before this works for them: \(gamesNeedingLinks.prefix(4).map { "\($0.name) (\(CloudGear.missingInfo(for: $0) ?? "its link"))" }.joined(separator: ", "))\(gamesNeedingLinks.count > 4 ? "…" : ""). In Cloud, press X on a game to add it.")
                         .font(.footnote)
                         .foregroundStyle(.secondary)
                 }
             } header: {
                 Text("Link pattern")
             } footer: {
-                Text("Every cloud game without its own Quick Launch link uses this. {name} is the game's name and {id} its saved GeForce NOW ID. {gfn} is its GeForce NOW link (play.geforcenow.com/games?game-id=…), encoded to go after ?url=; {gfn-raw} is the same link as is, {gfn-path} without https://, and {gfn-old} the older /mall/#/deeplink form. The {gfn} ones need the game's link, so a game added from the list needs it pasted in once (Cloud › X). Leave this empty to just open CloudGear.")
+                Text("Every cloud game without its own Quick Launch link uses this. {name} is the game's name, {id} its GeForce NOW game-id (from its link), {cms} the ID of the store copy you play (from NVIDIA's list; pick the store in Cloud › X). {gfn} is its GeForce NOW link, encoded to go after ?url=. {enc:…} fills in what's inside and encodes it as a whole, for building an address after ?url=. Leave this empty to just open CloudGear.")
             }
 
             Section {
@@ -105,7 +112,7 @@ struct CloudSettingsView: View {
             } header: {
                 Text("URL schemes")
             } footer: {
-                Text("Lists the schemes iOS has registered for CloudGear (through a private iOS API, so it may come back empty). Any extra ones it finds are added to the link tester above.")
+                Text("Lists the schemes iOS has registered for CloudGear (through a private iOS API, so it may come back empty). cloudgear:// is known to work.")
             }
 
             Section {
@@ -136,18 +143,42 @@ struct CloudSettingsView: View {
         .navigationTitle("Cloud")
         .navigationBarTitleDisplayMode(.inline)
         .onAppear {
-            if testName.isEmpty, let first = cloudGames.first { testName = first.name }
-            if testLink.isEmpty, let linked = cloudGames.first(where: { CloudGear.isGameLinkID($0.cloudGameID) }) {
-                testLink = linked.cloudGameID
-                testName = linked.name
+            if testName.isEmpty {
+                let first = cloudGames.first(where: { CloudGear.isGameLinkID($0.cloudGameID) }) ?? cloudGames.first
+                if let first { load(first) }
             }
         }
+        .task { await catalog.load() }
     }
 
     // MARK: Link tester
 
     private var linkTester: some View {
         Section {
+            if !cloudGames.isEmpty {
+                Menu {
+                    ForEach(cloudGames) { game in
+                        Button(game.name) { load(game) }
+                    }
+                } label: {
+                    Label("Use one of your cloud games", systemImage: "cloud")
+                }
+            }
+            TextField("Game name", text: $testName)
+                .textInputAutocapitalization(.words)
+            if testVariants.isEmpty {
+                TextField("Store copy ID (cmsId)", text: $testStoreID)
+                    .keyboardType(.numberPad)
+            } else {
+                Picker("Store you play it on", selection: $testStoreID) {
+                    if !testVariants.contains(where: { $0.id == testStoreID }) {
+                        Text(testStoreID.isEmpty ? "Choose" : testStoreID).tag(testStoreID)
+                    }
+                    ForEach(testVariants, id: \.id) { variant in
+                        Text("\(variant.store) · \(variant.id)").tag(variant.id)
+                    }
+                }
+            }
             HStack {
                 TextField("GeForce NOW game link", text: $testLink)
                     .keyboardType(.URL)
@@ -160,8 +191,6 @@ struct CloudSettingsView: View {
                 }
                 .buttonStyle(.borderless)
             }
-            TextField("Game name", text: $testName)
-                .textInputAutocapitalization(.words)
             if let id = testGameID {
                 LabeledContent("game-id", value: id)
                     .font(.footnote.monospaced())
@@ -173,26 +202,48 @@ struct CloudSettingsView: View {
             if let testMessage {
                 Text(testMessage).font(.footnote).foregroundStyle(.secondary)
             }
-            ForEach(CloudGear.candidates(extraSchemes: schemes ?? [])) { candidate in
+            ForEach(CloudGear.candidates) { candidate in
                 candidateRow(candidate)
             }
         } header: {
-            Text("Find the link that opens a game")
+            Text("Find the link that starts a game")
         } footer: {
-            Text("1. Copy a game's GeForce NOW link: in CloudGear (or play.geforcenow.com in Safari), open the game's page and copy its address or share link. It has game-id= in it. 2. Paste it here. 3. Tap Try on each link below; each one opens CloudGear. 4. When one goes straight to that game, come back and tap Use for all games. Links that only need the name work without step 1.")
+            Text("CloudGear opens web addresses given as cloudgear://open?url=…, and a game's GeForce NOW link shows its page. These try GeForce NOW addresses that may start the game instead. Pick the game and the store you own it on (links that need a store or a game-id are greyed out until you add them), paste its GeForce NOW link (from its page, with game-id= in it), then Try each. When one starts the game, come back and tap Use for all games.")
+        }
+        .onChange(of: testLink) { _, text in
+            if let storeID = CloudGear.storeID(from: text) { testStoreID = storeID }
+        }
+        .onChange(of: testName) { _, _ in
+            // A new name: default to the preferred store copy if the current one isn't this game's.
+            if !testVariants.contains(where: { $0.id == testStoreID }),
+               let best = GFNGame.preferred(testVariants) {
+                testStoreID = best.id
+            }
+        }
+    }
+
+    private func load(_ game: LauncherItem) {
+        testName = game.name
+        testStoreID = game.cloudCmsID
+        testLink = CloudGear.isGameLinkID(game.cloudGameID) ? CloudGear.geForceNowLink(gameID: game.cloudGameID) : ""
+        if testStoreID.isEmpty, let best = GFNGame.preferred(catalog.game(named: game.name)?.variants ?? []) {
+            testStoreID = best.id
         }
     }
 
     private func candidateRow(_ candidate: CloudGear.Candidate) -> some View {
-        let url = CloudGear.fill(candidate.pattern, name: testName, gameID: testGameID ?? "")
+        let url = CloudGear.fill(candidate.pattern, name: testName, gameID: testGameID ?? "", storeID: testStoreID)
         let inUse = pattern == candidate.pattern
+        var needs: [String] = []
+        if CloudGear.needsGameID(candidate.pattern) && testGameID == nil { needs.append("the game's link") }
+        if CloudGear.needsStoreID(candidate.pattern) && testStoreID.isEmpty { needs.append("a store") }
         return VStack(alignment: .leading, spacing: 6) {
             Text(candidate.note)
                 .font(.subheadline.weight(.semibold))
-            Text(url?.absoluteString ?? candidate.pattern)
+            Text(url?.absoluteString ?? "Needs \(needs.joined(separator: " and "))")
                 .font(.caption.monospaced())
                 .foregroundStyle(url == nil ? HierarchicalShapeStyle.tertiary : HierarchicalShapeStyle.secondary)
-                .lineLimit(3)
+                .lineLimit(4)
                 .textSelection(.enabled)
             HStack(spacing: 18) {
                 Button {
@@ -214,21 +265,27 @@ struct CloudSettingsView: View {
         .padding(.vertical, 2)
     }
 
-    /// Makes a tested form the pattern for every cloud game. The tester's game-id is saved to
-    /// the cloud game of the same name, if it doesn't have one yet.
+    /// Makes a tested form the pattern for every cloud game. The tester's game-id and store are
+    /// saved to the cloud game of the same name, where it doesn't have them yet.
     private func use(_ candidate: CloudGear.Candidate) {
         pattern = candidate.pattern
         CloudGear.linkPattern = candidate.pattern
         var note = "Every cloud game now opens with this link."
-        if let id = testGameID,
-           let game = cloudGames.first(where: { $0.name.localizedCaseInsensitiveCompare(testName) == .orderedSame }),
-           !CloudGear.isGameLinkID(game.cloudGameID) {
-            store.modify(game.id) { $0.cloudGameID = id }
-            note += " \(game.name) has its game link now."
+        if let game = cloudGames.first(where: { $0.name.localizedCaseInsensitiveCompare(testName) == .orderedSame }) {
+            let id = testGameID
+            let storeID = testStoreID
+            let storeName = testVariants.first { $0.id == storeID }?.store
+            store.modify(game.id) { tile in
+                if let id, !CloudGear.isGameLinkID(tile.cloudGameID) { tile.cloudGameID = id }
+                if !storeID.isEmpty && tile.cloudCmsID.isEmpty {
+                    tile.cloudCmsID = storeID
+                    if let storeName { tile.cloudStore = storeName }
+                }
+            }
+            note += " \(game.name) is set up for it."
         }
-        let needLinks = CloudGear.Placeholder.needGameLink.contains { candidate.pattern.contains($0) }
-        if needLinks {
-            note += " Games without their GeForce NOW link still just open CloudGear: in Cloud, press X on one and paste its link."
+        if CloudGear.needsGameID(candidate.pattern) {
+            note += " Other games need their GeForce NOW link pasted in once (Cloud › X)."
         }
         testMessage = note
     }

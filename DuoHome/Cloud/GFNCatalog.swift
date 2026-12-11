@@ -1,8 +1,16 @@
 import Foundation
 
+/// One store's copy of a game on GeForce NOW. Its ID is the store copy's GeForce NOW ID (the
+/// `cmsId` GeForce NOW's own apps launch games with).
+struct GFNVariant: Hashable {
+    let id: String
+    let store: String
+    let available: Bool
+}
+
 /// A game in NVIDIA's public list of GeForce NOW games, with its stores merged into one entry.
 struct GFNGame: Identifiable, Hashable {
-    /// The GeForce NOW ID of its first available store copy.
+    /// The preferred store copy's ID (see `preferredVariant`).
     let id: String
     let title: String
     let publisher: String?
@@ -13,6 +21,19 @@ struct GFNGame: Identifiable, Hashable {
     let available: Bool
     /// The title folded for matching (see `GFNCatalog.fold`).
     let key: String
+    /// Every store copy, in the list's order.
+    let variants: [GFNVariant]
+
+    /// Steam first, then Epic, Xbox and the rest; available copies before ones under maintenance.
+    static func preferred(_ variants: [GFNVariant]) -> GFNVariant? {
+        let order = ["steam", "epic", "xbox", "ubisoft", "ea", "battle", "gog"]
+        func rank(_ variant: GFNVariant) -> Int {
+            let store = variant.store.lowercased()
+            let index = order.firstIndex { store.contains($0) } ?? order.count
+            return (variant.available ? 0 : 100) + index
+        }
+        return variants.min { rank($0) < rank($1) }
+    }
 
     var subtitle: String {
         if !stores.isEmpty { return stores.prefix(3).joined(separator: " · ") }
@@ -127,36 +148,43 @@ final class GFNCatalog: ObservableObject {
         }
     }
 
-    /// One entry per title: a game sold on several stores is listed once per store.
+    /// One entry per title: the list has one entry per store copy, which become its variants.
     nonisolated private static func parse(_ data: Data) -> [GFNGame] {
         guard let entries = try? JSONDecoder().decode([Entry].self, from: data) else { return [] }
         var order: [String] = []
-        var merged: [String: (game: GFNGame, ids: [String])] = [:]
+        var grouped: [String: (title: String, publisher: String?, genres: [String], variants: [GFNVariant])] = [:]
         for entry in entries {
             guard let title = entry.title?.trimmingCharacters(in: .whitespacesAndNewlines), !title.isEmpty,
                   let id = entry.id?.value else { continue }
             let key = fold(title)
             let available = (entry.status ?? "AVAILABLE").uppercased() == "AVAILABLE"
             let store = entry.store?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
-            if let existing = merged[key] {
-                let old = existing.game
-                var stores = old.stores
-                if !store.isEmpty && !stores.contains(store) { stores.append(store) }
-                // Prefer an available copy's ID.
-                let newID = (!old.available && available) ? id : old.id
-                merged[key] = (GFNGame(id: newID, title: old.title, publisher: old.publisher ?? entry.publisher,
-                                       stores: stores, genres: old.genres.isEmpty ? (entry.genres ?? []) : old.genres,
-                                       available: old.available || available, key: key),
-                               existing.ids + [id])
+            let variant = GFNVariant(id: id, store: store.isEmpty ? "GeForce NOW" : store, available: available)
+            if var group = grouped[key] {
+                group.variants.append(variant)
+                if group.publisher == nil { group.publisher = entry.publisher }
+                if group.genres.isEmpty { group.genres = entry.genres ?? [] }
+                grouped[key] = group
             } else {
                 order.append(key)
-                merged[key] = (GFNGame(id: id, title: title, publisher: entry.publisher,
-                                       stores: store.isEmpty ? [] : [store], genres: entry.genres ?? [],
-                                       available: available, key: key),
-                               [id])
+                grouped[key] = (title, entry.publisher, entry.genres ?? [], [variant])
             }
         }
-        return order.compactMap { merged[$0]?.game }
+        return order.compactMap { key in
+            guard let group = grouped[key], let best = GFNGame.preferred(group.variants) else { return nil }
+            var stores: [String] = []
+            for variant in group.variants where !stores.contains(variant.store) { stores.append(variant.store) }
+            return GFNGame(id: best.id, title: group.title, publisher: group.publisher, stores: stores,
+                           genres: group.genres, available: group.variants.contains { $0.available },
+                           key: key, variants: group.variants)
+        }
+    }
+
+    /// The list's entry for a game, by name.
+    func game(named name: String) -> GFNGame? {
+        let key = Self.fold(name)
+        guard !key.isEmpty else { return nil }
+        return games.first { $0.key == key }
     }
 
     /// Lowercased, without accents or punctuation, for matching ("Marvel’s Spider-Man" →

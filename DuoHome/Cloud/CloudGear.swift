@@ -4,14 +4,13 @@ import UIKit
 /// Opening GeForce NOW games in CloudGear (Bitwise Solutions), which unlocks GeForce NOW's top
 /// quality on iPhone.
 ///
-/// CloudGear has Quick Launch bookmarks that go straight into a game, and Home Screen widgets
-/// and Spotlight that open them. `cloudgear://` opens the app (tested on the Duo, Dec 10, 2026),
-/// but how it takes a game or a page isn't documented. So a cloud tile opens, in order:
-/// 1. its own Quick Launch link, if you've given it one;
+/// Tested on the Duo (Dec 10, 2026): `cloudgear://` opens CloudGear, and
+/// `cloudgear://open?url=<web address>` opens that address in it (a game's GeForce NOW link shows
+/// the game's page). Other forms are "unsupported". Which address starts a game straight away is
+/// still being worked out with Settings › Cloud's link tester. So a cloud tile opens, in order:
+/// 1. its own Quick Launch link (a `cloudgear://` link, or a web address, opened in CloudGear);
 /// 2. the link pattern from Settings › Cloud, filled in for the game, if you've set one;
 /// 3. CloudGear itself, by bundle ID, where you pick the game's Quick Launch bookmark.
-/// Settings › Cloud's link tester builds the likely `cloudgear://` forms from one GeForce NOW
-/// game link, to try them one tap at a time.
 enum CloudGear {
     static let defaultBundleID = "com.bitwise.CloudGear"
     static let scheme = "cloudgear"
@@ -31,31 +30,11 @@ enum CloudGear {
         set { UserDefaults.standard.set(newValue.trimmingCharacters(in: .whitespacesAndNewlines), forKey: Keys.bundleID) }
     }
 
-    /// A link with placeholders, used for every cloud tile without a link of its own. See
-    /// `Placeholder` for what each one becomes. Empty means "just open CloudGear".
+    /// A link with placeholders, used for every cloud tile without a link of its own (see
+    /// `fill`). Empty means "just open CloudGear".
     static var linkPattern: String {
         get { UserDefaults.standard.string(forKey: Keys.linkPattern) ?? "" }
         set { UserDefaults.standard.set(newValue.trimmingCharacters(in: .whitespacesAndNewlines), forKey: Keys.linkPattern) }
-    }
-
-    /// The placeholders a link pattern can use.
-    enum Placeholder {
-        /// The game's name, URL-encoded.
-        static let name = "{name}"
-        /// The game's GeForce NOW ID as saved on the tile (a game-id from its link, or the number
-        /// from NVIDIA's list), URL-encoded.
-        static let id = "{id}"
-        /// The game's GeForce NOW link, URL-encoded (to go inside a `?url=` parameter).
-        static let gfn = "{gfn}"
-        /// The same link as is.
-        static let gfnRaw = "{gfn-raw}"
-        /// The same link without `https://` (Chrome-style: `scheme://host/path`).
-        static let gfnPath = "{gfn-path}"
-        /// The older form of the link (`/mall/#/deeplink?game-id=`), URL-encoded.
-        static let gfnOld = "{gfn-old}"
-
-        /// The ones that need a real game-id (a UUID from the game's page link).
-        static let needGameLink = [gfn, gfnRaw, gfnPath, gfnOld]
     }
 
     /// How a tile will open, for the Cloud tab's hero.
@@ -64,8 +43,8 @@ enum CloudGear {
         case ownLink
         /// The Settings link pattern.
         case pattern
-        /// The pattern needs this game's GeForce NOW link, which it doesn't have yet.
-        case needsGameLink
+        /// The pattern needs something this game doesn't have yet (its link or its store).
+        case needsGameInfo
         /// CloudGear itself.
         case app
     }
@@ -73,9 +52,18 @@ enum CloudGear {
     static func route(for item: LauncherItem) -> Route {
         if link(from: item.target) != nil { return .ownLink }
         if patternURL(for: item) != nil { return .pattern }
-        let pattern = linkPattern
-        if !pattern.isEmpty && Placeholder.needGameLink.contains(where: { pattern.contains($0) }) { return .needsGameLink }
+        if !linkPattern.isEmpty { return .needsGameInfo }
         return .app
+    }
+
+    /// What a game is missing for the link pattern ("its GeForce NOW link", "its store"…), or nil.
+    static func missingInfo(for item: LauncherItem) -> String? {
+        let pattern = linkPattern
+        guard !pattern.isEmpty else { return nil }
+        var missing: [String] = []
+        if needsGameID(pattern) && !isGameLinkID(item.cloudGameID) { missing.append("its GeForce NOW link") }
+        if needsStoreID(pattern) && item.cloudCmsID.isEmpty { missing.append("its store") }
+        return missing.isEmpty ? nil : missing.joined(separator: " and ")
     }
 
     @MainActor
@@ -95,42 +83,109 @@ enum CloudGear {
         PrivateWorkspace.open(bundleID: bundleID)
     }
 
-    /// A tile's own Quick Launch link, if it holds one.
+    /// A tile's own Quick Launch link, if it holds one. A web address (say, one copied from a
+    /// CloudGear bookmark) opens in CloudGear through `cloudgear://open?url=`.
     static func link(from text: String) -> URL? {
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !trimmed.isEmpty, let url = URL(string: trimmed), url.scheme != nil else { return nil }
+        guard !trimmed.isEmpty, let url = URL(string: trimmed), let urlScheme = url.scheme?.lowercased() else { return nil }
+        if urlScheme == "http" || urlScheme == "https" {
+            return URL(string: "\(scheme)://open?url=\(encode(trimmed))")
+        }
         return url
     }
 
     /// The Settings link pattern, filled in for this game.
     static func patternURL(for item: LauncherItem) -> URL? {
-        fill(linkPattern, name: item.name, gameID: item.cloudGameID)
+        fill(linkPattern, name: item.name, gameID: item.cloudGameID, storeID: item.cloudCmsID)
     }
 
-    static func fill(_ pattern: String, name: String, gameID: String) -> URL? {
+    // MARK: Patterns
+
+    /// Fills in a link pattern. Placeholders:
+    /// - `{name}`: the game's name.
+    /// - `{id}`: its GeForce NOW game-id (a UUID, from the game's link).
+    /// - `{cms}`: the GeForce NOW ID of the store copy you play (from NVIDIA's list).
+    /// - `{gfn}`: its GeForce NOW link, URL-encoded; `{gfn-raw}` as is, `{gfn-path}` without
+    ///   `https://`, `{gfn-old}` the older `/mall/#/deeplink` form, URL-encoded.
+    /// - `{enc:…}`: everything inside is filled in, then URL-encoded as a whole, to go after
+    ///   `?url=` (e.g. `cloudgear://open?url={enc:https://…?cmsId={cms}}`).
+    /// Nil if the game lacks something the pattern needs.
+    static func fill(_ pattern: String, name: String, gameID: String, storeID: String) -> URL? {
         let trimmed = pattern.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { return nil }
-        // The link placeholders need a real game-id; a bare {id} takes whatever the tile has.
-        let usesGameLink = Placeholder.needGameLink.contains(where: { trimmed.contains($0) })
-        if usesGameLink && !isGameLinkID(gameID) { return nil }
-        if trimmed.contains(Placeholder.id) && gameID.isEmpty { return nil }
-        let link = geForceNowLink(gameID: gameID)
-        var filled = trimmed
-            .replacingOccurrences(of: Placeholder.gfnRaw, with: link)
-            .replacingOccurrences(of: Placeholder.gfnPath, with: String(link.dropFirst("https://".count)))
-            .replacingOccurrences(of: Placeholder.gfnOld, with: encode(oldGeForceNowLink(gameID: gameID)))
-            .replacingOccurrences(of: Placeholder.gfn, with: encode(link))
-        filled = filled
-            .replacingOccurrences(of: Placeholder.name, with: encode(name))
-            .replacingOccurrences(of: Placeholder.id, with: encode(gameID))
+        if needsGameID(trimmed) && !isGameLinkID(gameID) { return nil }
+        if needsStoreID(trimmed) && storeID.isEmpty { return nil }
+        let values = Values(name: name, gameID: gameID.lowercased(), storeID: storeID)
+        let filled = expand(trimmed, values: values, encodeValues: true)
         guard let url = URL(string: filled), url.scheme != nil else { return nil }
         return url
+    }
+
+    static func needsGameID(_ pattern: String) -> Bool {
+        pattern.contains("{id}") || pattern.contains("{gfn")
+    }
+
+    static func needsStoreID(_ pattern: String) -> Bool {
+        pattern.contains("{cms}")
+    }
+
+    private struct Values {
+        let name: String
+        let gameID: String
+        let storeID: String
+    }
+
+    private static func expand(_ text: String, values: Values, encodeValues: Bool) -> String {
+        // First the {enc:…} parts, each filled in with plain values and then encoded whole.
+        var result = ""
+        var index = text.startIndex
+        while index < text.endIndex {
+            if text[index...].hasPrefix("{enc:") {
+                var depth = 0
+                var cursor = index
+                var close: String.Index?
+                while cursor < text.endIndex {
+                    if text[cursor] == "{" {
+                        depth += 1
+                    } else if text[cursor] == "}" {
+                        depth -= 1
+                        if depth == 0 {
+                            close = cursor
+                            break
+                        }
+                    }
+                    cursor = text.index(after: cursor)
+                }
+                guard let close else {
+                    result += text[index...]
+                    break
+                }
+                let inner = String(text[text.index(index, offsetBy: 5)..<close])
+                result += encode(expand(inner, values: values, encodeValues: false))
+                index = text.index(after: close)
+            } else {
+                result.append(text[index])
+                index = text.index(after: index)
+            }
+        }
+
+        let link = geForceNowLink(gameID: values.gameID)
+        let old = oldGeForceNowLink(gameID: values.gameID)
+        return result
+            .replacingOccurrences(of: "{gfn-raw}", with: link)
+            .replacingOccurrences(of: "{gfn-path}", with: String(link.dropFirst("https://".count)))
+            .replacingOccurrences(of: "{gfn-old}", with: encodeValues ? encode(old) : old)
+            .replacingOccurrences(of: "{gfn}", with: encodeValues ? encode(link) : link)
+            .replacingOccurrences(of: "{name}", with: encodeValues ? encode(values.name) : values.name)
+            .replacingOccurrences(of: "{id}", with: values.gameID)
+            .replacingOccurrences(of: "{cms}", with: values.storeID)
     }
 
     // MARK: GeForce NOW links
 
     /// GeForce NOW's own link for a game, in the form NVIDIA documents for deep links
-    /// (github.com/NVIDIAGameWorks/GeForceNOW-SDK, GfnSdk-Deep-Linking.md).
+    /// (github.com/NVIDIAGameWorks/GeForceNOW-SDK, GfnSdk-Deep-Linking.md). In CloudGear it
+    /// shows the game's page.
     static func geForceNowLink(gameID: String) -> String {
         "https://play.geforcenow.com/games?game-id=\(gameID)"
     }
@@ -141,21 +196,31 @@ enum CloudGear {
     }
 
     /// A GeForce NOW game-id looks like a UUID (59013b48-11cb-4307-8ac1-a3480a89ecb7). The
-    /// numbers in NVIDIA's public list are a different kind of ID.
+    /// numbers in NVIDIA's public list are store-copy IDs, a different thing.
     static func isGameLinkID(_ value: String) -> Bool {
         UUID(uuidString: value.trimmingCharacters(in: .whitespacesAndNewlines)) != nil
     }
 
-    /// The game-id in a GeForce NOW link (`…game-id=<UUID>…`, in the query or after `#`), or a
-    /// bare game-id. Nil if there isn't one.
+    /// The game-id in a GeForce NOW link (`…game-id=<UUID>…` or `…parentGameId=<UUID>…`, in the
+    /// query or after `#`), or a bare game-id. Nil if there isn't one.
     static func gameID(from text: String) -> String? {
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
         if isGameLinkID(trimmed) { return trimmed.lowercased() }
         let decoded = trimmed.removingPercentEncoding ?? trimmed
-        guard let range = decoded.range(of: "game-id=", options: .caseInsensitive) else { return nil }
-        let rest = decoded[range.upperBound...]
-        let candidate = String(rest.prefix { $0.isHexDigit || $0 == "-" })
-        return isGameLinkID(candidate) ? candidate.lowercased() : nil
+        for key in ["game-id=", "parentGameId=", "gameId="] {
+            guard let range = decoded.range(of: key, options: .caseInsensitive) else { continue }
+            let candidate = String(decoded[range.upperBound...].prefix { $0.isHexDigit || $0 == "-" })
+            if isGameLinkID(candidate) { return candidate.lowercased() }
+        }
+        return nil
+    }
+
+    /// The store-copy ID in a GeForce NOW link (`…cmsId=<number>…`), if it has one.
+    static func storeID(from text: String) -> String? {
+        let decoded = text.removingPercentEncoding ?? text
+        guard let range = decoded.range(of: "cmsId=", options: .caseInsensitive) else { return nil }
+        let digits = String(decoded[range.upperBound...].prefix { $0.isNumber })
+        return digits.isEmpty ? nil : digits
     }
 
     // MARK: Link tester
@@ -169,35 +234,39 @@ enum CloudGear {
         var id: String { pattern }
     }
 
-    /// The forms browsers and launcher apps commonly take, built for CloudGear's scheme and any
-    /// other schemes the finder turned up. All guesses until one is tried on the phone.
-    static func candidates(extraSchemes: [String]) -> [Candidate] {
-        let s = scheme
-        var list: [Candidate] = [
-            Candidate(pattern: "\(s)://\(Placeholder.gfnPath)", note: "Chrome-style: the page's address with cloudgear:// in front"),
-            Candidate(pattern: "\(s)://\(Placeholder.gfnRaw)", note: "The whole page link after cloudgear://"),
-            Candidate(pattern: "\(s)://open?url=\(Placeholder.gfn)", note: "Firefox-style: open?url="),
-            Candidate(pattern: "\(s)://open-url?url=\(Placeholder.gfn)", note: "Brave and Edge style: open-url?url="),
-            Candidate(pattern: "\(s)://?url=\(Placeholder.gfn)", note: "Just ?url="),
-            Candidate(pattern: "\(s)://url?url=\(Placeholder.gfn)", note: "url?url="),
-            Candidate(pattern: "\(s)://x-callback-url/open?url=\(Placeholder.gfn)", note: "x-callback-url"),
-            Candidate(pattern: "\(s)://open?url=\(Placeholder.gfnOld)", note: "open?url= with the older GeForce NOW link"),
-            Candidate(pattern: "\(s)://launch?game-id=\(Placeholder.id)", note: "A launch command with the game-id"),
-            Candidate(pattern: "\(s)://geforcenow?game-id=\(Placeholder.id)", note: "A GeForce NOW command with the game-id"),
-            Candidate(pattern: "\(s)://quicklaunch?name=\(Placeholder.name)", note: "A Quick Launch bookmark by name"),
-            Candidate(pattern: "\(s)://bookmark?name=\(Placeholder.name)", note: "A bookmark by name")
+    /// Forms to try. CloudGear takes `cloudgear://open?url=`; these are GeForce NOW addresses
+    /// that might start the game rather than show its page. The first is the tested baseline.
+    static let candidates: [Candidate] = {
+        let open = "\(CloudGear.scheme)://open?url="
+        let mall = "https://play.geforcenow.com/mall/"
+        return [
+            Candidate(pattern: "\(open){gfn}",
+                      note: "The game's page (tested: opens the page, not the game)"),
+            Candidate(pattern: "\(open){enc:\(mall)#?cmsId={cms}&launchSource=External&shortName=&parentGameId={id}}",
+                      note: "GeForce NOW's own direct launch: store copy and game-id"),
+            Candidate(pattern: "\(open){enc:\(mall)#?cmsId={cms}&launchSource=External}",
+                      note: "Direct launch with just the store copy"),
+            Candidate(pattern: "\(open){enc:\(mall)#?cmsId={cms}&launchSource=GeForceNOW}",
+                      note: "Direct launch, as if from GeForce NOW itself"),
+            Candidate(pattern: "\(open){enc:\(mall)#/streamer?cmsId={cms}&launchSource=External&shortName=&parentGameId={id}}",
+                      note: "The streaming page: store copy and game-id"),
+            Candidate(pattern: "\(open){enc:\(mall)#/streamer?cmsId={cms}&launchSource=GeForceNOW}",
+                      note: "The streaming page with just the store copy"),
+            Candidate(pattern: "\(open){enc:https://play.geforcenow.com/#?cmsId={cms}&launchSource=External&shortName=&parentGameId={id}}",
+                      note: "Direct launch without /mall/"),
+            Candidate(pattern: "\(open){enc:https://play.geforcenow.com/games?game-id={id}&cmsId={cms}&launchSource=External}",
+                      note: "The game's link plus its store copy"),
+            Candidate(pattern: "\(open){enc:https://play.geforcenow.com/games?game-id={id}&action=play}",
+                      note: "The game's link with action=play"),
+            Candidate(pattern: "\(open){enc:\(mall)#/deeplink?game-id={id}&action=launch}",
+                      note: "The older link with action=launch")
         ]
-        // Browsers that register a second scheme for https pages (microsoft-edge-https://,
-        // googlechromes://) take the address straight after it.
-        for extra in extraSchemes where extra.lowercased() != s {
-            list.insert(Candidate(pattern: "\(extra)://\(Placeholder.gfnPath)", note: "The address after \(extra)://"), at: 0)
-        }
-        return list
-    }
+    }()
 
+    /// Unreserved characters only, so a whole address can sit inside `?url=`.
     private static func encode(_ value: String) -> String {
-        var allowed = CharacterSet.urlQueryAllowed
-        allowed.remove(charactersIn: "&=+?#/:")
+        var allowed = CharacterSet.alphanumerics
+        allowed.insert(charactersIn: "-._~")
         return value.addingPercentEncoding(withAllowedCharacters: allowed) ?? value
     }
 }

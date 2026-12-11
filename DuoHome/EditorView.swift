@@ -18,6 +18,7 @@ struct EditorView: View {
     /// Cloud games: the game's GeForce NOW link (or game-id) as typed or pasted.
     @State private var cloudLinkText: String
     @ObservedObject private var fetcher = ArtFetcher.shared
+    @ObservedObject private var catalog = GFNCatalog.shared
 
     init(item: LauncherItem, isNew: Bool, initialArt: UIImage?) {
         self.isNew = isNew
@@ -150,10 +151,8 @@ struct EditorView: View {
                         if CloudGear.isGameLinkID(item.cloudGameID) {
                             LabeledContent("game-id", value: item.cloudGameID)
                                 .font(.footnote.monospaced())
-                        } else if !item.cloudGameID.isEmpty {
-                            LabeledContent("GeForce NOW list ID", value: item.cloudGameID)
-                                .font(.footnote)
                         }
+                        cloudStorePicker
                         TextField("Quick Launch link (optional)", text: $item.target)
                             .keyboardType(.URL)
                             .textInputAutocapitalization(.never)
@@ -197,7 +196,12 @@ struct EditorView: View {
                 carryTarget(from: oldMethod, to: newMethod)
             }
             .onChange(of: cloudLinkText) { _, text in
-                // A pasted GeForce NOW link keeps just its game-id; clearing the field clears it.
+                // A pasted GeForce NOW link keeps just its game-id (and its store copy, if it
+                // names one); clearing the field clears the game-id.
+                if let store = CloudGear.storeID(from: text) {
+                    item.cloudCmsID = store
+                    item.cloudStore = storeName(for: store) ?? item.cloudStore
+                }
                 if let id = CloudGear.gameID(from: text) {
                     item.cloudGameID = id
                 } else if text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
@@ -224,6 +228,34 @@ struct EditorView: View {
                 Text("This only removes the tile. The app itself stays installed.")
             }
         }
+    }
+
+    /// Cloud games: which store's copy you play, from NVIDIA's list (or typed in when the game
+    /// isn't in it). Link patterns use its ID as {cms}.
+    @ViewBuilder
+    private var cloudStorePicker: some View {
+        let variants = catalog.game(named: item.name)?.variants ?? []
+        if variants.isEmpty {
+            TextField("Store copy ID (cmsId), if you know it", text: $item.cloudCmsID)
+                .keyboardType(.numberPad)
+                .task { await catalog.load() }
+        } else {
+            Picker("Store", selection: $item.cloudCmsID) {
+                if !variants.contains(where: { $0.id == item.cloudCmsID }) {
+                    Text(item.cloudCmsID.isEmpty ? "Choose" : item.cloudCmsID).tag(item.cloudCmsID)
+                }
+                ForEach(variants, id: \.id) { variant in
+                    Text(variant.available ? variant.store : "\(variant.store) (maintenance)").tag(variant.id)
+                }
+            }
+            .onChange(of: item.cloudCmsID) { _, id in
+                item.cloudStore = storeName(for: id) ?? item.cloudStore
+            }
+        }
+    }
+
+    private func storeName(for storeID: String) -> String? {
+        catalog.game(named: item.name)?.variants.first { $0.id == storeID }?.store
     }
 
     /// Switching a shortcut tile to Bundle ID keeps its shortcut as the fallback, and back again.

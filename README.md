@@ -108,14 +108,16 @@ The **Cloud** tab holds your GeForce NOW games. They play in **CloudGear**, whic
 
 The hero under the game's logo says which of these it will use.
 
-**Going straight into a game:** `cloudgear://` opens CloudGear, but CloudGear doesn't document how that link takes a game. **Settings › Cloud › Find the link that opens a game** narrows it down:
+**Going straight into a game:** CloudGear opens a web address given as `cloudgear://open?url=…`, and a game's GeForce NOW link shows that game's page there. Which address *starts* the game is still being found. **Settings › Cloud › Find the link that starts a game** tries the likely ones:
 
-1. Copy a game's GeForce NOW link: in CloudGear (or on play.geforcenow.com in Safari), open the game's page and copy its address or share link. It has `game-id=` in it; that long ID is what GeForce NOW's own links use (the numbers in NVIDIA's game list are a different ID).
-2. Paste it in, and DuoHome builds a dozen likely `cloudgear://` links for that game (the forms other browsers and launchers take).
-3. Tap **Try** on each. When one opens that game in CloudGear, come back and tap **Use for all games**. That makes it the **link pattern** every cloud game uses.
-4. Each game then needs its GeForce NOW link once: in Cloud, press **X** on it, paste the link and save. (The hero says "add its GeForce NOW link" until it has one.)
+1. Pick one of your cloud games (or type a name) and the **store you own it on**. Each store copy of a game has its own GeForce NOW ID, from NVIDIA's list.
+2. Paste the game's **GeForce NOW link**: in CloudGear (or on play.geforcenow.com in Safari), open the game's page and copy its address or share link. It has `game-id=` in it.
+3. Tap **Try** on each link. When one starts the game, come back and tap **Use for all games**. That makes it the **link pattern** every cloud game uses.
+4. Each game then needs what that link uses: its store (Cloud › **X** › Store) and, for some links, its GeForce NOW link pasted in once. The hero says what's missing.
 
-Also in Settings › Cloud: the **link pattern** itself (`{name}`, `{id}`, `{gfn}` and friends, explained there), **Find CloudGear's URL schemes** (through a private iOS API; any extra schemes it finds join the tester), **Try a link** for anything you type, and CloudGear's **bundle ID** (`com.bitwise.CloudGear`; change it only if your copy uses another).
+**A game's own link:** in Cloud › **X**, "Quick Launch link" takes a `cloudgear://` link or any web address (say, one copied from a CloudGear bookmark); a web address opens in CloudGear. It wins over the pattern.
+
+Also in Settings › Cloud: the **link pattern** itself (`{name}`, `{id}`, `{cms}`, `{gfn}` and `{enc:…}`, explained there), **Find CloudGear's URL schemes**, **Try a link** for anything you type, and CloudGear's **bundle ID** (`com.bitwise.CloudGear`).
 
 Cloud games stay out of the Games tab (even its All shelf). Press and hold one, or press **X**, to edit or remove it.
 

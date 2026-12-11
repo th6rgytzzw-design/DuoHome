@@ -396,7 +396,10 @@ struct AddAppsView: View {
             return
         }
         var item = LauncherItem(name: name, category: .cloud, method: .cloudGear, target: "")
-        if case .game(let game) = result { item.cloudGameID = game.id }
+        if case .game(let game) = result, let variant = GFNGame.preferred(game.variants) {
+            item.cloudCmsID = variant.id
+            item.cloudStore = variant.store
+        }
         store.upsert(item)
         Haptics.select()
         nav.showToast("Added \(name) to Cloud.")
