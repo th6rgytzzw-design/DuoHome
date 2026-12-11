@@ -10,10 +10,21 @@ final class StoreProductSheet: NSObject, ObservableObject, SKStoreProductViewCon
     @Published private(set) var isOpen = false
     private weak var controller: SKStoreProductViewController?
 
+    /// The sheet is on screen. Read from the sheet itself, so a sheet closed some other way (a
+    /// swipe down) never leaves the controller ignored.
+    var isShowing: Bool {
+        guard isOpen else { return false }
+        guard let controller, controller.presentingViewController != nil else {
+            isOpen = false
+            return false
+        }
+        return true
+    }
+
     /// Shows the game's App Store sheet. Returns false if there was nothing to show it from.
     @discardableResult
     func present(trackID: Int) -> Bool {
-        guard !isOpen, let top = Self.topViewController() else { return false }
+        guard !isShowing, let top = Self.topViewController() else { return false }
         let sheet = SKStoreProductViewController()
         sheet.delegate = self
         controller = sheet

@@ -594,9 +594,49 @@ The user rates movies on Letterboxd. Their own rating goes on movie pages, and a
 - **Movie pages:** "You ★★★½ ♥" after the TMDB rating in the info line, and "Watched Mar 3, 2026 (rewatch) · Letterboxd" under it. **Open on Letterboxd** next to Play (shorter label when space is tight): it tries the Letterboxd app (a universal link only), and otherwise opens a new tab in DuoHome's Browser, closing the page and switching to the Browser. With a controller, → from Play reaches it (← back), A opens, and the hint line says "→ Letterboxd".
 - **Settings › Watch › Letterboxd:** username, feed status, the import, matching, films with a rating and rated movies in your library, and Clear.
 
-## Phase 13: Store (planned, after Letterboxd; quick checks done Dec 11, 2026)
+## Phase 13: Store ✅ Built (Dec 11, 2026); not tested on the Duo yet (see the checks below)
 
 Asked for on Dec 11, 2026: a Store page for finding new games to play with a controller. It covers App Store games that work with controllers and fit the iPhone Duo's screen, and Steam games that play on GeForce NOW. You can browse sections (categories, sales), search, filter and sort each store by genre, rating, price and more, and open a page for each game. DuoHome doesn't sell anything: purchases happen in Apple's App Store screen or on Steam's site.
+
+**How it went:** everything in the plan below was built on the `phase-13` branch, in the plan's order (the tab, App Store, Steam on GeForce NOW, game pages, then Wishlist, Settings and the error cards), and it builds on GitHub Actions. Three more quick checks ran first on the `store-probe` branch (rounds 5 to 7), for the exact shapes the app reads; what they found is in "What changed while building".
+
+**What to check on the Duo (Phase 13):**
+
+- **The tab:** L2/R2 go Home · Games · **Store** · Watch · Music · Browser, and the Guide lists Store. It opens on App Store; L1/R1 switch to Steam on GeForce NOW and back. ↑ from the first row reaches the pills (App Store · Steam on GeForce NOW · Search · Wishlist).
+- **App Store first load:** how long until the rows show ("Reading the App Store…" next to the pills)? Great With Controllers comes first, then Great Games on iPhone Duo, Top Free, Top Paid, Top Grossing, New Games We Love, New Games, Apple Arcade, Apple's other Games-page rows, then the categories.
+- **Controller checks:** "Checking N for controllers" next to the pills and "checking N for controller support" by a row's name; the rows fill with controller games as checks finish. How long does a row like Top Paid take? Cards have a controller mark; Duo picks have a phone mark.
+- **Category rows:** scroll down to Action, Racing…: each loads as you get near ("Loading…"), then fills. A row with no controller games disappears once it's checked (unless it's the one you're on).
+- **Known games:** Asphalt Legends (Controller, Mentions iPhone Duo), Balatro (Controller), Stardew Valley and Genshin Impact (no controller: not in rows; search them and open the page: "Not listed on the App Store page").
+- **Show all:** the last card in a row. X sorts, L1/R1 pick a category, ≡ opens Filters (Controller › Everything shows the rest). Price, rating and iPhone Duo filters do what they say?
+- **Game page (App Store):** A on a game. Get opens Apple's App Store sheet (touch to buy or download; B closes it, and swiping it down shouldn't leave the controller stuck). Add to Games adds a Native tile with the App Store icon, then box art; once the game is installed the button says Play and opens it. Open in App Store. ↓ to the screenshots, A shows one full screen.
+- **Steam on GeForce NOW:** first load reads 8 batches ("Reading Steam prices… 3 of 8"). On Sale has discounts (biggest first, "-50%" on the card), then Top Sellers, New Releases, Free to Play, Great With a Controller and the genre rows. New on GeForce NOW is empty the first time (it starts counting now).
+- **Game page (Steam):** Play in CloudGear on a game you own (Phasmophobia) starts it in one press. Add to Cloud adds a Cloud tile (then "In Cloud"). Buy on Steam opens its Steam page in the Browser. Description and screenshots load.
+- **Search:** R3 or the pill. App Store: "balatro"; Steam: "hades" (matches as you type). X opens the results as a grid with filters.
+- **Wishlist:** Y on any game ("Added … to your Wishlist"); the pill shows a count and opens both stores' wished games; each store gets a Your Wishlist row. Prices are checked once a day; a drop shows as a toast (hard to test on purpose: look again in a day or two).
+- **Settings › Store:** change the country (rows reload with that country's prices), turn off Show only controller games (rows show everything), add your SteamID and a Steam Web API key and tap Check my library ("Found N games"; an In Your Library row and "In your library" marks). Clear the store caches.
+- **When a store is down:** Airplane Mode, then Settings › Store › Clear the store caches and open the Store: an error card with Try again, and the other store's card says the same thing independently.
+- Everything else still works: Games, Watch, Live TV, Music, the Browser, the Guide.
+
+**What changed while building:**
+
+- **Controller checks read about 55 KB, not the whole 1 MB page.** The product page's info row ("… Developer · Controller · Language · Size") comes early in the page, so the check stops as soon as it sees Controller, or Language or Size without it (checked: Controller at about 51 KB on Asphalt Legends, Language at about 49 KB on Stardew Valley). Pages in another language read on to the page's data (`"key":"controller"`). Three checks run at a time; the focused row goes first.
+- **Rows fill as checks come in, and only nearby rows are checked** (the row you're on and the next two, 60 games each); Show all checks the rest of its row. A row with no controller games is hidden once its checks are done.
+- **Apple Arcade:** Apple's lookup gives Arcade games no price at all; that's how they're recognized (checked with Sneaky Sasquatch and Crossy Road+).
+- **Steam reads every game on GeForce NOW once a day, not just the ones on screen.** On Sale, Free to Play and the filters need every game's price, and `GetItems` takes 150 games a request (200 works, 400 is too long an address), so all 1,143 Steam games on NVIDIA's list are 8 requests, cached for a day. Games NVIDIA adds in between are read on their own.
+- **Top Sellers** comes from Steam's search page (top 300 sellers), keeping the ones on GeForce NOW (about 1 in 5); **New Releases** is Steam's front-page list on GeForce NOW, then GeForce NOW games released in the last six months.
+- **Category rows** are the category's Top Paid and Top Free charts, taking turns (paid games are likelier to support a controller).
+- **Apple's search** only leans toward games when asked for the Games category, so results are filtered to games.
+- **Search** shows every match with its marks; X opens the results in a grid with the Show all filters.
+- **The Wishlist pill** opens a grid of both stores (price drops first, then newest added); each store also has a Your Wishlist row near the top.
+- NVIDIA's list now keeps each Steam copy's app ID (from `steamUrl`), so its cache file changed (`gfn-catalog-v4.json`).
+
+**What was built** (`DuoHome/Store/`):
+
+- `AppStoreAPI.swift`: the chart feed, the iTunes lookup (100 at a time) and search, the Games and Arcade pages' shelves and their See All rooms, and the controller check.
+- `SteamAPI.swift`: `GetItems` (prices, discounts, reviews, controller support, tags, release date, art), `appdetails` for a game's page, tag names, Top Sellers, New Releases, and your owned games with a Web API key (a custom profile name is looked up).
+- `StoreModel.swift`: both stores' rows, every game seen, controller marks (a week), App Store lookups (a day), Steam data (a day), Apple's lists (6 hours), prices seen (Price Drops), the Wishlist and its daily check, New on GeForce NOW's own dates, and the filters and sorts. Caches are in Caches/Store; the Wishlist and the GeForce NOW dates in Application Support.
+- `StoreView.swift` (the tab, its pills, hero and rows), `StoreGridView.swift` (Show all, search results and the Wishlist, with sort, categories and the filters panel), `StoreSearchView.swift`, `StoreGameView.swift`, `StoreProductSheet.swift` (Apple's `SKStoreProductViewController`) and `StoreSettingsView.swift`.
+- `AppSection.store` (raw value 6, placed between Games and Watch), its own wallpaper slot (starting from Home's), Settings › Store, and the Store controls in Settings.
 
 - **Where it goes:** its own **Store** tab between Games and Watch (L2/R2), not a Games shelf (the user's choice, Dec 11, 2026). Its pills along the top, like Watch: **App Store** · **Steam on GeForce NOW** · **Search** · **Wishlist**. L1/R1 switch between the two stores, like the Games shelves.
   - Each store opens on rows of sections.

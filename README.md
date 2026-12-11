@@ -4,7 +4,7 @@ All encompassing duo launcher.
 
 A full-screen, controller-first launcher for the iPhone Duo. You get one console-style home for your games, emulators, sideloaded apps, movies, music and the web, and you can drive it all with a controller.
 
-Six tabs, switched with **L2/R2**: **Home** (what you've been watching, playing and listening to), **Games** (your games and apps, on shelves: All Games, Native, Cloud, Switch, PS2, Wii and GameCube), **Watch** (your TorBox movies and shows, which you can also download for offline, with your Letterboxd ratings, plus live TV, a TV guide and a quad box from your IPTV provider), **Music** (Apple Music), **Smart Home** (your Apple Home's rooms, lights, scenes and cameras) and **Browser**.
+Seven tabs, switched with **L2/R2**: **Home** (what you've been watching, playing and listening to), **Games** (your games and apps, on shelves: All Games, Native, Cloud, Switch, PS2, Wii and GameCube), **Store** (App Store games that work with a controller and Steam games on GeForce NOW, with sales, search and a Wishlist), **Watch** (your TorBox movies and shows, which you can also download for offline, with your Letterboxd ratings, plus live TV, a TV guide and a quad box from your IPTV provider), **Music** (Apple Music), **Smart Home** (your Apple Home's rooms, lights, scenes and cameras) and **Browser**.
 
 **One thing iOS won't allow:** no app can replace the real Home Screen. DuoHome is an app that opens your other apps. A Shortcuts automation can bring you back to it whenever you close a game, which makes it feel like a console.
 
@@ -133,6 +133,40 @@ How it works: CloudGear opens web addresses given as `cloudgear://open?url=…`,
 **Settings › Cloud** has the link every game uses (with a button to put the direct-launch link back if you change it), where the game IDs came from, a **link tester** with the forms tried while finding it, **Find CloudGear's URL schemes**, **Try a link**, and CloudGear's **bundle ID** (`com.bitwise.CloudGear`).
 
 Cloud games also show in All Games. Press and hold one, or press **X**, to edit or remove it.
+
+## Store
+
+The **Store** tab (between Games and Watch) is for finding new games to play with a controller. It has two stores, switched with **L1/R1**: **App Store** (iPhone games that work with a controller) and **Steam on GeForce NOW** (Steam games you can stream in CloudGear). DuoHome doesn't sell anything: buying happens in Apple's App Store sheet or on Steam's site.
+
+The pills along the top are **App Store · Steam on GeForce NOW · Search · Wishlist**; ↑ from the first row reaches them. Each store opens on rows, with the highlighted game (price, rating, marks, a line about it) filling the top. Every row ends with **Show all**.
+
+**App Store rows:** Great With Controllers and Great Games on iPhone Duo (Apple's own picks, 50 each), your Wishlist and Price Drops, Top Free, Top Paid and Top Grossing (100 each), New Games We Love, New Games, Apple Arcade, the rest of Apple's Games page (Must-Play Games, What We're Playing, Indie Games We Love…), then a row per category (Action, Adventure, Board… Word), each loading when you get near it.
+
+- **Controller games only:** Apple doesn't say which games support a controller anywhere it can be asked, so DuoHome reads the top of each game's App Store page once (about 55 KB of it) and keeps the answer for a week. Games in Apple's Great With Controllers list count straight away. Rows show controller games only (Settings › Store can turn that off) and fill in as games are checked; a row's name says "checking N for controller support" while it does, and a row with none disappears once it's checked.
+- **Marks:** Controller; **Made for iPhone Duo** (Apple's Great Games on iPhone Duo list, since the App Store has no badge for it) or **Mentions iPhone Duo** (the game's own description or What's New says so); Apple Arcade; on your Wishlist.
+
+**Steam on GeForce NOW rows:** On Sale (biggest discounts first), Top Sellers and New Releases (Steam's lists, keeping the games on GeForce NOW), New on GeForce NOW (games NVIDIA added since DuoHome last looked; empty the first time), your Wishlist, In Your Library (with a Steam account in Settings › Store), Free to Play, Great With a Controller (full support), then a row per genre. The games are NVIDIA's GeForce NOW list (its Steam copies); prices, reviews and controller support come from Steam, read once a day.
+
+**Show all** puts the whole row in a grid. **X** sorts it (chart position, rating, price, newest or name; on Steam, discount, price, reviews, release date or name), **L1/R1** pick a category (a genre on Steam) and **Menu (≡)** opens the filters:
+
+- **App Store:** price (free, paid, under $5, $10 or $20, Apple Arcade), rating (4★ or 4.5★ and up), number of ratings, controller (controller games or everything) and iPhone Duo.
+- **Steam:** price (free, under $10, $20 or $40, on sale), reviews (70%, 80% (Very Positive), 90% or 95% and up), controller (full or partial, full only, or everything) and, with a Steam account, your library.
+
+Show all checks the rest of the row's App Store games for a controller; they appear as they're checked.
+
+**Search** (the pill, or click the right stick): App Store games (Apple's search, games only) or Steam games on GeForce NOW (by name, as you type). Every match shows, with its marks; **X** opens the results in a grid with the same sort and filters.
+
+**Game pages** (**A** on any game): big art, the price (a sale price next to the old one), rating or review score, categories, marks, screenshots (**↓**, then **←/→**; **A** shows one full screen) and the description. The right stick scrolls.
+
+- **App Store:** **Get** opens Apple's App Store sheet inside DuoHome, where you buy or download. It's Apple's screen, so it needs touch; **B** closes it. **Add to Games** adds a Native tile that opens by bundle ID, with art from SteamGridDB; once the game is installed the button says **Play**. **Open in App Store**.
+- **Steam:** **Play in CloudGear** (one press, for games you own on Steam), **Add to Cloud** (a Cloud shelf tile with the game's Steam copy) and **Buy on Steam** (the game's Steam page in the Browser).
+- **Wishlist** on both (**Y** anywhere).
+
+**Wishlist:** **Y** on any game adds or removes it. The Wishlist pill opens them all (both stores, price drops first), and each store has a Wishlist row too. DuoHome checks their prices once a day; a drop shows as a toast and at the top of the Wishlist. **Price Drops** (App Store) lists games whose price fell since DuoHome last saw them.
+
+**Settings › Store:** the country for prices (the phone's region by default), **Show only controller games**, your SteamID and Steam Web API key (optional: marks games you own, and adds In Your Library and a Library filter), and **Clear the store caches**.
+
+**Limits:** none of these sources is an official API (Apple's web pages and old chart feed, Steam's public store endpoints, NVIDIA's list), so any of them could change. Each store has its own error card, and the other keeps working. Only Steam copies show on the Steam side; GeForce NOW games from Epic, Ubisoft Connect and the EA app could come later. Steam games you don't own can't be played.
 
 ## Watch (TorBox + TMDB)
 
@@ -352,12 +386,13 @@ Press **Menu** to open the Guide, then choose **Discord**. It opens Discord's ow
 | A | Open |
 | B | Close menus (in the Browser: back a page, or hold it to go Home) |
 | X | Manage the selected tile (Games); on Home, a movie's page (Details) or the game's or album's tab; on a movie or show page, download |
-| Y | Add, in Games, aimed at the shelf (App Store, installed apps, emulator games, GeForce NOW games); play, on a movie or show in Home; favorite, on a live channel |
-| L1 / R1 (or up / down) | Switch shelf in Games: All Games · Native · Cloud · Switch · PS2 · Wii · GameCube; in Smart Home, Scenes · rooms · Cameras |
-| L2 / R2 | Switch tabs: Home · Games · Watch · Music · Smart Home (when HomeKit works) · Browser (in the Browser, L2/R2 click; use Menu) |
+| Y | Add, in Games, aimed at the shelf (App Store, installed apps, emulator games, GeForce NOW games); play, on a movie or show in Home; favorite, on a live channel; Wishlist, in the Store |
+| L1 / R1 (or up / down) | Switch shelf in Games: All Games · Native · Cloud · Switch · PS2 · Wii · GameCube; in the Store, App Store · Steam on GeForce NOW; in Smart Home, Scenes · rooms · Cameras |
+| L2 / R2 | Switch tabs: Home · Games · Store · Watch · Music · Smart Home (when HomeKit works) · Browser (in the Browser, L2/R2 click; use Menu) |
 | ← / → | In Smart Home, dim the highlighted light; on a movie page, → from Play reaches Open on Letterboxd |
-| Right stick | Scroll a movie's or show's page (and the Browser) |
-| Right stick click | Search Watch or Music; change the layout in the quad box |
+| Right stick | Scroll a movie's, show's or Store game's page (and the Browser) |
+| Right stick click | Search Watch, Music or the Store; change the layout in the quad box |
+| ↑ from the top (Store) | The Store pills: App Store · Steam on GeForce NOW · Search · Wishlist |
 | ↑ from the top (Watch) | The Watch pills: For You · Live TV · TV Guide · All Movies · All Shows · Search |
 | Menu (≡) | Guide: downloads in progress, Now Playing, tabs, Discord, recently played, add, settings |
 | View (⧉) | Settings |
@@ -381,6 +416,7 @@ DuoHome/
   Home/                      The Home tab: recent movies and TV, games, cloud games and music
   LauncherSection.swift      The Games tab: shelves, tiles and launching
   Cloud/                     CloudGear launching, the GeForce NOW game list, Settings › Cloud
+  Store/                     The Store tab: App Store and Steam sources (AppStoreAPI, SteamAPI), StoreModel (rows, caches, controller checks, Wishlist, price drops), rows, Show all grids, search, game pages, Apple's App Store sheet, Settings › Store
   Browser/                   The Browser tab: tabs, controller cursor, page script, menus, address bar
   Components.swift           Liquid Glass header, shelves, hero details, tiles, hints, backdrop
   Theme.swift                Every color, Light / Dark / Match System, pill and button styles

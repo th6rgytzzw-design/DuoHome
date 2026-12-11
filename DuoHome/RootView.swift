@@ -289,7 +289,7 @@ struct RootView: View {
 
     private func route(_ button: PadButton) {
         // Apple's App Store sheet (a Store game's Get) is touch only; B closes it.
-        if StoreProductSheet.shared.isOpen {
+        if StoreProductSheet.shared.isShowing {
             if button == .b { StoreProductSheet.shared.dismiss() }
             return
         }

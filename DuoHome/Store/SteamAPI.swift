@@ -202,8 +202,9 @@ enum SteamAPI {
         return names
     }
 
-    /// Steam's Top Sellers (games only), in order: the first `pages` × 100.
-    static func topSellers(country: String, pages: Int = 2) async -> [Int]? {
+    /// Steam's Top Sellers (games only), in order: the first `pages` × 100 (checked Dec 11, 2026:
+    /// about 1 in 5 of them is on GeForce NOW).
+    static func topSellers(country: String, pages: Int = 3) async -> [Int]? {
         var ids: [Int] = []
         var anyPage = false
         for page in 0..<pages {
