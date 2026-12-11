@@ -35,22 +35,17 @@ Your tiles live in the **Games** tab, on shelves you move between with **L1/R1**
 | **All Games** | Everything, most recently played first |
 | **Native** | Native iOS games and apps (anything that isn't a cloud game or set to a console) |
 | **Cloud** | GeForce NOW games, played in CloudGear (see "Cloud" below) |
-| **Switch** | nx2apple games and MeloNX games |
-| **PS2** | ARMSX2 games |
-| **Wii** / **GameCube** | Dolphin games |
+| **Switch** | Switch games: RewindBox games set to Switch, and nx2apple games |
+| **PS2** | PS2 games (RewindBox) |
+| **Wii** / **GameCube** | Wii and GameCube games (RewindBox) |
 
-A tile's shelf comes from what it is: set a game's **Console** (press **X** on it) and it moves to that console's shelf. RewindBox games go on their console's shelf too, and games for other consoles (DS, 3DS, PSP, PS3) show in All Games.
+A tile's shelf comes from its console: a RewindBox game goes on the shelf for the console you picked when you added it, and any other game moves to a console's shelf once you set its **Console** (press **X** on it). RewindBox games for other consoles (DS, 3DS, PSP, PS3) show in All Games.
 
 Press **Y** on a shelf (or tap **+**, or Guide › Add to library) to open the **Add** screen, aimed at that shelf. Type with the controller keyboard or tap the search field for the iOS keyboard, and switch tabs with **L2/R2**:
 
 - **App Store:** search the store and press **A** to add an app. It's added with its real icon and its bundle ID, so it opens instantly with no shortcut. Games get box art automatically (see Artwork).
 - **Installed:** every app on your iPhone, sideloaded ones included. Opened from the **Switch** shelf, apps you add here (your nx2apple games) go on Switch. If iOS won't let DuoHome list your apps, this tab says so; use App Store search or add a tile by hand.
-- **Emulator game:** a game for an emulator, on its console's shelf. From a console shelf it shows just that console.
-  - **Paste a launch link:** in **ARMSX2**, hold a game › **Copy Launch Link**, then pick this card. DuoHome makes a PS2 tile that starts the game, named after its file.
-  - **PS2 · ARMSX2:** or type the game's file name as ARMSX2 lists it (like `Ratchet & Clank.iso`).
-  - **Switch · MeloNX:** the tile opens MeloNX, where you pick the game (MeloNX's game links aren't documented; if it gives you one, paste it instead).
-  - **Wii / GameCube · Dolphin:** the tile opens Dolphin, where you pick the game (Dolphin has no game links).
-  - **RewindBox:** see "RewindBox games" below.
+- **RewindBox game:** type the game's name as RewindBox's library shows it and pick its console; the tile goes on that console's shelf. Opened from a console shelf, it shows just that console. See "RewindBox games" below.
 - **Cloud:** GeForce NOW games for the Cloud shelf. See "Cloud" below.
 
 Press **Y** on a result to change which shelf it goes on (or press and hold it), and **View (⧉)** or the pencil button to add a tile by hand.
@@ -276,7 +271,7 @@ DuoHome/
   Wallpaper.swift            Wallpaper settings, built-in abstract wallpapers, blur and dim
   AppearanceSettingsView.swift  Settings › Appearance and wallpaper
   Sound/                     Synthesized UI sounds, background music, Settings › Sound
-  Apps/                      Add screen: App Store search, installed apps, emulator games (Emulators.swift)
+  Apps/                      Add screen: App Store search, installed apps, RewindBox games, cloud games
   Art/                       SteamGridDB client, art auto-fill and the artwork picker
 Extras/RewindBox/            Patch that adds play links to RewindBox, with instructions
   Keyboard/                  Reusable controller keyboard, search field and full-screen search layout

@@ -64,7 +64,7 @@ final class NavState: ObservableObject {
     @Published var showAddApps = false
     /// The shelf the Add screen files new tiles under by default.
     var addAppsCategory: ItemCategory?
-    /// Opened from a console shelf: Add starts on Emulator game, showing that console's options.
+    /// Opened from a console shelf: Add starts on RewindBox game, showing just that console.
     var addAppsConsole: GameConsole?
     /// A Games shelf to show next time Games appears (Home's X on a cloud game asks for Cloud).
     @Published var gamesShelfRequest: Shelf?

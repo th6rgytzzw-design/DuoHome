@@ -297,22 +297,17 @@ Phase 9 starts with a quick change the user asked for (Dec 11, 2026), **9a**, th
 
 ### 9a: Games shelves 🔧 Built (Dec 11, 2026), waiting to be tested on the Duo
 
-**Asked for:** Cloud becomes a sub-category of Games rather than its own tab, and Games gets these shelves, moved between with L1/R1: **All Games** (recently played), **Native** (native iOS games and apps), **Cloud** (all cloud games), **Switch** (nx2apple and MeloNX games), **PS2** (ARMSX2 games), **Wii** (Dolphin Wii games) and **GameCube** (Dolphin GameCube games).
+**Asked for:** Cloud becomes a sub-category of Games rather than its own tab, and Games gets these shelves, moved between with L1/R1: **All Games** (recently played), **Native** (native iOS games and apps), **Cloud** (all cloud games), **Switch**, **PS2**, **Wii** and **GameCube**. The console shelves are one per console: their games will all run in RewindBox once it's patched (Switch also has nx2apple games).
 
-**Emulator links, as found (Dec 11, 2026):**
-
-- **ARMSX2** (PS2): `armsx2://launch?game=<file name>`. ARMSX2 iOS 2.6.0 copies it for you (hold a game › Copy Launch Link) and fixed names with `&`, `=`, `+` and `%`. Bundle ID `com.armsx2.ios`.
-- **MeloNX** (Switch): answers `melonx://game…` links (a JIT helper tweak intercepts them), but the format isn't documented.
-- **DolphiniOS** (Wii, GameCube): no game links found.
-- **nx2apple** games are their own apps, opened by bundle ID.
+**First build, then simplified (Dec 11, 2026):** the first 9a build also had separate ARMSX2, MeloNX and Dolphin options and a "Paste a launch link" card. Since all console games will run in RewindBox, those were taken out again; the Add screen is back to RewindBox game, aimed at the shelf's console. (Found while doing it, in case it's ever needed: ARMSX2 2.6+ copies a `armsx2://launch?game=<file name>` link with hold a game › Copy Launch Link; MeloNX's `melonx://game` links aren't documented; DolphiniOS has none.)
 
 **What was built (9a):**
 
 - **Tabs:** Home · Games · Watch · Music · Browser. The Cloud tab is gone; its games are on Games › Cloud (and in All Games), with the same hero line (store, and how it will open).
 - **Shelves:** All Games · Native · Cloud · Switch · PS2 · Wii · GameCube. A tile's shelf comes from what it is: a cloud game goes on Cloud, a game set to a console on that console's shelf, anything else on Native. RewindBox games go on their console's shelf; DS, 3DS, PSP and PS3 games only show in All Games. Every shelf is most recently played first. L1/R1 (or ↑/↓) move between them, wrapping around, and the pill row scrolls to keep the current one in view.
 - **Looks:** box art on every shelf but Native (app icons). A tile without box art (an app on All Games) shows its icon whole, on a blurred copy of itself, instead of cropped. Empty shelves say how to fill them.
-- **Adding, aimed at the shelf:** Y (or +) on Cloud opens Add › Cloud; on a console shelf, Add › **Emulator game** (was RewindBox game) showing just that console; on All Games and Native, Add › App Store.
-  - **Emulator game:** a "Paste a launch link" card (takes the link from the clipboard; ARMSX2's link becomes a PS2 tile named after the game's file, a `rewindbox` link keeps its console), then one card per emulator and console: Switch · MeloNX, Switch · RewindBox, PS2 · ARMSX2 (typed file name → `armsx2://launch?game=…`), PS2 · RewindBox, Wii and GameCube · Dolphin (opens DolphiniOS, found among installed apps by name; if it isn't found, the tile editor opens to fill in its bundle ID), and RewindBox for its other consoles.
+- **Adding, aimed at the shelf:** Y (or +) on Cloud opens Add › Cloud; on a console shelf, Add › **RewindBox game** showing just that console; on All Games and Native, Add › App Store.
+  - **RewindBox game:** type the game's name and press A; the tile goes on that console's shelf (from All Games or Native, pick the console: Switch, PS2, Wii and GameCube first). It opens the game straight in RewindBox once your build has the DuoHome patch, until then RewindBox itself.
   - **Installed** from the Switch shelf: apps added there (nx2apple games) are set to Switch.
 - **Home:** X on a game opens Games on its shelf (Cloud for a cloud game). The Recent Cloud Games row stays.
 - Settings › Controls, the README and Settings › Cloud's wording match. (The Cloud wallpaper slot is kept so saved settings load, but isn't shown.)
@@ -322,8 +317,8 @@ Phase 9 starts with a quick change the user asked for (Dec 11, 2026), **9a**, th
 - L2/R2: five tabs, no Cloud. In Games, L1/R1 go All Games → Native → Cloud → Switch → PS2 → Wii → GameCube and around; in portrait the pills scroll so the current one shows.
 - Each shelf holds what it should: your cloud games on Cloud, nx2apple games on Switch (set their Console to Switch with X if they aren't), apps and native games on Native, everything on All Games.
 - On Cloud, the hero still says "GeForce NOW · Steam" and "Starts straight away in CloudGear", and A starts a Steam game.
-- PS2: in ARMSX2 hold a game › Copy Launch Link, then in DuoHome on PS2 press Y › Paste a launch link. The tile should be named after the game and start it.
-- Wii / GameCube: Y › Wii · Dolphin with a game's name; the tile should open Dolphin. Switch: Y › Installed, add an nx2apple game; it should land on Switch.
+- On PS2, Wii, GameCube or Switch, press Y: Add should open on RewindBox game with just that console. Type a game's name and press A; the tile should land on that shelf (and open RewindBox).
+- Switch: Y, then L2/R2 to Installed, add an nx2apple game; it should land on Switch.
 - Home: X on a recently played game opens Games on All Games; on a cloud game, on Cloud.
 
 ### 9b: Live TV (Xtream Codes) (planned)

@@ -54,8 +54,7 @@ enum Shelf: Hashable {
     case native
     /// GeForce NOW games played in CloudGear.
     case cloud
-    /// Games for one console (nx2apple and MeloNX for Switch, ARMSX2 for PS2, Dolphin for Wii
-    /// and GameCube, and RewindBox games for any of them).
+    /// Games for one console: RewindBox games set to it (and nx2apple games on Switch).
     case console(GameConsole)
     /// One kind of tile, for Home and Settings (not a Games shelf).
     case category(ItemCategory)
