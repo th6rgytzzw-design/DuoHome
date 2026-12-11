@@ -76,6 +76,7 @@ struct RootView: View {
                         case .games: LauncherSection()
                         case .watch: WatchView()
                         case .music: MusicView()
+                        case .smartHome: SmartHomeView()
                         case .browser: BrowserView()
                         }
                     }
@@ -137,6 +138,13 @@ struct RootView: View {
                         .zIndex(2)
                 }
 
+                if let camera = nav.cameraViewer {
+                    CameraViewerView(startID: camera)
+                        .frame(width: size.width, height: size.height)
+                        .transition(.opacity)
+                        .zIndex(2)
+                }
+
                 if nav.showAddApps {
                     AddAppsView(startsWithControllerKeyboard: controller.controllerName != nil,
                                 defaultCategory: nav.addAppsCategory,
@@ -173,6 +181,10 @@ struct RootView: View {
         }
         .onReceive(Downloads.shared.$items.map { $0.values.contains { $0.state == .downloading } }.removeDuplicates()) {
             downloadsActive = $0
+        }
+        .onChange(of: live.coversScreen) { _, full in
+            // Movie mode counts Live TV full screen (and the quad box) as watching.
+            if full { MovieMode.shared.started(.liveTV) } else { MovieMode.shared.stopped(.liveTV) }
         }
         .onChange(of: nav.browserRequest) { _, url in
             guard let url else { return }
@@ -221,6 +233,11 @@ struct RootView: View {
             // Your Letterboxd diary feed: now, then every few hours while DuoHome is open.
             Letterboxd.shared.media = media
             await Letterboxd.shared.keepFeedFresh()
+        }
+        .task {
+            // Movie mode runs scenes as soon as something plays, so HomeKit starts at launch when
+            // it's set up (otherwise only when Smart Home opens).
+            SmartHome.shared.startForMovieModeIfNeeded()
         }
         .task {
             if media.isConfigured && media.needsRefresh {
@@ -314,7 +331,7 @@ struct RootView: View {
         switch nav.section {
         case .watch, .music: nav.openAddApps(category: .media)
         case .games: nav.openAddApps(for: nav.currentGamesShelf)
-        case .home, .browser: nav.openAddApps(category: nil)
+        case .home, .browser, .smartHome: nav.openAddApps(category: nil)
         }
     }
 

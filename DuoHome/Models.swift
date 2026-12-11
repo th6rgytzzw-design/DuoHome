@@ -352,7 +352,12 @@ enum Haptics {
 
 /// The tabs along the top, in L2/R2 order.
 enum AppSection: Int, CaseIterable, Identifiable {
-    case home, games, watch, music, browser
+    // Raw values are kept as they were (saved settings use them); Smart Home (Phase 11) is new
+    // at the end, and `allCases` puts it before the Browser.
+    case home, games, watch, music, browser, smartHome
+
+    /// Tab order, for L2/R2, the tab pills and the Guide.
+    static var allCases: [AppSection] { [.home, .games, .watch, .music, .smartHome, .browser] }
 
     var id: Int { rawValue }
 
@@ -362,6 +367,7 @@ enum AppSection: Int, CaseIterable, Identifiable {
         case .games: return "Games"
         case .watch: return "Watch"
         case .music: return "Music"
+        case .smartHome: return "Smart Home"
         case .browser: return "Browser"
         }
     }
@@ -372,6 +378,7 @@ enum AppSection: Int, CaseIterable, Identifiable {
         case .games: return "gamecontroller.fill"
         case .watch: return "film.fill"
         case .music: return "music.note"
+        case .smartHome: return "homekit"
         case .browser: return "safari.fill"
         }
     }

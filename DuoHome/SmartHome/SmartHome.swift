@@ -38,6 +38,12 @@ struct SmartTile: Identifiable {
     var isReachable: Bool { accessory?.isReachable ?? true }
 }
 
+/// A scene in Settings' movie mode pickers.
+struct SceneOption: Identifiable, Hashable {
+    let id: String
+    let name: String
+}
+
 /// A tab in Smart Home: Scenes, a room, or Cameras.
 struct SmartGroup: Identifiable {
     let id: String
@@ -93,10 +99,8 @@ final class SmartHome: NSObject, ObservableObject {
     /// the app's signature plainly lacks the HomeKit entitlement, unless `force`.
     func start(force: Bool = false) {
         guard manager == nil else { return }
-        if !force, HomeKitCheck.signatureHasHomeKit() == false {
-            lastError = "This copy of DuoHome isn't signed with HomeKit. See Settings › Smart Home › HomeKit check."
-            return
-        }
+        // The tab shows why instead (SmartHomeUnavailableCard).
+        if !force, HomeKitCheck.signatureHasHomeKit() == false { return }
         let manager = HMHomeManager()
         manager.delegate = self
         self.manager = manager
@@ -277,7 +281,7 @@ final class SmartHome: NSObject, ObservableObject {
         switch tile.kind {
         case .light, .switchOrOutlet, .fan:
             guard let on = isOn(tile) else { return "—" }
-            if on, let level = level(tile), tile.kind != .switchOrOutlet { return "On · \(Int((level * 100).rounded()))%" }
+            if on, tile.kind != .switchOrOutlet, let fraction = self.level(tile) { return "On · \(Int((fraction * 100).rounded()))%" }
             return on ? "On" : "Off"
         case .cover:
             let position = number(characteristic(HMCharacteristicTypeCurrentPosition, of: tile))
@@ -498,11 +502,12 @@ final class SmartHome: NSObject, ObservableObject {
     }
 
     /// Every scene, for Settings' pickers.
-    var allScenes: [(id: String, name: String)] {
-        homes.flatMap { home in
+    var allScenes: [SceneOption] {
+        let several = homes.count > 1
+        return homes.flatMap { home in
             home.actionSets
                 .filter { $0.actionSetType != HMActionSetTypeTriggerOwned }
-                .map { (id: $0.uniqueIdentifier.uuidString, name: homes.count > 1 ? "\($0.name) (\(home.name))" : $0.name) }
+                .map { SceneOption(id: $0.uniqueIdentifier.uuidString, name: several ? "\($0.name) (\(home.name))" : $0.name) }
         }
         .sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
     }

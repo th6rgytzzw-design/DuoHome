@@ -287,7 +287,10 @@ struct PlayerView: View {
         .statusBarHidden(true)
         .persistentSystemOverlays(.hidden)
         .task { await begin() }
-        .onAppear { BackgroundMusic.shared.setHush(.video, true) }
+        .onAppear {
+            BackgroundMusic.shared.setHush(.video, true)
+            MovieMode.shared.started(.video)
+        }
         .onReceive(controller.events) { handle($0) }
         .onChange(of: playback.positionMs) { _, newValue in
             if abs(newValue - lastSavedMs) >= 5000 { saveProgress() }
@@ -309,6 +312,7 @@ struct PlayerView: View {
             playback.stop()
             hideTask?.cancel()
             BackgroundMusic.shared.setHush(.video, false)
+            MovieMode.shared.stopped(.video)
         }
     }
 
