@@ -1,6 +1,6 @@
 # DuoHome roadmap
 
-Phases 1–5 were ordered by how easy and certain each item is. From Phase 6 on, phases are in the order the user chose (Dec 10, 2026): sections and browser, Watch cleanup, Cloud, Live TV, offline, Smart Home, then Letterboxd (added Dec 10, 2026, as a later phase), then the Store (added Dec 11, 2026, after Letterboxd until the user picks a place for it). Each phase fits in one session (Phases 7 and 8 were each built in two parts, a and b, in one session; Phase 9's Live TV was built as 9b and 9c in one session).
+Phases 1–5 were ordered by how easy and certain each item is. From Phase 6 on, phases are in the order the user chose (Dec 10, 2026): sections and browser, Watch cleanup, Cloud, Live TV, offline, Smart Home, then Letterboxd (added Dec 10, 2026, as a later phase), then the Store (added Dec 11, 2026; the user chose to keep it last, as its own tab). Each phase fits in one session (Phases 7 and 8 were each built in two parts, a and b, in one session; Phase 9's Live TV was built as 9b and 9c in one session).
 
 ## Phase 1: Quick wins ✅ Done (tested on the Duo, Dec 10, 2026)
 
@@ -423,11 +423,11 @@ The user rates movies on Letterboxd. Their own rating goes on movie pages, and a
 - **Settings › Letterboxd:** your username, the import, when the feed was last read, and how many films have a rating.
 - **Maybe later:** Watch rows from your ratings ("Your 5 Stars", "Liked on Letterboxd", "Rated Below 2½"), and showing the average on the page itself by reading it from the film's public page (no API, so it could break when Letterboxd changes its site).
 
-## Phase 13: Store (planned; needs quick checks first)
+## Phase 13: Store (planned, after Letterboxd; needs quick checks first)
 
 Asked for on Dec 11, 2026: a Store page for finding new games to play with a controller. It covers App Store games that work with controllers and fit the iPhone Duo's screen, and Steam games that play on GeForce NOW. You can browse sections (categories, sales), search, filter and sort each store by genre, rating, price and more, and open a page for each game. DuoHome doesn't sell anything: purchases happen in Apple's App Store screen or on Steam's site.
 
-- **Where it goes:** a **Store** tab between Games and Watch (L2/R2). Its pills along the top, like Watch: **App Store** · **Steam on GeForce NOW** · **Search** · **Wishlist**. L1/R1 switch between the two stores, like the Games shelves.
+- **Where it goes:** its own **Store** tab between Games and Watch (L2/R2), not a Games shelf (the user's choice, Dec 11, 2026). Its pills along the top, like Watch: **App Store** · **Steam on GeForce NOW** · **Search** · **Wishlist**. L1/R1 switch between the two stores, like the Games shelves.
   - Each store opens on rows of sections.
   - Every row ends with **Show all**: a full-screen grid with sort and filters, like All Movies.
   - R3 searches.
