@@ -594,7 +594,7 @@ The user rates movies on Letterboxd. Their own rating goes on movie pages, and a
 - **Movie pages:** "You ★★★½ ♥" after the TMDB rating in the info line, and "Watched Mar 3, 2026 (rewatch) · Letterboxd" under it. **Open on Letterboxd** next to Play (shorter label when space is tight): it tries the Letterboxd app (a universal link only), and otherwise opens a new tab in DuoHome's Browser, closing the page and switching to the Browser. With a controller, → from Play reaches it (← back), A opens, and the hint line says "→ Letterboxd".
 - **Settings › Watch › Letterboxd:** username, feed status, the import, matching, films with a rating and rated movies in your library, and Clear.
 
-## Phase 13: Store (planned, after Letterboxd; needs quick checks first)
+## Phase 13: Store (planned, after Letterboxd; quick checks done Dec 11, 2026)
 
 Asked for on Dec 11, 2026: a Store page for finding new games to play with a controller. It covers App Store games that work with controllers and fit the iPhone Duo's screen, and Steam games that play on GeForce NOW. You can browse sections (categories, sales), search, filter and sort each store by genre, rating, price and more, and open a page for each game. DuoHome doesn't sell anything: purchases happen in Apple's App Store screen or on Steam's site.
 
@@ -608,11 +608,28 @@ Asked for on Dec 11, 2026: a Store page for finding new games to play with a con
   - **Apple's Games page:** can its collections be read, like **Great With Controllers**, **Great Games on iPhone Duo**, the charts and the categories?
   - **Steam:** which public store endpoints answer for many games at once (prices and discounts, review scores), and how fast Steam lets an app ask.
 
+**Quick checks done (Dec 11, 2026)**, from a GitHub runner with a plain request, as the app would make it (the temporary `store-probe` branch, not for main):
+
+- **Apple's old chart feed works** for every game category (`itunes.apple.com/us/rss/<chart>/limit=200/genre=<id>/json`): Top Free, Top Paid and Top Grossing per category. Each entry has the app ID, bundle ID, price and release date. But it returns **100 games, not 200**, and the "new games" charts ignore the category. The newer marketing-tools feed still has no categories.
+- **App Store product pages can be read without a browser** (`apps.apple.com/us/app/id<ID>`, about 1 MB each). They hold their data as JSON in the page (`serialized-server-data`), and **"Controller" is a proper field** there: the info row under the title has an item with `key: "controller"`, and the Supports section has `type: "controllers"`. Asphalt Legends, Call of Duty: Mobile and Balatro have it; Genshin Impact, Stardew Valley and Dead Cells don't (Dead Cells only mentions MFi controllers in its description).
+- **There is no "Made for iPhone Duo" badge** on product pages. Asphalt Legends only says "now optimized for iPhone Duo" in its own description and What's New.
+- **Apple's Games page can be read** (`apps.apple.com/us/iphone/games`, 32 shelves as JSON): **Great With Controllers 🎮** and **Great Games on iPhone Duo** are both there, 15 games each, and their full lists ("See All") are readable at `apps.apple.com/us/iphone/room/<ID>`: **50 games each** (rooms 6756757320 and 6826108546 today; the IDs come from the page, so they can change). Also on the page: Must-Play Games, What We're Playing, New Games We Love, Indie Games We Love, Top Played Games, Upcoming Games We Love, Our Favorite Multiplayer Games, The Best Games to Play Offline and more. The Arcade page (`apps.apple.com/us/iphone/arcade`) has Top Arcade Games, New Games, Recently Updated and its categories.
+- **Steam has a batch endpoint that needs no key:** `IStoreBrowseService/GetItems` answers several games in one request with price and discount, the review label and % ("Overwhelmingly Positive · 97%"), controller support (category 28 is full support, 18 partial), tags, release date and art. `appdetails` gives one game in full (description, screenshots), or prices only for many at once. `featuredcategories` has Specials (10), Top Sellers (10, including hardware) and New Releases (30); the search page lists every discounted game, 50 at a time (about 18,000).
+- **No throttling seen:** 40 `appdetails` calls in 5 seconds and 15 `GetItems` calls in 2.5 seconds all answered.
+
+**What that changes in the plan:**
+
+- Charts are 100 games each, not 200. New games come from Apple's "New Games We Love" and the new-games chart for all games.
+- **Controller** marks come from the product page's JSON field, read once per game and cached for a week (as planned), plus every game in Apple's Great With Controllers list.
+- **iPhone Duo** marks can't come from a badge: they come from Apple's **Great Games on iPhone Duo** list (50 games), with a lighter "Mentions iPhone Duo" mark for games whose own description says so.
+- Apple's own Games-page rows (Must-Play, What We're Playing, New Games We Love and so on) can be rows in the App Store section.
+- Steam data comes from `GetItems` in batches for the games on screen, with `appdetails` only for a game's own page.
+
 **App Store**
 
 - **Sections:**
-  - Great With Controllers and Great Games on iPhone Duo: Apple's own picks, if the check finds them readable.
-  - Top Free, Top Paid and Top Grossing games, 200 each.
+  - Great With Controllers and Great Games on iPhone Duo: Apple's own picks (readable, 50 games each; see the checks above).
+  - Top Free, Top Paid and Top Grossing games, 100 each (the feed's limit).
   - New games, and Apple Arcade.
   - A row per category: Action, Adventure, Board, Card, Casual, Family, Music, Puzzle, Racing, Role Playing, Simulation, Sports, Strategy, Trivia, Word and the rest.
   - Price Drops, and your Wishlist.
