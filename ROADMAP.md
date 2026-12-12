@@ -873,6 +873,11 @@ Asked for on Dec 12, 2026: a full UI overhaul before the backup phase, as if App
 
 **How it went:** all of 15a to 15g were built on the `phase-15` branch the same day, in that order, and each step built on GitHub Actions on its first try.
 
+**First Duo test (Dec 12, 2026):** everything else looked right. Two fixes went onto the branch:
+
+- **Tab names in the header got cut off sometimes:** the selected tab was drawn bolder and wider, so on some tabs the row ran out of room and squeezed the names. Now every tab has the same font and padding, names never shrink, and when the row is tight the header first drops the controller and battery icons and the profile's name, then puts the tabs on a line of their own.
+- **Watch's and the Store's pills were clipped** (For You · Live TV · TV Guide, All Movies · All Shows · Search, App Store · Steam on GeForce NOW…): they now sit in a scroller as wide as the screen, with room above and below for the focus ring, and their labels never shrink. With room to spare they look as before; without it, the row scrolls to the pill you're on.
+
 **What changed while building:**
 
 - **Home has two rows,** Continue and the shortcuts, as in the mockup, instead of the four rows before (Continue Watching, Recently Played, Cloud and Music are all in Continue now, newest first).
@@ -889,7 +894,8 @@ Asked for on Dec 12, 2026: a full UI overhaul before the backup phase, as if App
 
 **What to check on the Duo:**
 
-- **The look:** the navy background with a soft glow of what's selected; the header (mark, tab pill, controller, battery, time, profile); L2/R2 through every tab; tapping the profile opens the Guide.
+- **The look:** the navy background with a soft glow of what's selected; the header (mark, tab pill, controller, battery, time, profile), with every tab's name whole whichever tab is selected; L2/R2 through every tab; tapping the profile opens the Guide.
+- **Watch's and the Store's pills:** whole and unclipped, in landscape and portrait, with the focus ring on them (↑ from the first row).
 - **Home:** the hero follows the Continue row; A, X and Y on a show, a movie, a game, a cloud game and music; the side panel with and without Steam (friends online, or Now Playing and downloads); each shortcut.
 - **Games:** the grid on every shelf (box art, and icons on Native), ↑/↓/←/→, L1/R1, the selected game's panel, A to play, X for the game page, Y to add, press and hold.
 - **Game page:** Play, Manage (the editor opens, B closes it), the facts, ↓ to More on this shelf and A on one, B back to Games.
