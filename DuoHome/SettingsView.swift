@@ -82,7 +82,7 @@ struct SettingsView: View {
                     NavigationLink {
                         AppearanceSettingsView()
                     } label: {
-                        Label("Appearance and wallpaper", systemImage: "paintbrush")
+                        Label("Appearance, themes and wallpaper", systemImage: "paintbrush")
                     }
                     NavigationLink {
                         SoundSettingsView()
@@ -392,5 +392,7 @@ struct SettingsView: View {
                 Button("Clear", role: .destructive) { browser.clearBrowsingData() }
             }
         }
+        // Lets screens deep in Settings (Themes' "Try it on") close the whole sheet.
+        .environment(\.closeSettings, { dismiss() })
     }
 }

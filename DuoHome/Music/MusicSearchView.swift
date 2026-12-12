@@ -136,7 +136,7 @@ struct MusicSearchView: View {
         case .playlist: symbol = "music.note.list"
         }
         return Image(systemName: symbol)
-            .font(.system(size: width * 0.28, weight: .regular))
+            .font(.themed(size: width * 0.28, weight: .regular))
             .foregroundStyle(Theme.text.opacity(0.45))
     }
 

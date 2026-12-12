@@ -404,13 +404,13 @@ private struct HomeHero: View {
                 title(for: entry)
                 if let detail = detail(for: entry) {
                     Text(detail)
-                        .font(.system(size: 14, weight: .semibold, design: .rounded))
+                        .font(.themed(size: 14, weight: .semibold, design: .rounded))
                         .foregroundStyle(Theme.text.opacity(0.8))
                         .lineLimit(1)
                 }
                 if !compact, case .watch(let item) = entry, let overview = item.title.overview, !overview.isEmpty {
                     Text(overview)
-                        .font(.system(size: 14, weight: .regular, design: .rounded))
+                        .font(.themed(size: 14, weight: .regular, design: .rounded))
                         .foregroundStyle(Theme.text.opacity(0.85))
                         .lineLimit(2)
                         .frame(maxWidth: 520, alignment: .leading)
@@ -422,7 +422,7 @@ private struct HomeHero: View {
                                 ButtonGlyph("A")
                                 Text(primaryLabel)
                             }
-                            .font(.system(size: 15, weight: .bold, design: .rounded))
+                            .font(.themed(size: 15, weight: .bold, design: .rounded))
                             .foregroundStyle(Theme.onProminent)
                         }
                         .prominentGlassButton()
@@ -431,7 +431,7 @@ private struct HomeHero: View {
                                 ButtonGlyph("X")
                                 Text(secondaryLabel)
                             }
-                            .font(.system(size: 15, weight: .semibold, design: .rounded))
+                            .font(.themed(size: 15, weight: .semibold, design: .rounded))
                             .foregroundStyle(Theme.text)
                         }
                         .buttonStyle(.glass)
@@ -457,10 +457,10 @@ private struct HomeHero: View {
             label = (item.kind == .album ? "Album" : "Playlist", item.kind == .album ? "square.stack.fill" : "music.note.list")
         }
         return Label(label.0, systemImage: label.1)
-            .font(.system(size: 13, weight: .semibold, design: .rounded))
+            .font(.themed(size: 13, weight: .semibold, design: .rounded))
             .padding(.horizontal, 11)
             .padding(.vertical, 6)
-            .glassEffect(.regular, in: .capsule)
+            .glassEffect(Theme.glass, in: .capsule)
     }
 
     @ViewBuilder
@@ -483,7 +483,7 @@ private struct HomeHero: View {
 
     private func bigText(_ text: String) -> some View {
         Text(text)
-            .font(.system(size: compact ? 28 : 40, weight: .heavy, design: .rounded))
+            .font(.themed(size: compact ? 28 : 40, weight: .heavy, design: .rounded))
             .lineLimit(1)
             .minimumScaleFactor(0.5)
     }
@@ -532,7 +532,7 @@ private struct HomeRowView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: metrics.titleGap) {
             Text(row.title)
-                .font(.system(size: 18, weight: .bold, design: .rounded))
+                .font(.themed(size: 18, weight: .bold, design: .rounded))
                 .foregroundStyle(focusedIndex != nil ? Theme.text : Theme.text.opacity(0.75))
                 .lineLimit(1)
                 .frame(height: metrics.titleHeight, alignment: .bottomLeading)
@@ -599,27 +599,27 @@ private struct HomeCard: View {
                 }
             }
             .frame(width: width, height: height)
-            .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+            .clipShape(RoundedRectangle(cornerRadius: Theme.radius(12), style: .continuous))
             .overlay {
-                RoundedRectangle(cornerRadius: 12, style: .continuous)
+                RoundedRectangle(cornerRadius: Theme.radius(12), style: .continuous)
                     .strokeBorder(Theme.text.opacity(0.08), lineWidth: 1)
             }
             .overlay {
-                RoundedRectangle(cornerRadius: 12, style: .continuous)
+                RoundedRectangle(cornerRadius: Theme.radius(12), style: .continuous)
                     .strokeBorder(Theme.focus, lineWidth: focused ? 3 : 0)
             }
             .shadow(color: Theme.shadow.opacity(focused ? 0.45 : 0.22), radius: focused ? 16 : 6, y: 4)
-            .scaleEffect(launching ? 1.12 : (focused ? 1.06 : 1))
+            .scaleEffect(launching ? Theme.zoom(1.12) : (focused ? Theme.zoom(1.06) : 1))
             .brightness(launching ? 0.1 : 0)
             .animation(.spring(response: 0.25, dampingFraction: 0.75), value: focused)
             .animation(.easeOut(duration: 0.2), value: launching)
 
             VStack(alignment: .leading, spacing: 1) {
                 Text(caption.title)
-                    .font(.system(size: 13, weight: .bold, design: .rounded))
+                    .font(.themed(size: 13, weight: .bold, design: .rounded))
                     .lineLimit(1)
                 Text(caption.subtitle)
-                    .font(.system(size: 12, weight: .medium, design: .rounded))
+                    .font(.themed(size: 12, weight: .medium, design: .rounded))
                     .foregroundStyle(Theme.text.opacity(0.65))
                     .lineLimit(1)
             }
@@ -662,10 +662,10 @@ private struct HomeCard: View {
     private func placeholder(_ name: String, symbol: String) -> some View {
         VStack(spacing: 6) {
             Image(systemName: symbol)
-                .font(.system(size: min(height, width) * 0.22, weight: .regular))
+                .font(.themed(size: min(height, width) * 0.22, weight: .regular))
                 .foregroundStyle(Theme.text.opacity(0.5))
             Text(name)
-                .font(.system(size: 12, weight: .semibold, design: .rounded))
+                .font(.themed(size: 12, weight: .semibold, design: .rounded))
                 .foregroundStyle(Theme.text.opacity(0.85))
                 .multilineTextAlignment(.center)
                 .lineLimit(2)
@@ -731,11 +731,11 @@ private struct HomeHints: View {
                 Text("Tap to select · tap again to play or open")
             }
         }
-        .font(.system(size: 13, weight: .semibold, design: .rounded))
+        .font(.themed(size: 13, weight: .semibold, design: .rounded))
         .foregroundStyle(Theme.text.opacity(0.8))
         .padding(.horizontal, 16)
         .padding(.vertical, 9)
-        .glassEffect(.regular, in: .capsule)
+        .glassEffect(Theme.glass, in: .capsule)
     }
 }
 
@@ -746,11 +746,11 @@ private struct WelcomeCard: View {
         VStack(alignment: .leading, spacing: 12) {
             Spacer(minLength: 0)
             Image(systemName: "house.fill")
-                .font(.system(size: 40, weight: .semibold))
+                .font(.themed(size: 40, weight: .semibold))
             Text("Welcome home")
-                .font(.system(size: 28, weight: .heavy, design: .rounded))
+                .font(.themed(size: 28, weight: .heavy, design: .rounded))
             Text("What you watch, play and listen to shows up here. Add games in Games, connect your TorBox library in Watch, and allow Apple Music in Music.")
-                .font(.system(size: 15, weight: .medium, design: .rounded))
+                .font(.themed(size: 15, weight: .medium, design: .rounded))
                 .foregroundStyle(Theme.text.opacity(0.8))
                 .frame(maxWidth: 560, alignment: .leading)
             GlassEffectContainer(spacing: 10) {
@@ -758,7 +758,7 @@ private struct WelcomeCard: View {
                     ForEach([AppSection.games, .watch, .music], id: \.self) { section in
                         Button { onGo(section) } label: {
                             Label(section.title, systemImage: section.symbol)
-                                .font(.system(size: 15, weight: .semibold, design: .rounded))
+                                .font(.themed(size: 15, weight: .semibold, design: .rounded))
                                 .foregroundStyle(Theme.text)
                         }
                         .buttonStyle(.glass)

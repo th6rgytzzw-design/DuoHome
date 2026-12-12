@@ -84,9 +84,9 @@ struct HeaderBar: View {
             AvatarView(name: profileName, size: 40)
             VStack(alignment: .leading, spacing: 1) {
                 Text(profileName)
-                    .font(.system(size: 17, weight: .bold, design: .rounded))
+                    .font(.themed(size: 17, weight: .bold, design: .rounded))
                 Text(controllerName ?? "No controller")
-                    .font(.system(size: 12, weight: .medium, design: .rounded))
+                    .font(.themed(size: 12, weight: .medium, design: .rounded))
                     .foregroundStyle(Theme.text.opacity(0.6))
             }
             Spacer(minLength: 8)
@@ -94,22 +94,22 @@ struct HeaderBar: View {
                 MiniPlayer()
             }
             StatusCluster(controllerName: controllerName)
-                .font(.system(size: 15, weight: .semibold, design: .rounded))
+                .font(.themed(size: 15, weight: .semibold, design: .rounded))
                 .padding(.horizontal, 14)
                 .padding(.vertical, 9)
-                .glassEffect(.regular, in: .capsule)
+                .glassEffect(Theme.glass, in: .capsule)
             GlassEffectContainer(spacing: 10) {
                 HStack(spacing: 10) {
                     Button(action: onAdd) {
                         Image(systemName: "plus")
-                            .font(.system(size: 17, weight: .bold))
+                            .font(.themed(size: 17, weight: .bold))
                             .frame(width: 24, height: 24)
                     }
                     .buttonStyle(.glass)
                     .buttonBorderShape(.circle)
                     Button(action: onGuide) {
                         Image(systemName: "line.3.horizontal")
-                            .font(.system(size: 17, weight: .bold))
+                            .font(.themed(size: 17, weight: .bold))
                             .frame(width: 24, height: 24)
                     }
                     .buttonStyle(.glass)
@@ -136,7 +136,7 @@ struct SectionTabs: View {
                         let active = section == selected
                         Button { onSelect(section) } label: {
                             Label(section.title, systemImage: section.symbol)
-                                .font(.system(size: 16, weight: active ? .bold : .semibold, design: .rounded))
+                                .font(.themed(size: 16, weight: active ? .bold : .semibold, design: .rounded))
                                 .padding(.horizontal, 16)
                                 .padding(.vertical, 9)
                                 .pill(active: active)
@@ -166,10 +166,10 @@ struct AvatarView: View {
 
     var body: some View {
         Text(initials)
-            .font(.system(size: size * 0.38, weight: .heavy, design: .rounded))
+            .font(.themed(size: size * 0.38, weight: .heavy, design: .rounded))
             .foregroundStyle(Theme.text)
             .frame(width: size, height: size)
-            .glassEffect(.regular, in: .circle)
+            .glassEffect(Theme.glass, in: .circle)
     }
 }
 
@@ -232,7 +232,7 @@ struct ShelfPills: View {
                             let active = i == selected
                             Button { onSelect(i) } label: {
                                 Text(shelves[i].title)
-                                    .font(.system(size: 15, weight: active ? .bold : .medium, design: .rounded))
+                                    .font(.themed(size: 15, weight: active ? .bold : .medium, design: .rounded))
                                     .padding(.horizontal, 16)
                                     .padding(.vertical, 9)
                                     .pill(active: active)
@@ -273,13 +273,13 @@ struct HeroDetails: View {
             if let item {
                 HStack(spacing: 10) {
                     Label(chipLabel(for: item), systemImage: item.category.symbol)
-                        .font(.system(size: 13, weight: .semibold, design: .rounded))
+                        .font(.themed(size: 13, weight: .semibold, design: .rounded))
                         .padding(.horizontal, 11)
                         .padding(.vertical, 6)
-                        .glassEffect(.regular, in: .capsule)
+                        .glassEffect(Theme.glass, in: .capsule)
                     if let last = item.lastLaunched {
                         Text("Played \(last, format: .relative(presentation: .named))")
-                            .font(.system(size: 14, weight: .medium, design: .rounded))
+                            .font(.themed(size: 14, weight: .medium, design: .rounded))
                             .foregroundStyle(Theme.text.opacity(0.7))
                     }
                 }
@@ -289,7 +289,7 @@ struct HeroDetails: View {
                         .accessibilityLabel(item.name)
                 } else {
                     Text(item.name)
-                        .font(.system(size: compact ? 30 : 44, weight: .heavy, design: .rounded))
+                        .font(.themed(size: compact ? 30 : 44, weight: .heavy, design: .rounded))
                         .lineLimit(1)
                         .minimumScaleFactor(0.5)
                 }
@@ -298,7 +298,7 @@ struct HeroDetails: View {
                     let route = CloudGear.route(for: item)
                     Label(CloudGear.routeDescription(for: item),
                           systemImage: route == .ownLink || route == .pattern ? "bolt.fill" : "arrow.up.forward.app")
-                        .font(.system(size: 13, weight: .medium, design: .rounded))
+                        .font(.themed(size: 13, weight: .medium, design: .rounded))
                         .foregroundStyle(Theme.text.opacity(0.7))
                 }
                 GlassEffectContainer(spacing: 12) {
@@ -308,7 +308,7 @@ struct HeroDetails: View {
                                 ButtonGlyph("A")
                                 Text(item.category.isPlayable ? "Play" : "Open")
                             }
-                            .font(.system(size: 17, weight: .bold, design: .rounded))
+                            .font(.themed(size: 17, weight: .bold, design: .rounded))
                             .foregroundStyle(Theme.onProminent)
                             .padding(.horizontal, 6)
                         }
@@ -320,7 +320,7 @@ struct HeroDetails: View {
                                 ButtonGlyph("X")
                                 Text("Manage")
                             }
-                            .font(.system(size: 17, weight: .semibold, design: .rounded))
+                            .font(.themed(size: 17, weight: .semibold, design: .rounded))
                             .foregroundStyle(Theme.text)
                             .padding(.horizontal, 6)
                         }
@@ -330,9 +330,9 @@ struct HeroDetails: View {
                 }
             } else {
                 Text("Nothing here yet")
-                    .font(.system(size: compact ? 28 : 40, weight: .heavy, design: .rounded))
+                    .font(.themed(size: compact ? 28 : 40, weight: .heavy, design: .rounded))
                 Text("Press Y or tap + to add a game or app")
-                    .font(.system(size: 15, weight: .medium, design: .rounded))
+                    .font(.themed(size: 15, weight: .medium, design: .rounded))
                     .foregroundStyle(Theme.text.opacity(0.7))
             }
         }
@@ -384,10 +384,10 @@ struct TileView: View {
                 Theme.tile
                 VStack(spacing: size * 0.07) {
                     Image(systemName: item.category.symbol)
-                        .font(.system(size: size * 0.24, weight: .regular))
+                        .font(.themed(size: size * 0.24, weight: .regular))
                         .foregroundStyle(Theme.text.opacity(0.55))
                     Text(item.name.isEmpty ? "New" : item.name)
-                        .font(.system(size: max(12, size * 0.105), weight: .semibold, design: .rounded))
+                        .font(.themed(size: max(12, size * 0.105), weight: .semibold, design: .rounded))
                         .foregroundStyle(Theme.text.opacity(0.9))
                         .multilineTextAlignment(.center)
                         .lineLimit(2)
@@ -407,7 +407,7 @@ struct TileView: View {
                 .strokeBorder(Theme.focus, lineWidth: selected ? 3 : 0)
         }
         .shadow(color: Theme.shadow.opacity(selected ? 0.4 : 0.22), radius: selected ? 16 : 6, y: selected ? 6 : 3)
-        .scaleEffect(launching ? 1.16 : (selected ? 1.08 : 1.0))
+        .scaleEffect(launching ? Theme.zoom(1.16) : (selected ? Theme.zoom(1.08) : 1.0))
         .opacity(selected || launching ? 1 : 0.88)
         .brightness(launching ? 0.1 : 0)
         .animation(.spring(response: 0.28, dampingFraction: 0.72), value: selected)
@@ -431,11 +431,11 @@ struct HintBar: View {
                 Text("Tap to select · tap again to open · hold to manage")
             }
         }
-        .font(.system(size: 13, weight: .semibold, design: .rounded))
+        .font(.themed(size: 13, weight: .semibold, design: .rounded))
         .foregroundStyle(Theme.text.opacity(0.8))
         .padding(.horizontal, 16)
         .padding(.vertical, 9)
-        .glassEffect(.regular, in: .capsule)
+        .glassEffect(Theme.glass, in: .capsule)
     }
 }
 
@@ -459,13 +459,13 @@ struct EmptyShelfView: View {
     var body: some View {
         HStack(spacing: 12) {
             Image(systemName: "tray")
-                .font(.system(size: 26, weight: .semibold))
+                .font(.themed(size: 26, weight: .semibold))
             VStack(alignment: .leading, spacing: 2) {
                 Text("Nothing on this shelf yet")
-                    .font(.system(size: 16, weight: .bold, design: .rounded))
+                    .font(.themed(size: 16, weight: .bold, design: .rounded))
                 if let message {
                     Text(message)
-                        .font(.system(size: 13, weight: .medium, design: .rounded))
+                        .font(.themed(size: 13, weight: .medium, design: .rounded))
                         .foregroundStyle(Theme.text.opacity(0.7))
                 }
             }
@@ -473,7 +473,7 @@ struct EmptyShelfView: View {
         .foregroundStyle(Theme.text)
         .padding(.horizontal, 18)
         .padding(.vertical, 14)
-        .glassEffect(.regular, in: .rect(cornerRadius: 20))
+        .glassEffect(Theme.glass, in: .rect(cornerRadius: Theme.radius(20)))
     }
 }
 
@@ -482,12 +482,12 @@ struct ToastView: View {
 
     var body: some View {
         Text(text)
-            .font(.system(size: 15, weight: .semibold, design: .rounded))
+            .font(.themed(size: 15, weight: .semibold, design: .rounded))
             .foregroundStyle(Theme.text)
             .multilineTextAlignment(.center)
             .padding(.horizontal, 18)
             .padding(.vertical, 12)
-            .glassEffect(.regular, in: .capsule)
+            .glassEffect(Theme.glass, in: .capsule)
             .padding(.horizontal, 24)
     }
 }

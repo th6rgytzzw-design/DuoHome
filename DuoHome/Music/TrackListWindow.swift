@@ -45,14 +45,14 @@ struct TrackListWindow: View {
                             Hint(glyph: "Y", text: "Pause")
                             Hint(glyph: "B", text: "Close")
                         }
-                        .font(.system(size: 12, weight: .semibold, design: .rounded))
+                        .font(.themed(size: 12, weight: .semibold, design: .rounded))
                         .foregroundStyle(Theme.text.opacity(0.85))
                         .padding(.horizontal, 18)
                         .padding(.vertical, 12)
                     }
                 }
                 .frame(width: width, height: height)
-                .glassEffect(.regular, in: .rect(cornerRadius: 30))
+                .glassEffect(Theme.glass, in: .rect(cornerRadius: Theme.radius(30)))
                 .shadow(color: Theme.shadow.opacity(0.35), radius: 30, y: 10)
             }
             .frame(width: geo.size.width, height: geo.size.height)
@@ -63,36 +63,36 @@ struct TrackListWindow: View {
     private var header: some View {
         HStack(alignment: .top, spacing: 16) {
             ZStack {
-                RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Theme.text.opacity(0.1))
+                RoundedRectangle(cornerRadius: Theme.radius(14), style: .continuous).fill(Theme.text.opacity(0.1))
                 if let art = item.artwork {
                     Image(uiImage: art).resizable().scaledToFill()
                 } else {
                     Image(systemName: item.kind == .album ? "square.stack" : "music.note.list")
-                        .font(.system(size: 30, weight: .semibold))
+                        .font(.themed(size: 30, weight: .semibold))
                         .foregroundStyle(Theme.text.opacity(0.5))
                 }
             }
             .frame(width: 92, height: 92)
-            .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+            .clipShape(RoundedRectangle(cornerRadius: Theme.radius(14), style: .continuous))
 
             VStack(alignment: .leading, spacing: 4) {
                 Text(item.name)
-                    .font(.system(size: 22, weight: .heavy, design: .rounded))
+                    .font(.themed(size: 22, weight: .heavy, design: .rounded))
                     .lineLimit(2)
                 if !item.subtitle.isEmpty, item.kind == .album {
                     Text(item.subtitle)
-                        .font(.system(size: 15, weight: .semibold, design: .rounded))
+                        .font(.themed(size: 15, weight: .semibold, design: .rounded))
                         .foregroundStyle(Theme.text.opacity(0.8))
                         .lineLimit(1)
                 }
                 Text(summary)
-                    .font(.system(size: 13, weight: .medium, design: .rounded))
+                    .font(.themed(size: 13, weight: .medium, design: .rounded))
                     .foregroundStyle(Theme.text.opacity(0.6))
                 GlassEffectContainer(spacing: 10) {
                     HStack(spacing: 10) {
                         Button { onPlay(0) } label: {
                             Label("Play", systemImage: "play.fill")
-                                .font(.system(size: 14, weight: .bold, design: .rounded))
+                                .font(.themed(size: 14, weight: .bold, design: .rounded))
                                 .foregroundStyle(Theme.onProminent)
                         }
                         .prominentGlassButton()
@@ -102,7 +102,7 @@ struct TrackListWindow: View {
                                 Text("Shuffle")
                                 if controllerConnected { ButtonGlyph("X") }
                             }
-                            .font(.system(size: 14, weight: .semibold, design: .rounded))
+                            .font(.themed(size: 14, weight: .semibold, design: .rounded))
                             .foregroundStyle(Theme.text)
                         }
                         .buttonStyle(.glass)
@@ -113,7 +113,7 @@ struct TrackListWindow: View {
             Spacer(minLength: 0)
             Button(action: onClose) {
                 Image(systemName: "xmark")
-                    .font(.system(size: 15, weight: .bold))
+                    .font(.themed(size: 15, weight: .bold))
                     .frame(width: 22, height: 22)
             }
             .buttonStyle(.glass)
@@ -167,35 +167,35 @@ private struct TrackRow: View {
         HStack(spacing: 12) {
             ZStack {
                 if showArtwork {
-                    RoundedRectangle(cornerRadius: 6, style: .continuous).fill(Theme.text.opacity(0.1))
+                    RoundedRectangle(cornerRadius: Theme.radius(6), style: .continuous).fill(Theme.text.opacity(0.1))
                     if let art = track.artwork?.image(at: CGSize(width: 80, height: 80)) {
                         Image(uiImage: art).resizable().scaledToFill()
                     }
                     if playing {
                         Theme.imageShade.opacity(0.45)
                         Image(systemName: isPlaying ? "speaker.wave.2.fill" : "speaker.fill")
-                            .font(.system(size: 13, weight: .bold))
+                            .font(.themed(size: 13, weight: .bold))
                             .foregroundStyle(Theme.onImage)
                     }
                 } else if playing {
                     Image(systemName: isPlaying ? "speaker.wave.2.fill" : "speaker.fill")
-                        .font(.system(size: 13, weight: .bold))
+                        .font(.themed(size: 13, weight: .bold))
                 } else {
                     Text("\(number)")
-                        .font(.system(size: 14, weight: .semibold, design: .rounded).monospacedDigit())
+                        .font(.themed(size: 14, weight: .semibold, design: .rounded).monospacedDigit())
                         .foregroundStyle(Theme.text.opacity(0.6))
                 }
             }
             .frame(width: 40, height: 40)
-            .clipShape(RoundedRectangle(cornerRadius: 6, style: .continuous))
+            .clipShape(RoundedRectangle(cornerRadius: Theme.radius(6), style: .continuous))
 
             VStack(alignment: .leading, spacing: 2) {
                 Text(track.title ?? "Unknown song")
-                    .font(.system(size: 15, weight: playing ? .heavy : .semibold, design: .rounded))
+                    .font(.themed(size: 15, weight: playing ? .heavy : .semibold, design: .rounded))
                     .lineLimit(1)
                 if showArtist, let artist = track.artist, !artist.isEmpty {
                     Text(artist)
-                        .font(.system(size: 12, weight: .medium, design: .rounded))
+                        .font(.themed(size: 12, weight: .medium, design: .rounded))
                         .foregroundStyle(Theme.text.opacity(0.65))
                         .lineLimit(1)
                 }
@@ -203,18 +203,18 @@ private struct TrackRow: View {
             Spacer(minLength: 8)
             if track.playbackDuration > 0 {
                 Text(PlayerView.format(ms: Int(track.playbackDuration * 1000)))
-                    .font(.system(size: 13, weight: .medium, design: .rounded).monospacedDigit())
+                    .font(.themed(size: 13, weight: .medium, design: .rounded).monospacedDigit())
                     .foregroundStyle(Theme.text.opacity(0.6))
             }
         }
         .padding(.horizontal, 10)
         .padding(.vertical, 6)
         .background {
-            RoundedRectangle(cornerRadius: 12, style: .continuous)
+            RoundedRectangle(cornerRadius: Theme.radius(12), style: .continuous)
                 .fill(Theme.text.opacity(focused ? 0.18 : 0))
         }
         .overlay {
-            RoundedRectangle(cornerRadius: 12, style: .continuous)
+            RoundedRectangle(cornerRadius: Theme.radius(12), style: .continuous)
                 .strokeBorder(Theme.text.opacity(focused ? 0.65 : 0), lineWidth: 1.5)
         }
         .contentShape(Rectangle())

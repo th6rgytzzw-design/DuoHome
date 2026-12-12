@@ -95,7 +95,7 @@ struct SmartHomeView: View {
                                 select(group.id)
                             } label: {
                                 Text(group.title)
-                                    .font(.system(size: 15, weight: active ? .bold : .medium, design: .rounded))
+                                    .font(.themed(size: 15, weight: active ? .bold : .medium, design: .rounded))
                                     .padding(.horizontal, 14)
                                     .padding(.vertical, 8)
                                     .pill(active: active)
@@ -107,7 +107,7 @@ struct SmartHomeView: View {
                         if smartHome.homes.count > 1, let home = smartHome.home {
                             Button { switchHome() } label: {
                                 Label(home.name, systemImage: "house")
-                                    .font(.system(size: 14, weight: .semibold, design: .rounded))
+                                    .font(.themed(size: 14, weight: .semibold, design: .rounded))
                             }
                             .buttonStyle(.glass)
                         }
@@ -165,7 +165,7 @@ struct SmartHomeView: View {
             Hint(glyph: "X", text: "Refresh")
             if smartHome.homes.count > 1 { Hint(glyph: "Y", text: "Home") }
         }
-        .font(.system(size: 13, weight: .semibold, design: .rounded))
+        .font(.themed(size: 13, weight: .semibold, design: .rounded))
         .foregroundStyle(Theme.text.opacity(0.75))
         .lineLimit(1)
         .minimumScaleFactor(0.7)
@@ -212,10 +212,10 @@ struct SmartHomeView: View {
                 HStack(spacing: 12) {
                     ProgressView()
                     Text("Connecting to Apple Home…")
-                        .font(.system(size: 17, weight: .semibold, design: .rounded))
+                        .font(.themed(size: 17, weight: .semibold, design: .rounded))
                 }
                 .padding(24)
-                .glassEffect(.regular, in: .rect(cornerRadius: 24))
+                .glassEffect(Theme.glass, in: .rect(cornerRadius: Theme.radius(24)))
                 .padding(.top, 20)
             )
         }
@@ -236,17 +236,17 @@ struct SmartHomeView: View {
     private func card(symbol: String, title: String, text: String, button: (String, () -> Void)?) -> some View {
         VStack(alignment: .leading, spacing: 12) {
             Image(systemName: symbol)
-                .font(.system(size: 40, weight: .semibold))
+                .font(.themed(size: 40, weight: .semibold))
             Text(title)
-                .font(.system(size: 26, weight: .heavy, design: .rounded))
+                .font(.themed(size: 26, weight: .heavy, design: .rounded))
             Text(text)
-                .font(.system(size: 15, weight: .medium, design: .rounded))
+                .font(.themed(size: 15, weight: .medium, design: .rounded))
                 .foregroundStyle(Theme.text.opacity(0.8))
                 .frame(maxWidth: 560, alignment: .leading)
             if let button {
                 Button(action: button.1) {
                     Text(button.0)
-                        .font(.system(size: 16, weight: .bold, design: .rounded))
+                        .font(.themed(size: 16, weight: .bold, design: .rounded))
                         .foregroundStyle(Theme.onProminent)
                 }
                 .prominentGlassButton()
@@ -255,7 +255,7 @@ struct SmartHomeView: View {
         .foregroundStyle(Theme.text)
         .padding(24)
         .frame(maxWidth: 620, alignment: .leading)
-        .glassEffect(.regular, in: .rect(cornerRadius: 28))
+        .glassEffect(Theme.glass, in: .rect(cornerRadius: Theme.radius(28)))
         .padding(.top, 20)
     }
 
@@ -359,16 +359,16 @@ struct SmartTileCard: View {
             ZStack {
                 Circle().fill(Theme.text.opacity(on ? 0.9 : 0.12))
                 Image(systemName: on ? tile.kind.symbol.on : tile.kind.symbol.off)
-                    .font(.system(size: 19, weight: .semibold))
+                    .font(.themed(size: 19, weight: .semibold))
                     .foregroundStyle(on ? Theme.inverseText : Theme.text)
             }
             .frame(width: 42, height: 42)
             VStack(alignment: .leading, spacing: 3) {
                 Text(tile.name)
-                    .font(.system(size: 17, weight: .bold, design: .rounded))
+                    .font(.themed(size: 17, weight: .bold, design: .rounded))
                     .lineLimit(1)
                 Text(status)
-                    .font(.system(size: 13, weight: .medium, design: .rounded).monospacedDigit())
+                    .font(.themed(size: 13, weight: .medium, design: .rounded).monospacedDigit())
                     .foregroundStyle(Theme.text.opacity(tile.isReachable ? 0.7 : 0.5))
                     .lineLimit(1)
             }
@@ -385,16 +385,16 @@ struct SmartTileCard: View {
         .padding(.horizontal, 14)
         .padding(.vertical, 10)
         .background(
-            RoundedRectangle(cornerRadius: 20, style: .continuous)
+            RoundedRectangle(cornerRadius: Theme.radius(20), style: .continuous)
                 .fill(Theme.text.opacity(focused ? 0.14 : 0.0))
         )
-        .glassEffect(.regular, in: .rect(cornerRadius: 20))
+        .glassEffect(Theme.glass, in: .rect(cornerRadius: Theme.radius(20)))
         .overlay(
-            RoundedRectangle(cornerRadius: 20, style: .continuous)
+            RoundedRectangle(cornerRadius: Theme.radius(20), style: .continuous)
                 .strokeBorder(Theme.focus, lineWidth: focused ? 2 : 0)
         )
         .opacity(tile.isReachable ? 1 : 0.6)
-        .contentShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
+        .contentShape(RoundedRectangle(cornerRadius: Theme.radius(20), style: .continuous))
         .animation(.easeInOut(duration: 0.15), value: focused)
     }
 }
@@ -414,23 +414,23 @@ struct SmartHero: View {
                 CameraSnapshotView(profile: profile, accessoryID: tile.id)
                     .aspectRatio(16 / 9, contentMode: .fit)
                     .frame(maxHeight: compact ? 170 : 260)
-                    .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+                    .clipShape(RoundedRectangle(cornerRadius: Theme.radius(18), style: .continuous))
             } else if !compact {
                 ZStack {
                     Circle().fill(Theme.text.opacity(on ? 0.9 : 0.12))
                     Image(systemName: on ? tile.kind.symbol.on : tile.kind.symbol.off)
-                        .font(.system(size: 44, weight: .semibold))
+                        .font(.themed(size: 44, weight: .semibold))
                         .foregroundStyle(on ? Theme.inverseText : Theme.text)
                 }
                 .frame(width: 96, height: 96)
             }
             VStack(alignment: .leading, spacing: 4) {
                 Text(tile.name)
-                    .font(.system(size: compact ? 24 : 32, weight: .heavy, design: .rounded))
+                    .font(.themed(size: compact ? 24 : 32, weight: .heavy, design: .rounded))
                     .lineLimit(2)
                     .minimumScaleFactor(0.7)
                 Text([tile.roomName, smartHome.status(tile)].filter { !$0.isEmpty }.joined(separator: " · "))
-                    .font(.system(size: 15, weight: .semibold, design: .rounded))
+                    .font(.themed(size: 15, weight: .semibold, design: .rounded))
                     .foregroundStyle(Theme.text.opacity(0.75))
             }
             if smartHome.canAdjust(tile), let level = smartHome.level(tile) {
@@ -446,21 +446,21 @@ struct SmartHero: View {
                 let names = Self.accessoryNames(in: set)
                 if !names.isEmpty {
                     Text(names.prefix(6).joined(separator: ", ") + (names.count > 6 ? " and \(names.count - 6) more" : ""))
-                        .font(.system(size: 14, weight: .medium, design: .rounded))
+                        .font(.themed(size: 14, weight: .medium, design: .rounded))
                         .foregroundStyle(Theme.text.opacity(0.7))
                         .lineLimit(compact ? 2 : 4)
                 }
             }
             if !tile.isReachable {
                 Label("Not responding. Check it in the Home app.", systemImage: "exclamationmark.triangle")
-                    .font(.system(size: 13, weight: .semibold, design: .rounded))
+                    .font(.themed(size: 13, weight: .semibold, design: .rounded))
                     .foregroundStyle(Theme.text.opacity(0.75))
             }
         }
         .foregroundStyle(Theme.text)
         .padding(compact ? 16 : 22)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .glassEffect(.regular, in: .rect(cornerRadius: 26))
+        .glassEffect(Theme.glass, in: .rect(cornerRadius: Theme.radius(26)))
     }
 
     /// The slider moves in 10% steps; each step is one ← or →.
@@ -492,23 +492,23 @@ struct SmartHomeUnavailableCard: View {
         let profile = HomeKitCheck.profile()
         VStack(alignment: .leading, spacing: 12) {
             Image(systemName: "homekit")
-                .font(.system(size: 40, weight: .semibold))
+                .font(.themed(size: 40, weight: .semibold))
             Text("HomeKit isn't available in this copy")
-                .font(.system(size: 26, weight: .heavy, design: .rounded))
+                .font(.themed(size: 26, weight: .heavy, design: .rounded))
             Text("Apple Home needs the HomeKit entitlement, and the tool you sideload with has to keep it when it signs DuoHome. This copy doesn't have it:")
-                .font(.system(size: 15, weight: .medium, design: .rounded))
+                .font(.themed(size: 15, weight: .medium, design: .rounded))
                 .foregroundStyle(Theme.text.opacity(0.8))
             VStack(alignment: .leading, spacing: 6) {
                 checkLine("Signed with HomeKit", signature)
                 checkLine("Provisioning profile allows HomeKit", profile.map(\.allowsHomeKit))
             }
-            .font(.system(size: 15, weight: .semibold, design: .rounded))
+            .font(.themed(size: 15, weight: .semibold, design: .rounded))
             Text("Installing DuoHome.ipa with Impactor (from a computer) asks Apple for HomeKit, even on a free Apple ID. Everything else in DuoHome works as normal. Settings › Smart Home › HomeKit check has the details.")
-                .font(.system(size: 14, weight: .medium, design: .rounded))
+                .font(.themed(size: 14, weight: .medium, design: .rounded))
                 .foregroundStyle(Theme.text.opacity(0.7))
             Button(action: onTryAnyway) {
                 Text("Try anyway")
-                    .font(.system(size: 16, weight: .bold, design: .rounded))
+                    .font(.themed(size: 16, weight: .bold, design: .rounded))
                     .foregroundStyle(Theme.onProminent)
             }
             .prominentGlassButton()
@@ -516,7 +516,7 @@ struct SmartHomeUnavailableCard: View {
         .foregroundStyle(Theme.text)
         .padding(24)
         .frame(maxWidth: 620, alignment: .leading)
-        .glassEffect(.regular, in: .rect(cornerRadius: 28))
+        .glassEffect(Theme.glass, in: .rect(cornerRadius: Theme.radius(28)))
         .padding(.top, 20)
     }
 

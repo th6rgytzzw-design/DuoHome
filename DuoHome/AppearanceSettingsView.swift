@@ -6,6 +6,7 @@ import UIKit
 struct AppearanceSettingsView: View {
     @AppStorage(AppearanceMode.storageKey) private var appearanceRaw = AppearanceMode.dark.rawValue
     @ObservedObject private var wallpapers = WallpaperSettings.shared
+    @ObservedObject private var themes = ThemeStore.shared
 
     @State private var editingTab: WallpaperSlot = .home
     @State private var photoItem: PhotosPickerItem?
@@ -18,16 +19,41 @@ struct AppearanceSettingsView: View {
     var body: some View {
         Form {
             Section {
-                Picker("Theme", selection: $appearanceRaw) {
+                NavigationLink {
+                    ThemesSettingsView()
+                } label: {
+                    HStack(spacing: 12) {
+                        ThemeSwatches(spec: themes.active)
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("Themes")
+                            Text(themes.active.name)
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                        }
+                    }
+                }
+            } footer: {
+                Text("Describe a look and Apple Intelligence makes it: colors, fonts, corners, glass and wallpaper.")
+            }
+
+            Section {
+                Picker("Appearance", selection: $appearanceRaw) {
                     ForEach(AppearanceMode.allCases) { mode in
                         Text(mode.title).tag(mode.rawValue)
                     }
                 }
                 .pickerStyle(.segmented)
+                .disabled(themes.active.mode != .both)
             } header: {
-                Text("Theme")
+                Text("Light and Dark")
             } footer: {
-                Text("Match System follows your iPhone's Light and Dark setting. Videos always play on black.")
+                if themes.active.mode == .dark {
+                    Text("\(themes.active.name) is made for Dark, so DuoHome stays dark while it's on.")
+                } else if themes.active.mode == .light {
+                    Text("\(themes.active.name) is made for Light, so DuoHome stays light while it's on.")
+                } else {
+                    Text("Match System follows your iPhone's Light and Dark setting. Videos always play on black.")
+                }
             }
 
             Section {
@@ -67,6 +93,9 @@ struct AppearanceSettingsView: View {
             } header: {
                 Text("Wallpaper")
             } footer: {
+                if themes.active.wallpaper != .yours {
+                    Text("\(themes.active.name) brings its own wallpaper, so these are kept for later. To use them with this theme, set its Wallpaper to “Your wallpapers” in Themes.")
+                }
                 Text("Shows behind Home and Games when there's no cover art, behind Music when nothing is playing, behind Watch until a title's art loads, and around the Browser. Dim fades it toward the background color so text stays easy to read.")
             }
         }
@@ -96,16 +125,16 @@ struct AppearanceSettingsView: View {
             .frame(height: 170)
             .overlay(alignment: .bottomLeading) {
                 VStack(alignment: .leading, spacing: 8) {
-                    RoundedRectangle(cornerRadius: 4, style: .continuous)
+                    RoundedRectangle(cornerRadius: Theme.radius(4), style: .continuous)
                         .fill(Theme.text.opacity(0.85))
                         .frame(width: 96, height: 12)
                     HStack(spacing: 8) {
                         ForEach(0..<4, id: \.self) { index in
-                            RoundedRectangle(cornerRadius: 7, style: .continuous)
+                            RoundedRectangle(cornerRadius: Theme.radius(7), style: .continuous)
                                 .fill(Theme.tile)
                                 .frame(width: 44, height: 44)
                                 .overlay {
-                                    RoundedRectangle(cornerRadius: 7, style: .continuous)
+                                    RoundedRectangle(cornerRadius: Theme.radius(7), style: .continuous)
                                         .strokeBorder(Theme.focus, lineWidth: index == 0 ? 2 : 0)
                                 }
                         }
@@ -118,7 +147,7 @@ struct AppearanceSettingsView: View {
                     ProgressView().tint(Theme.text)
                 }
             }
-            .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+            .clipShape(RoundedRectangle(cornerRadius: Theme.radius(16), style: .continuous))
             .animation(.easeInOut(duration: 0.2), value: config)
     }
 
@@ -156,15 +185,15 @@ struct AppearanceSettingsView: View {
             PhotosPicker(selection: $photoItem, matching: .images) {
                 VStack(spacing: 6) {
                     ZStack {
-                        RoundedRectangle(cornerRadius: 12, style: .continuous)
+                        RoundedRectangle(cornerRadius: Theme.radius(12), style: .continuous)
                             .fill(Theme.text.opacity(0.06))
                         Image(systemName: "photo.badge.plus")
-                            .font(.system(size: 22, weight: .regular))
+                            .font(.themed(size: 22, weight: .regular))
                             .foregroundStyle(Theme.text.opacity(0.7))
                     }
                     .frame(height: 60)
                     .overlay {
-                        RoundedRectangle(cornerRadius: 12, style: .continuous)
+                        RoundedRectangle(cornerRadius: Theme.radius(12), style: .continuous)
                             .strokeBorder(Theme.text.opacity(0.12), lineWidth: 1)
                     }
                     Text("From Photos")
@@ -184,9 +213,9 @@ struct AppearanceSettingsView: View {
                 thumbnail()
                     .frame(height: 60)
                     .frame(maxWidth: .infinity)
-                    .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+                    .clipShape(RoundedRectangle(cornerRadius: Theme.radius(12), style: .continuous))
                     .overlay {
-                        RoundedRectangle(cornerRadius: 12, style: .continuous)
+                        RoundedRectangle(cornerRadius: Theme.radius(12), style: .continuous)
                             .strokeBorder(selected ? Theme.focus : Theme.text.opacity(0.12), lineWidth: selected ? 2.5 : 1)
                     }
                 Text(title)

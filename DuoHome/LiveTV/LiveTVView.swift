@@ -78,11 +78,11 @@ struct LiveTVView: View {
     private var setupCard: some View {
         VStack(alignment: .leading, spacing: 12) {
             Image(systemName: "dot.radiowaves.left.and.right")
-                .font(.system(size: 38, weight: .semibold))
+                .font(.themed(size: 38, weight: .semibold))
             Text("Watch live TV")
-                .font(.system(size: 28, weight: .heavy, design: .rounded))
+                .font(.themed(size: 28, weight: .heavy, design: .rounded))
             Text("Add your IPTV provider (Xtream Codes) in Settings › Live TV: its server address, your username and your password. You can also paste your M3U link there and DuoHome fills in the rest.")
-                .font(.system(size: 15, weight: .medium, design: .rounded))
+                .font(.themed(size: 15, weight: .medium, design: .rounded))
                 .foregroundStyle(Theme.text.opacity(0.8))
                 .frame(maxWidth: 560, alignment: .leading)
             Button { nav.showSettings = true } label: {
@@ -90,14 +90,14 @@ struct LiveTVView: View {
                     if controllerConnected { ButtonGlyph("A") }
                     Label("Open Settings", systemImage: "gearshape.fill")
                 }
-                .font(.system(size: 16, weight: .bold, design: .rounded))
+                .font(.themed(size: 16, weight: .bold, design: .rounded))
                 .foregroundStyle(Theme.onProminent)
             }
             .prominentGlassButton()
         }
         .padding(24)
         .frame(maxWidth: 640, alignment: .leading)
-        .glassEffect(.regular, in: .rect(cornerRadius: 28))
+        .glassEffect(Theme.glass, in: .rect(cornerRadius: Theme.radius(28)))
         .padding(.horizontal, Self.side)
         .padding(.vertical, 12)
     }
@@ -107,9 +107,9 @@ struct LiveTVView: View {
             switch store.state {
             case .failed(let message):
                 Text("Couldn't load your channels")
-                    .font(.system(size: 26, weight: .heavy, design: .rounded))
+                    .font(.themed(size: 26, weight: .heavy, design: .rounded))
                 Text(message)
-                    .font(.system(size: 15, weight: .medium, design: .rounded))
+                    .font(.themed(size: 15, weight: .medium, design: .rounded))
                     .foregroundStyle(Theme.text.opacity(0.8))
                     .frame(maxWidth: 560, alignment: .leading)
                 HStack(spacing: 10) {
@@ -128,17 +128,17 @@ struct LiveTVView: View {
                 }
             case .loading(let message):
                 Text("Loading live TV")
-                    .font(.system(size: 26, weight: .heavy, design: .rounded))
+                    .font(.themed(size: 26, weight: .heavy, design: .rounded))
                 HStack(spacing: 10) {
                     ProgressView().tint(Theme.text)
                     Text(message)
                 }
-                .font(.system(size: 15, weight: .medium, design: .rounded))
+                .font(.themed(size: 15, weight: .medium, design: .rounded))
             default:
                 Text(store.channels.isEmpty ? "No channels yet" : "Your login changed")
-                    .font(.system(size: 26, weight: .heavy, design: .rounded))
+                    .font(.themed(size: 26, weight: .heavy, design: .rounded))
                 Text("Load the channel list from your provider.")
-                    .font(.system(size: 15, weight: .medium, design: .rounded))
+                    .font(.themed(size: 15, weight: .medium, design: .rounded))
                     .foregroundStyle(Theme.text.opacity(0.8))
                 Button { Task { await store.refresh() } } label: {
                     HStack(spacing: 8) {
@@ -152,7 +152,7 @@ struct LiveTVView: View {
         }
         .padding(24)
         .frame(maxWidth: 640, alignment: .leading)
-        .glassEffect(.regular, in: .rect(cornerRadius: 28))
+        .glassEffect(Theme.glass, in: .rect(cornerRadius: Theme.radius(28)))
         .padding(.horizontal, Self.side)
         .padding(.vertical, 12)
     }
@@ -244,7 +244,7 @@ struct LiveTVView: View {
                         HStack(spacing: 10) {
                             ChannelLogo(channel: focused, height: 30)
                             Text(focused.name)
-                                .font(.system(size: 17, weight: .heavy, design: .rounded))
+                                .font(.themed(size: 17, weight: .heavy, design: .rounded))
                                 .lineLimit(1)
                         }
                         LiveNowNext(now: info.now, next: info.next, date: now, showsDetail: true,
@@ -259,18 +259,18 @@ struct LiveTVView: View {
                     if controllerConnected { ButtonGlyph("←").foregroundStyle(Theme.text.opacity(0.6)) }
                     Image(systemName: group.symbol)
                     Text(group.title)
-                        .font(.system(size: 20, weight: .heavy, design: .rounded))
+                        .font(.themed(size: 20, weight: .heavy, design: .rounded))
                         .lineLimit(1)
                         .minimumScaleFactor(0.7)
                     if controllerConnected { ButtonGlyph("→").foregroundStyle(Theme.text.opacity(0.6)) }
                     Spacer(minLength: 4)
                     Text(channels.count == 1 ? "1 channel" : "\(channels.count) channels")
-                        .font(.system(size: 13, weight: .semibold, design: .rounded))
+                        .font(.themed(size: 13, weight: .semibold, design: .rounded))
                         .foregroundStyle(Theme.text.opacity(0.6))
                 }
                 if channels.isEmpty {
                     Text(emptyMessage(for: group))
-                        .font(.system(size: 15, weight: .medium, design: .rounded))
+                        .font(.themed(size: 15, weight: .medium, design: .rounded))
                         .foregroundStyle(Theme.text.opacity(0.75))
                         .padding(.vertical, 12)
                     Spacer(minLength: 0)
@@ -333,20 +333,20 @@ struct LiveTVView: View {
     /// The corner preview: the live player draws the video over this box.
     private func previewBox(_ channel: LiveChannel?, width: CGFloat) -> some View {
         ZStack {
-            RoundedRectangle(cornerRadius: 14, style: .continuous)
+            RoundedRectangle(cornerRadius: Theme.radius(14), style: .continuous)
                 .fill(Color.black.opacity(0.55))
             if let channel {
                 VStack(spacing: 8) {
                     ChannelLogo(channel: channel, height: 40)
                     Text("Preview")
-                        .font(.system(size: 12, weight: .semibold, design: .rounded))
+                        .font(.themed(size: 12, weight: .semibold, design: .rounded))
                         .foregroundStyle(Color.white.opacity(0.6))
                 }
             }
         }
         .frame(width: width, height: width * 9 / 16)
         .overlay {
-            RoundedRectangle(cornerRadius: 14, style: .continuous)
+            RoundedRectangle(cornerRadius: Theme.radius(14), style: .continuous)
                 .strokeBorder(Theme.text.opacity(0.12), lineWidth: 1)
         }
         .contentShape(Rectangle())
@@ -539,13 +539,13 @@ struct LiveTVView: View {
     private func hintBar<Content: View>(@ViewBuilder _ content: () -> Content) -> some View {
         if controllerConnected {
             HStack(spacing: 16) { content() }
-                .font(.system(size: 12, weight: .semibold, design: .rounded))
+                .font(.themed(size: 12, weight: .semibold, design: .rounded))
                 .foregroundStyle(Theme.text.opacity(0.8))
                 .lineLimit(1)
                 .minimumScaleFactor(0.7)
                 .padding(.horizontal, 14)
                 .padding(.vertical, 8)
-                .glassEffect(.regular, in: .capsule)
+                .glassEffect(Theme.glass, in: .capsule)
                 .padding(.horizontal, openGroup == nil ? Self.side : 0)
                 .padding(.bottom, 4)
         }
@@ -561,15 +561,15 @@ private struct LiveGroupCard: View {
     var body: some View {
         HStack(spacing: 12) {
             Image(systemName: group.symbol)
-                .font(.system(size: 19, weight: .semibold))
+                .font(.themed(size: 19, weight: .semibold))
                 .frame(width: 28)
             VStack(alignment: .leading, spacing: 3) {
                 Text(group.title)
-                    .font(.system(size: 16, weight: .bold, design: .rounded))
+                    .font(.themed(size: 16, weight: .bold, design: .rounded))
                     .lineLimit(2)
                     .minimumScaleFactor(0.8)
                 Text(count == 1 ? "1 channel" : "\(count) channels")
-                    .font(.system(size: 12, weight: .semibold, design: .rounded))
+                    .font(.themed(size: 12, weight: .semibold, design: .rounded))
                     .foregroundStyle(Theme.text.opacity(0.6))
             }
             Spacer(minLength: 0)
@@ -577,12 +577,12 @@ private struct LiveGroupCard: View {
         .foregroundStyle(Theme.text)
         .padding(.horizontal, 16)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
-        .glassEffect(.regular.interactive(), in: .rect(cornerRadius: 18))
+        .glassEffect(Theme.glass.interactive(), in: .rect(cornerRadius: Theme.radius(18)))
         .overlay {
-            RoundedRectangle(cornerRadius: 18, style: .continuous)
+            RoundedRectangle(cornerRadius: Theme.radius(18), style: .continuous)
                 .strokeBorder(Theme.focus, lineWidth: focused ? 3 : 0)
         }
-        .scaleEffect(focused ? 1.04 : 1)
+        .scaleEffect(focused ? Theme.zoom(1.04) : 1)
         .animation(.spring(response: 0.25, dampingFraction: 0.75), value: focused)
         .contentShape(Rectangle())
     }

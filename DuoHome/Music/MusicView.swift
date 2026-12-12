@@ -56,7 +56,7 @@ struct MusicView: View {
                         Text("Search")
                         if controller.controllerName != nil { ButtonGlyph("R3") }
                     }
-                    .font(.system(size: 15, weight: .bold, design: .rounded))
+                    .font(.themed(size: 15, weight: .bold, design: .rounded))
                     .foregroundStyle(Theme.text)
                 }
                 .buttonStyle(.glass)
@@ -99,13 +99,13 @@ struct MusicView: View {
     private var accessCard: some View {
         VStack(alignment: .leading, spacing: 12) {
             Image(systemName: "music.note.house.fill")
-                .font(.system(size: 40, weight: .semibold))
+                .font(.themed(size: 40, weight: .semibold))
             Text("Connect Apple Music")
-                .font(.system(size: 28, weight: .heavy, design: .rounded))
+                .font(.themed(size: 28, weight: .heavy, design: .rounded))
             Text(music.authorization == .denied
                  ? "Access is turned off. Turn on Media & Apple Music for DuoHome in the Settings app."
                  : "Let DuoHome see what's playing and control the Music app with your controller.")
-                .font(.system(size: 15, weight: .medium, design: .rounded))
+                .font(.themed(size: 15, weight: .medium, design: .rounded))
                 .foregroundStyle(Theme.text.opacity(0.8))
                 .frame(maxWidth: 520, alignment: .leading)
             if music.authorization == .denied {
@@ -120,7 +120,7 @@ struct MusicView: View {
                     music.requestAccess()
                 } label: {
                     Label("Allow access", systemImage: "checkmark.circle.fill")
-                        .font(.system(size: 16, weight: .bold, design: .rounded))
+                        .font(.themed(size: 16, weight: .bold, design: .rounded))
                         .foregroundStyle(Theme.onProminent)
                 }
                 .prominentGlassButton()
@@ -129,7 +129,7 @@ struct MusicView: View {
         .foregroundStyle(Theme.text)
         .padding(24)
         .frame(maxWidth: 600, alignment: .leading)
-        .glassEffect(.regular, in: .rect(cornerRadius: 28))
+        .glassEffect(Theme.glass, in: .rect(cornerRadius: Theme.radius(28)))
         .padding(.top, 20)
     }
 
@@ -139,14 +139,14 @@ struct MusicView: View {
             VStack(alignment: .leading, spacing: 18) {
                 if shelves.isEmpty {
                     Text("Your playlists and albums will show up here.")
-                        .font(.system(size: 15, weight: .medium, design: .rounded))
+                        .font(.themed(size: 15, weight: .medium, design: .rounded))
                         .foregroundStyle(Theme.text.opacity(0.75))
                         .padding(.horizontal, 28)
                 }
                 ForEach(Array(shelves.enumerated()), id: \.offset) { index, shelf in
                     VStack(alignment: .leading, spacing: 8) {
                         Text(shelf.title)
-                            .font(.system(size: 18, weight: .bold, design: .rounded))
+                            .font(.themed(size: 18, weight: .bold, design: .rounded))
                             .foregroundStyle(index == rowIndex ? Theme.text : Theme.text.opacity(0.75))
                             .padding(.horizontal, 4)
                         ScrollViewReader { proxy in
@@ -184,11 +184,11 @@ struct MusicView: View {
                         Hint(glyph: "L1", text: "Previous")
                         Hint(glyph: "R1", text: "Next")
                     }
-                    .font(.system(size: 13, weight: .semibold, design: .rounded))
+                    .font(.themed(size: 13, weight: .semibold, design: .rounded))
                     .foregroundStyle(Theme.text.opacity(0.85))
                     .padding(.horizontal, 16)
                     .padding(.vertical, 9)
-                    .glassEffect(.regular, in: .capsule)
+                    .glassEffect(Theme.glass, in: .capsule)
                 }
             }
             .padding(.bottom, 30)
@@ -315,38 +315,38 @@ struct NowPlayingCard: View {
         let layout = compact ? AnyLayout(HStackLayout(alignment: .center, spacing: 18)) : AnyLayout(VStackLayout(alignment: .leading, spacing: 14))
         layout {
             ZStack {
-                RoundedRectangle(cornerRadius: 18, style: .continuous).fill(Theme.text.opacity(0.1))
+                RoundedRectangle(cornerRadius: Theme.radius(18), style: .continuous).fill(Theme.text.opacity(0.1))
                 if let art = info?.artwork {
                     Image(uiImage: art).resizable().scaledToFill()
                 } else {
                     Image(systemName: "music.note")
-                        .font(.system(size: artSize * 0.3, weight: .semibold))
+                        .font(.themed(size: artSize * 0.3, weight: .semibold))
                         .foregroundStyle(Theme.text.opacity(0.5))
                 }
             }
             .frame(width: artSize, height: artSize)
-            .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+            .clipShape(RoundedRectangle(cornerRadius: Theme.radius(18), style: .continuous))
             .shadow(color: Theme.shadow.opacity(0.35), radius: 20, y: 8)
 
             VStack(alignment: .leading, spacing: 10) {
                 VStack(alignment: .leading, spacing: 3) {
                     Text(info?.title ?? "Nothing playing")
-                        .font(.system(size: 22, weight: .heavy, design: .rounded))
+                        .font(.themed(size: 22, weight: .heavy, design: .rounded))
                         .lineLimit(2)
                     if let info {
                         Text(info.artist)
-                            .font(.system(size: 16, weight: .semibold, design: .rounded))
+                            .font(.themed(size: 16, weight: .semibold, design: .rounded))
                             .foregroundStyle(Theme.text.opacity(0.8))
                             .lineLimit(1)
                         if !info.album.isEmpty {
                             Text(info.album)
-                                .font(.system(size: 14, weight: .medium, design: .rounded))
+                                .font(.themed(size: 14, weight: .medium, design: .rounded))
                                 .foregroundStyle(Theme.text.opacity(0.6))
                                 .lineLimit(1)
                         }
                     } else {
                         Text("Pick a playlist or album to start")
-                            .font(.system(size: 14, weight: .medium, design: .rounded))
+                            .font(.themed(size: 14, weight: .medium, design: .rounded))
                             .foregroundStyle(Theme.text.opacity(0.65))
                     }
                 }
@@ -365,7 +365,7 @@ struct NowPlayingCard: View {
                             Spacer()
                             Text("-" + PlayerView.format(ms: Int(max(0, info.duration - music.elapsed) * 1000)))
                         }
-                        .font(.system(size: 12, weight: .semibold, design: .rounded).monospacedDigit())
+                        .font(.themed(size: 12, weight: .semibold, design: .rounded).monospacedDigit())
                         .foregroundStyle(Theme.text.opacity(0.7))
                     }
                     .frame(maxWidth: compact ? .infinity : artSize)
@@ -386,7 +386,7 @@ struct NowPlayingCard: View {
     private func transport(_ symbol: String, size: CGFloat, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Image(systemName: symbol)
-                .font(.system(size: size, weight: .bold))
+                .font(.themed(size: size, weight: .bold))
                 .frame(width: size * 1.7, height: size * 1.7)
         }
         .buttonStyle(.glass)
@@ -402,30 +402,30 @@ private struct MusicCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             ZStack {
-                RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Theme.text.opacity(0.1))
+                RoundedRectangle(cornerRadius: Theme.radius(14), style: .continuous).fill(Theme.text.opacity(0.1))
                 if let art = item.artwork {
                     Image(uiImage: art).resizable().scaledToFill()
                 } else {
                     Image(systemName: "music.note.list")
-                        .font(.system(size: size * 0.28, weight: .semibold))
+                        .font(.themed(size: size * 0.28, weight: .semibold))
                         .foregroundStyle(Theme.text.opacity(0.5))
                 }
             }
             .frame(width: size, height: size)
-            .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+            .clipShape(RoundedRectangle(cornerRadius: Theme.radius(14), style: .continuous))
             .overlay {
-                RoundedRectangle(cornerRadius: 14, style: .continuous)
+                RoundedRectangle(cornerRadius: Theme.radius(14), style: .continuous)
                     .strokeBorder(Theme.focus, lineWidth: focused ? 3 : 0)
             }
             .shadow(color: Theme.shadow.opacity(focused ? 0.45 : 0.22), radius: focused ? 14 : 5, y: 4)
-            .scaleEffect(focused ? 1.06 : 1)
+            .scaleEffect(focused ? Theme.zoom(1.06) : 1)
             .animation(.spring(response: 0.25, dampingFraction: 0.75), value: focused)
 
             Text(item.name)
-                .font(.system(size: 14, weight: .bold, design: .rounded))
+                .font(.themed(size: 14, weight: .bold, design: .rounded))
                 .lineLimit(1)
             Text(item.subtitle)
-                .font(.system(size: 12, weight: .medium, design: .rounded))
+                .font(.themed(size: 12, weight: .medium, design: .rounded))
                 .foregroundStyle(Theme.text.opacity(0.65))
                 .lineLimit(1)
         }
@@ -446,17 +446,17 @@ struct MiniPlayer: View {
                     if let art = info.artwork {
                         Image(uiImage: art).resizable().scaledToFill()
                     } else {
-                        Image(systemName: "music.note").font(.system(size: 14, weight: .bold))
+                        Image(systemName: "music.note").font(.themed(size: 14, weight: .bold))
                     }
                 }
                 .frame(width: 30, height: 30)
-                .clipShape(RoundedRectangle(cornerRadius: 7, style: .continuous))
+                .clipShape(RoundedRectangle(cornerRadius: Theme.radius(7), style: .continuous))
                 VStack(alignment: .leading, spacing: 0) {
                     Text(info.title)
-                        .font(.system(size: 13, weight: .bold, design: .rounded))
+                        .font(.themed(size: 13, weight: .bold, design: .rounded))
                         .lineLimit(1)
                     Text(info.artist)
-                        .font(.system(size: 11, weight: .medium, design: .rounded))
+                        .font(.themed(size: 11, weight: .medium, design: .rounded))
                         .foregroundStyle(Theme.text.opacity(0.7))
                         .lineLimit(1)
                 }
@@ -465,7 +465,7 @@ struct MiniPlayer: View {
                     music.togglePlayPause()
                 } label: {
                     Image(systemName: music.isPlaying ? "pause.fill" : "play.fill")
-                        .font(.system(size: 15, weight: .bold))
+                        .font(.themed(size: 15, weight: .bold))
                         .frame(width: 24, height: 24)
                 }
                 .buttonStyle(.plain)
@@ -474,7 +474,7 @@ struct MiniPlayer: View {
             .padding(.leading, 6)
             .padding(.trailing, 12)
             .padding(.vertical, 5)
-            .glassEffect(.regular.interactive(), in: .capsule)
+            .glassEffect(Theme.glass.interactive(), in: .capsule)
             .onTapGesture {
                 withAnimation(.easeInOut(duration: 0.25)) { nav.section = .music }
             }

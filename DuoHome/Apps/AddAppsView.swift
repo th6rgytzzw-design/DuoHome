@@ -247,7 +247,7 @@ struct AddAppsView: View {
                         if let image = phase.image {
                             image.resizable().scaledToFill()
                         } else {
-                            Image(systemName: "app.dashed").font(.system(size: width * 0.3)).foregroundStyle(Theme.text.opacity(0.4))
+                            Image(systemName: "app.dashed").font(.themed(size: width * 0.3)).foregroundStyle(Theme.text.opacity(0.4))
                         }
                     }
                 }
@@ -269,7 +269,7 @@ struct AddAppsView: View {
                     if let icon = icons[app.bundleID] {
                         Image(uiImage: icon).resizable().scaledToFill()
                     } else {
-                        Image(systemName: "app.dashed").font(.system(size: width * 0.3)).foregroundStyle(Theme.text.opacity(0.4))
+                        Image(systemName: "app.dashed").font(.themed(size: width * 0.3)).foregroundStyle(Theme.text.opacity(0.4))
                     }
                 }
                 .onAppear { loadIcon(app.bundleID) }
@@ -287,7 +287,7 @@ struct AddAppsView: View {
                     cornerRadius: 0.12
                 ) {
                     Text(console.title)
-                        .font(.system(size: width * 0.17, weight: .heavy, design: .rounded))
+                        .font(.themed(size: width * 0.17, weight: .heavy, design: .rounded))
                         .foregroundStyle(Theme.text.opacity(0.8))
                         .minimumScaleFactor(0.5)
                         .padding(8)
@@ -308,10 +308,10 @@ struct AddAppsView: View {
                 ) {
                     VStack(spacing: width * 0.05) {
                         Image(systemName: typed ? "plus" : "cloud.fill")
-                            .font(.system(size: width * 0.2, weight: .semibold))
+                            .font(.themed(size: width * 0.2, weight: .semibold))
                             .foregroundStyle(Theme.text.opacity(0.55))
                         Text(result.name)
-                            .font(.system(size: max(11, width * 0.1), weight: .bold, design: .rounded))
+                            .font(.themed(size: max(11, width * 0.1), weight: .bold, design: .rounded))
                             .foregroundStyle(Theme.text.opacity(0.85))
                             .multilineTextAlignment(.center)
                             .lineLimit(3)

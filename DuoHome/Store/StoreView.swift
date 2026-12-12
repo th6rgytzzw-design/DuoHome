@@ -236,7 +236,7 @@ struct StoreView: View {
         let focused = pillFocus == .store(store) && controllerConnected
         return Button { select(store) } label: {
             Label(store.title, systemImage: store.symbol)
-                .font(.system(size: 15, weight: active ? .bold : .semibold, design: .rounded))
+                .font(.themed(size: 15, weight: active ? .bold : .semibold, design: .rounded))
                 .lineLimit(1)
                 .padding(.horizontal, 15)
                 .padding(.vertical, 8)
@@ -246,7 +246,7 @@ struct StoreView: View {
         .overlay {
             Capsule().strokeBorder(Theme.focus, lineWidth: focused ? 2.5 : 0).padding(-4)
         }
-        .scaleEffect(focused ? 1.06 : 1)
+        .scaleEffect(focused ? Theme.zoom(1.06) : 1)
         .animation(.spring(response: 0.25, dampingFraction: 0.75), value: focused)
         .id(Pill.store(store))
     }
@@ -260,13 +260,13 @@ struct StoreView: View {
                 Text(pill == .search ? "Search" : (count > 0 ? "Wishlist · \(count)" : "Wishlist"))
                 if pill == .search && controllerConnected { ButtonGlyph("R3") }
             }
-            .font(.system(size: 15, weight: .bold, design: .rounded))
+            .font(.themed(size: 15, weight: .bold, design: .rounded))
             .foregroundStyle(Theme.text)
             .lineLimit(1)
         }
         .buttonStyle(.glass)
         .overlay { Capsule().strokeBorder(Theme.focus, lineWidth: focused ? 2.5 : 0) }
-        .scaleEffect(focused ? 1.08 : 1)
+        .scaleEffect(focused ? Theme.zoom(1.08) : 1)
         .animation(.spring(response: 0.25, dampingFraction: 0.75), value: focused)
         .id(pill)
     }
@@ -278,21 +278,21 @@ struct StoreView: View {
                 ProgressView().controlSize(.small).tint(Theme.text)
                 Text(message).lineLimit(1)
             }
-            .font(.system(size: 13, weight: .semibold, design: .rounded))
+            .font(.themed(size: 13, weight: .semibold, design: .rounded))
             .foregroundStyle(Theme.text)
             .padding(.horizontal, 14)
             .padding(.vertical, 8)
-            .glassEffect(.regular, in: .capsule)
+            .glassEffect(Theme.glass, in: .capsule)
         } else if kind == .appStore && model.pendingChecks > 0 && model.controllerOnly {
             HStack(spacing: 8) {
                 ProgressView().controlSize(.small).tint(Theme.text)
                 Text("Checking \(model.pendingChecks) for controllers").lineLimit(1)
             }
-            .font(.system(size: 13, weight: .semibold, design: .rounded))
+            .font(.themed(size: 13, weight: .semibold, design: .rounded))
             .foregroundStyle(Theme.text.opacity(0.85))
             .padding(.horizontal, 14)
             .padding(.vertical, 8)
-            .glassEffect(.regular, in: .capsule)
+            .glassEffect(Theme.glass, in: .capsule)
         }
     }
 
@@ -503,11 +503,11 @@ private struct StoreRowView: View {
         VStack(alignment: .leading, spacing: metrics.titleGap) {
             HStack(alignment: .firstTextBaseline, spacing: 10) {
                 Text(row.title)
-                    .font(.system(size: 18, weight: .bold, design: .rounded))
+                    .font(.themed(size: 18, weight: .bold, design: .rounded))
                     .foregroundStyle(focusedIndex != nil ? Theme.text : Theme.text.opacity(0.75))
                 if let status {
                     Text(status)
-                        .font(.system(size: 13, weight: .medium, design: .rounded))
+                        .font(.themed(size: 13, weight: .medium, design: .rounded))
                         .foregroundStyle(Theme.text.opacity(0.55))
                 }
             }
@@ -588,7 +588,7 @@ struct StoreGameCard: View {
                 .overlay(alignment: .topTrailing) {
                     if game.discountPercent > 0 {
                         Text("-\(game.discountPercent)%")
-                            .font(.system(size: 12, weight: .heavy, design: .rounded))
+                            .font(.themed(size: 12, weight: .heavy, design: .rounded))
                             .foregroundStyle(Theme.inverseText)
                             .padding(.horizontal, 7)
                             .padding(.vertical, 3)
@@ -601,12 +601,12 @@ struct StoreGameCard: View {
                         .strokeBorder(Theme.focus, lineWidth: focused ? 3 : 0)
                 }
                 .shadow(color: Theme.shadow.opacity(focused ? 0.45 : 0.22), radius: focused ? 14 : 5, y: 4)
-                .scaleEffect(focused ? 1.06 : 1)
+                .scaleEffect(focused ? Theme.zoom(1.06) : 1)
             Text(game.name)
-                .font(.system(size: width > 150 ? 15 : 13, weight: .bold, design: .rounded))
+                .font(.themed(size: width > 150 ? 15 : 13, weight: .bold, design: .rounded))
                 .lineLimit(1)
             Text(game.cardCaption)
-                .font(.system(size: width > 150 ? 13 : 12, weight: .medium, design: .rounded))
+                .font(.themed(size: width > 150 ? 13 : 12, weight: .medium, design: .rounded))
                 .foregroundStyle(Theme.text.opacity(0.7))
                 .lineLimit(1)
         }
@@ -649,7 +649,7 @@ struct StoreGameCard: View {
 
     private var placeholder: some View {
         Text(game.name)
-            .font(.system(size: 12, weight: .bold, design: .rounded))
+            .font(.themed(size: 12, weight: .bold, design: .rounded))
             .foregroundStyle(Theme.text.opacity(0.8))
             .multilineTextAlignment(.center)
             .padding(8)
@@ -666,11 +666,11 @@ struct StoreGameCard: View {
                 if duo { Image(systemName: "iphone") }
                 if wishlisted { Image(systemName: "heart.fill") }
             }
-            .font(.system(size: width > 150 ? 12 : 10, weight: .bold))
+            .font(.themed(size: width > 150 ? 12 : 10, weight: .bold))
             .foregroundStyle(Theme.text)
             .padding(.horizontal, 7)
             .padding(.vertical, 4)
-            .glassEffect(.regular, in: .capsule)
+            .glassEffect(Theme.glass, in: .capsule)
         }
     }
 }
@@ -684,21 +684,21 @@ private struct StoreShowAllCard: View {
     var body: some View {
         VStack(spacing: 8) {
             Image(systemName: "square.grid.3x3.fill")
-                .font(.system(size: min(width * 0.22, 28), weight: .semibold))
+                .font(.themed(size: min(width * 0.22, 28), weight: .semibold))
             Text("Show all")
-                .font(.system(size: 14, weight: .bold, design: .rounded))
+                .font(.themed(size: 14, weight: .bold, design: .rounded))
             Text(count == 1 ? "1 game" : "\(count) games")
-                .font(.system(size: 12, weight: .medium, design: .rounded))
+                .font(.themed(size: 12, weight: .medium, design: .rounded))
                 .foregroundStyle(Theme.text.opacity(0.7))
         }
         .foregroundStyle(Theme.text)
         .frame(width: width, height: height)
-        .glassEffect(.regular.interactive(), in: .rect(cornerRadius: 12))
+        .glassEffect(Theme.glass.interactive(), in: .rect(cornerRadius: Theme.radius(12)))
         .overlay {
-            RoundedRectangle(cornerRadius: 12, style: .continuous)
+            RoundedRectangle(cornerRadius: Theme.radius(12), style: .continuous)
                 .strokeBorder(Theme.focus, lineWidth: focused ? 3 : 0)
         }
-        .scaleEffect(focused ? 1.06 : 1)
+        .scaleEffect(focused ? Theme.zoom(1.06) : 1)
         .animation(.spring(response: 0.25, dampingFraction: 0.75), value: focused)
         .contentShape(Rectangle())
     }
@@ -713,11 +713,11 @@ private struct StorePlaceholderCard: View {
         VStack(spacing: 8) {
             ProgressView().tint(Theme.text)
             Text(text)
-                .font(.system(size: 12, weight: .semibold, design: .rounded))
+                .font(.themed(size: 12, weight: .semibold, design: .rounded))
                 .foregroundStyle(Theme.text.opacity(0.7))
         }
         .frame(width: width, height: height)
-        .glassEffect(.regular, in: .rect(cornerRadius: 12))
+        .glassEffect(Theme.glass, in: .rect(cornerRadius: Theme.radius(12)))
     }
 }
 
@@ -737,20 +737,20 @@ private struct StoreHero: View {
             Spacer(minLength: 0)
             if let game {
                 Text(game.name)
-                    .font(.system(size: compact ? 28 : 38, weight: .heavy, design: .rounded))
+                    .font(.themed(size: compact ? 28 : 38, weight: .heavy, design: .rounded))
                     .lineLimit(2)
                     .minimumScaleFactor(0.6)
                 StorePriceLine(game: game, size: 15)
                 if !game.genres.isEmpty || !game.developer.isEmpty {
                     Text(([game.developer].filter { !$0.isEmpty } + game.genres.filter { $0 != "Games" }.prefix(3)).joined(separator: " · "))
-                        .font(.system(size: 13, weight: .medium, design: .rounded))
+                        .font(.themed(size: 13, weight: .medium, design: .rounded))
                         .foregroundStyle(Theme.text.opacity(0.7))
                         .lineLimit(1)
                 }
                 StoreBadges(game: game, wishlisted: wishlisted, owned: owned)
                 if let summary = game.summary, !summary.isEmpty, !compact {
                     Text(summary)
-                        .font(.system(size: 14, weight: .regular, design: .rounded))
+                        .font(.themed(size: 14, weight: .regular, design: .rounded))
                         .foregroundStyle(Theme.text.opacity(0.85))
                         .lineLimit(2)
                         .frame(maxWidth: 560, alignment: .leading)
@@ -763,7 +763,7 @@ private struct StoreHero: View {
                                 Text("Details")
                                 ButtonGlyph("A")
                             }
-                            .font(.system(size: 15, weight: .bold, design: .rounded))
+                            .font(.themed(size: 15, weight: .bold, design: .rounded))
                             .foregroundStyle(Theme.onProminent)
                         }
                         .prominentGlassButton()
@@ -773,7 +773,7 @@ private struct StoreHero: View {
                                 Text(wishlisted ? "On Wishlist" : "Wishlist")
                                 ButtonGlyph("Y")
                             }
-                            .font(.system(size: 15, weight: .semibold, design: .rounded))
+                            .font(.themed(size: 15, weight: .semibold, design: .rounded))
                             .foregroundStyle(Theme.text)
                         }
                         .buttonStyle(.glass)
@@ -797,11 +797,11 @@ private struct StoreShowAllHero: View {
         VStack(alignment: .leading, spacing: compact ? 6 : 10) {
             Spacer(minLength: 0)
             Text(row.title)
-                .font(.system(size: compact ? 28 : 38, weight: .heavy, design: .rounded))
+                .font(.themed(size: compact ? 28 : 38, weight: .heavy, design: .rounded))
                 .lineLimit(2)
                 .minimumScaleFactor(0.6)
             Text("All \(row.gameIDs.count) games in a grid you can sort and filter.")
-                .font(.system(size: 14, weight: .semibold, design: .rounded))
+                .font(.themed(size: 14, weight: .semibold, design: .rounded))
                 .foregroundStyle(Theme.text.opacity(0.8))
             Button(action: onOpen) {
                 HStack(spacing: 8) {
@@ -809,7 +809,7 @@ private struct StoreShowAllHero: View {
                     Text("Show all")
                     ButtonGlyph("A")
                 }
-                .font(.system(size: 15, weight: .bold, design: .rounded))
+                .font(.themed(size: 15, weight: .bold, design: .rounded))
                 .foregroundStyle(Theme.onProminent)
             }
             .prominentGlassButton()
@@ -830,18 +830,18 @@ struct StorePriceLine: View {
         HStack(spacing: 8) {
             if let price = game.priceLabel {
                 Text(price)
-                    .font(.system(size: size, weight: .bold, design: .rounded))
+                    .font(.themed(size: size, weight: .bold, design: .rounded))
             }
             if let old = game.formattedOriginalPrice ?? dropFrom.map({ StoreFormat.money($0, currency: game.currency) }),
                game.onSale || dropFrom != nil {
                 Text(old)
-                    .font(.system(size: size - 1, weight: .medium, design: .rounded))
+                    .font(.themed(size: size - 1, weight: .medium, design: .rounded))
                     .strikethrough()
                     .foregroundStyle(Theme.text.opacity(0.6))
             }
             if game.discountPercent > 0 {
                 Text("-\(game.discountPercent)%")
-                    .font(.system(size: size - 2, weight: .heavy, design: .rounded))
+                    .font(.themed(size: size - 2, weight: .heavy, design: .rounded))
                     .foregroundStyle(Theme.inverseText)
                     .padding(.horizontal, 7)
                     .padding(.vertical, 2)
@@ -849,7 +849,7 @@ struct StorePriceLine: View {
             }
             if let rating = game.ratingLabel {
                 Text(rating)
-                    .font(.system(size: size - 1, weight: .semibold, design: .rounded))
+                    .font(.themed(size: size - 1, weight: .semibold, design: .rounded))
                     .foregroundStyle(Theme.text.opacity(0.85))
             }
         }
@@ -890,10 +890,10 @@ struct StoreBadges: View {
                 HStack(spacing: 6) {
                     ForEach(list.indices, id: \.self) { index in
                         Label(list[index].1, systemImage: list[index].0)
-                            .font(.system(size: 12, weight: .semibold, design: .rounded))
+                            .font(.themed(size: 12, weight: .semibold, design: .rounded))
                             .padding(.horizontal, 10)
                             .padding(.vertical, 5)
-                            .glassEffect(.regular, in: .capsule)
+                            .glassEffect(Theme.glass, in: .capsule)
                     }
                 }
             }
@@ -914,17 +914,17 @@ private struct StoreStatusCard: View {
         VStack(alignment: .leading, spacing: 12) {
             Spacer(minLength: 0)
             Image(systemName: kind == .appStore ? "applelogo" : "cloud")
-                .font(.system(size: 36, weight: .semibold))
+                .font(.themed(size: 36, weight: .semibold))
             switch state {
             case .failed(let message):
                 Text("Couldn't load \(kind.title)")
-                    .font(.system(size: 26, weight: .heavy, design: .rounded))
+                    .font(.themed(size: 26, weight: .heavy, design: .rounded))
                 Text(message)
-                    .font(.system(size: 15, weight: .medium, design: .rounded))
+                    .font(.themed(size: 15, weight: .medium, design: .rounded))
                     .foregroundStyle(Theme.text.opacity(0.8))
                     .frame(maxWidth: 560, alignment: .leading)
                 Text("These sources are unofficial and can change. The other store still works (L1/R1).")
-                    .font(.system(size: 13, weight: .medium, design: .rounded))
+                    .font(.themed(size: 13, weight: .medium, design: .rounded))
                     .foregroundStyle(Theme.text.opacity(0.65))
                 Button(action: onRetry) {
                     HStack(spacing: 8) {
@@ -936,17 +936,17 @@ private struct StoreStatusCard: View {
                 .prominentGlassButton()
             case .loading(let message):
                 Text(kind.title)
-                    .font(.system(size: 26, weight: .heavy, design: .rounded))
+                    .font(.themed(size: 26, weight: .heavy, design: .rounded))
                 HStack(spacing: 10) {
                     ProgressView().tint(Theme.text)
                     Text(message)
                 }
-                .font(.system(size: 15, weight: .medium, design: .rounded))
+                .font(.themed(size: 15, weight: .medium, design: .rounded))
             default:
                 Text(kind.title)
-                    .font(.system(size: 26, weight: .heavy, design: .rounded))
+                    .font(.themed(size: 26, weight: .heavy, design: .rounded))
                 Text("Nothing to show yet.")
-                    .font(.system(size: 15, weight: .medium, design: .rounded))
+                    .font(.themed(size: 15, weight: .medium, design: .rounded))
                     .foregroundStyle(Theme.text.opacity(0.8))
                 Button(action: onRetry) {
                     HStack(spacing: 8) {
@@ -962,7 +962,7 @@ private struct StoreStatusCard: View {
         .foregroundStyle(Theme.text)
         .padding(24)
         .frame(maxWidth: 640, alignment: .leading)
-        .glassEffect(.regular, in: .rect(cornerRadius: 28))
+        .glassEffect(Theme.glass, in: .rect(cornerRadius: Theme.radius(28)))
         .padding(.vertical, 20)
     }
 }

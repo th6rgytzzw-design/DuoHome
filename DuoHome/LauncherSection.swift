@@ -354,10 +354,10 @@ struct GameBoxCard: View {
                     Theme.tile
                     VStack(spacing: 8) {
                         Image(systemName: item.category.symbol)
-                            .font(.system(size: width * 0.2, weight: .regular))
+                            .font(.themed(size: width * 0.2, weight: .regular))
                             .foregroundStyle(Theme.text.opacity(0.5))
                         Text(item.name)
-                            .font(.system(size: max(12, width * 0.1), weight: .semibold, design: .rounded))
+                            .font(.themed(size: max(12, width * 0.1), weight: .semibold, design: .rounded))
                             .foregroundStyle(Theme.text.opacity(0.9))
                             .multilineTextAlignment(.center)
                             .lineLimit(3)
@@ -366,21 +366,21 @@ struct GameBoxCard: View {
                 }
             }
             .frame(width: width, height: height)
-            .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+            .clipShape(RoundedRectangle(cornerRadius: Theme.radius(12), style: .continuous))
             .overlay {
-                RoundedRectangle(cornerRadius: 12, style: .continuous)
+                RoundedRectangle(cornerRadius: Theme.radius(12), style: .continuous)
                     .strokeBorder(Theme.text.opacity(0.08), lineWidth: 1)
             }
             .overlay {
-                RoundedRectangle(cornerRadius: 12, style: .continuous)
+                RoundedRectangle(cornerRadius: Theme.radius(12), style: .continuous)
                     .strokeBorder(Theme.focus, lineWidth: selected ? 3 : 0)
             }
             .shadow(color: Theme.shadow.opacity(selected ? 0.4 : 0.22), radius: selected ? 16 : 6, y: selected ? 6 : 3)
-            .scaleEffect(launching ? 1.12 : (selected ? 1.05 : 1), anchor: .bottom)
+            .scaleEffect(launching ? Theme.zoom(1.12) : (selected ? Theme.zoom(1.05) : 1), anchor: .bottom)
             .brightness(launching ? 0.1 : 0)
 
             Text(caption)
-                .font(.system(size: 12, weight: .semibold, design: .rounded))
+                .font(.themed(size: 12, weight: .semibold, design: .rounded))
                 .foregroundStyle(Theme.text.opacity(selected ? 0.9 : 0.6))
                 .lineLimit(1)
                 .frame(width: width, alignment: .leading)

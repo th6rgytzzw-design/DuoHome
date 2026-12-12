@@ -313,7 +313,7 @@ struct EditorView: View {
             ForEach(ArtKind.allCases) { kind in
                 VStack(spacing: 4) {
                     ZStack {
-                        RoundedRectangle(cornerRadius: 8, style: .continuous)
+                        RoundedRectangle(cornerRadius: Theme.radius(8), style: .continuous)
                             .fill(kind == .logo ? Theme.tileDeep : Theme.tile)
                         if let image = image(for: kind) {
                             Image(uiImage: image)
@@ -326,7 +326,7 @@ struct EditorView: View {
                         }
                     }
                     .frame(width: kind == .hero ? 96 : 52, height: kind == .box ? 66 : 44)
-                    .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+                    .clipShape(RoundedRectangle(cornerRadius: Theme.radius(8), style: .continuous))
                     Text(kind.title)
                         .font(.caption2)
                         .foregroundStyle(.secondary)
