@@ -766,7 +766,7 @@ Asked for on Dec 12, 2026: describe the theme you want in Settings, and DuoHome 
 
 **Nothing breaks:**
 
-- **Only settings:** the model's answer is a Swift type (guided generation): colors have to be hex codes and numbers stay in their ranges. Everything is checked again when it's used (values are brought into range, unreadable colors replaced), and a theme file with missing or unknown values loads with the Default's.
+- **Only settings:** the model's answer is a Swift type (guided generation): it can only fill in the form's fields, and numbers stay in their ranges. Everything is checked again when it's used (values are brought into range, unreadable colors replaced), and a theme file with missing or unknown values loads with the Default's.
 - **Always readable:** the text color is checked against the background, tiles, raised surfaces and the shade over artwork; the text on solid fills, the main button's text, the focus ring and the accent too. Colors that don't pass (4.5:1 for text, 3:1 for the ring and accent, as in the WCAG guidelines) are moved toward white or black until they do. The editor says when it will adjust one.
 - **Tried first:** every theme except the Default starts with the 15-second Keep or Go back, even ones picked from the list. If DuoHome closes during those 15 seconds, it opens on the theme from before.
 - **Always readable controls:** the Keep banner uses fixed black and white and the plain system font, and Settings uses the system's own colors, so a theme can't make either hard to read.
@@ -778,6 +778,7 @@ Asked for on Dec 12, 2026: describe the theme you want in Settings, and DuoHome 
 **What changed while building:**
 
 - **Fewer colors from the model:** the on-device model is small, so it picks four colors and DuoHome works out the rest (and the other appearance) from them. Hand editing still reaches all twelve.
+- **First Duo try (Dec 12, 2026):** Make it stopped with "An unsupported generation guide was used": the on-device model wouldn't take one of the form's limits, most likely the hex-code pattern on the colors. The colors now have no pattern (DuoHome reads them leniently: "#1B2A41", "1b2a41", "Navy (#001F3F)" or a color name), and if the model still turns down a limit, DuoHome asks again at once with a plain form of descriptions only and checks the answer itself.
 - **Text size goes to 110%, not 115%:** the Duo's layouts are tight, so the top of the range was lowered to keep titles from being cut off.
 - **Not built:** sound sets (DuoHome has one UI sound set, and background music stays the one you chose); a choice of focus ring, glow or zoom (the ring's color and the zoom amount are themed instead); outlines on cards; how strongly the backdrop is shaded; one wallpaper per tab in a theme (a theme has one, or uses yours). Any of these can come in a later phase.
 - **How the groundwork went:** a script moved every `.font(.system(size:…))` (459) to `.font(.themed(size:…))`, every fixed corner radius (122) to `Theme.radius(_)`, every `.glassEffect(.regular…)` (77) to `Theme.glass`, and every focus zoom (21) to `Theme.zoom(_)`. With the Default theme each one gives exactly today's value. A new theme redraws the app behind Settings, and where you are stays put.
