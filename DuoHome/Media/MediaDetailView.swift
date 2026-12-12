@@ -137,7 +137,7 @@ struct MediaDetailView: View {
 
                 Button(action: close) {
                     Image(systemName: "xmark")
-                        .font(.system(size: 17, weight: .bold))
+                        .font(.themed(size: 17, weight: .bold))
                         .frame(width: 26, height: 26)
                 }
                 .buttonStyle(.glass)
@@ -192,7 +192,7 @@ struct MediaDetailView: View {
             infoLine
             if let record = letterboxdRecord, let watched = record.watchedText {
                 Text("Watched \(watched)" + (record.rewatch == true ? " (rewatch)" : "") + " · Letterboxd")
-                    .font(.system(size: 13, weight: .medium, design: .rounded))
+                    .font(.themed(size: 13, weight: .medium, design: .rounded))
                     .foregroundStyle(Theme.text.opacity(0.65))
             }
             if !title.genres.isEmpty {
@@ -200,10 +200,10 @@ struct MediaDetailView: View {
                     HStack(spacing: 6) {
                         ForEach(title.genres.prefix(4), id: \.self) { genre in
                             Text(genre)
-                                .font(.system(size: 12, weight: .semibold, design: .rounded))
+                                .font(.themed(size: 12, weight: .semibold, design: .rounded))
                                 .padding(.horizontal, 10)
                                 .padding(.vertical, 5)
-                                .glassEffect(.regular, in: .capsule)
+                                .glassEffect(Theme.glass, in: .capsule)
                         }
                     }
                 }
@@ -216,7 +216,7 @@ struct MediaDetailView: View {
                             Text(resume?.buttonLabel ?? "Play")
                             ButtonGlyph("A")
                         }
-                        .font(.system(size: 17, weight: .bold, design: .rounded))
+                        .font(.themed(size: 17, weight: .bold, design: .rounded))
                         .foregroundStyle(Theme.onProminent)
                         .padding(.horizontal, 6)
                     }
@@ -234,7 +234,7 @@ struct MediaDetailView: View {
                             media.clearProgress(for: title)
                         } label: {
                             Label("Start over", systemImage: "arrow.counterclockwise")
-                                .font(.system(size: 15, weight: .semibold, design: .rounded))
+                                .font(.themed(size: 15, weight: .semibold, design: .rounded))
                         }
                         .buttonStyle(.glass)
                         .controlSize(.large)
@@ -249,7 +249,7 @@ struct MediaDetailView: View {
                                 askToRemove([file.href], label: title.title)
                             } label: {
                                 Image(systemName: "trash")
-                                    .font(.system(size: 15, weight: .semibold))
+                                    .font(.themed(size: 15, weight: .semibold))
                             }
                             .buttonStyle(.glass)
                             .controlSize(.large)
@@ -264,7 +264,7 @@ struct MediaDetailView: View {
                                 Label("Letterboxd", systemImage: "arrow.up.right.square")
                                 Image(systemName: "arrow.up.right.square")
                             }
-                            .font(.system(size: 15, weight: .semibold, design: .rounded))
+                            .font(.themed(size: 15, weight: .semibold, design: .rounded))
                             .lineLimit(1)
                         }
                         .buttonStyle(.glass)
@@ -288,20 +288,20 @@ struct MediaDetailView: View {
                     Hint(glyph: "Y Y", text: "Remove download")
                     if letterboxdID != nil { Hint(glyph: "→", text: "Letterboxd") }
                 }
-                .font(.system(size: 12, weight: .semibold, design: .rounded))
+                .font(.themed(size: 12, weight: .semibold, design: .rounded))
                 .foregroundStyle(Theme.text.opacity(0.7))
                 .lineLimit(1)
                 .minimumScaleFactor(0.7)
             }
             if let tagline = title.tagline, !tagline.isEmpty {
                 Text(tagline)
-                    .font(.system(size: 15, weight: .semibold, design: .rounded))
+                    .font(.themed(size: 15, weight: .semibold, design: .rounded))
                     .italic()
                     .foregroundStyle(Theme.text.opacity(0.8))
             }
             if let overview = title.overview, !overview.isEmpty {
                 Text(overview)
-                    .font(.system(size: 16, weight: .regular, design: .rounded))
+                    .font(.themed(size: 16, weight: .regular, design: .rounded))
                     .foregroundStyle(Theme.text.opacity(0.9))
                     .frame(maxWidth: 640, alignment: .leading)
             }
@@ -310,7 +310,7 @@ struct MediaDetailView: View {
             // is known yet), a line says which collection this is.
             if !hasCollectionRow, let name = media.collectionName(for: title) {
                 (Text("Part of ").foregroundStyle(Theme.text.opacity(0.6)) + Text(name))
-                    .font(.system(size: 14, weight: .medium, design: .rounded))
+                    .font(.themed(size: 14, weight: .medium, design: .rounded))
             }
         }
     }
@@ -329,7 +329,7 @@ struct MediaDetailView: View {
             let meta = Text(title.metaLine).foregroundStyle(Theme.text.opacity(0.85))
             let separator = title.metaLine.isEmpty || mine == nil ? "" : "  ·  "
             (meta + Text(separator).foregroundStyle(Theme.text.opacity(0.85)) + Text(mine ?? "").foregroundStyle(Theme.text))
-                .font(.system(size: 15, weight: .semibold, design: .rounded))
+                .font(.themed(size: 15, weight: .semibold, design: .rounded))
         }
     }
 
@@ -351,7 +351,7 @@ struct MediaDetailView: View {
             ForEach(order.filter { grouped[$0] != nil }, id: \.self) { role in
                 let names = (grouped[role] ?? []).prefix(4).map(\.name).joined(separator: ", ")
                 (Text("\(labels[role] ?? role): ").foregroundStyle(Theme.text.opacity(0.6)) + Text(names))
-                    .font(.system(size: 14, weight: .medium, design: .rounded))
+                    .font(.themed(size: 14, weight: .medium, design: .rounded))
             }
         }
     }
@@ -369,7 +369,7 @@ struct MediaDetailView: View {
                             focus = .episode(0)
                         } label: {
                             Text("Season \(number)")
-                                .font(.system(size: 15, weight: active ? .bold : .medium, design: .rounded))
+                                .font(.themed(size: 15, weight: active ? .bold : .medium, design: .rounded))
                                 .padding(.horizontal, 14)
                                 .padding(.vertical, 8)
                                 .pill(active: active)
@@ -386,7 +386,7 @@ struct MediaDetailView: View {
                             askToRemove(seasonDownloads(season), label: "season \(season)")
                         } label: {
                             Image(systemName: "trash")
-                                .font(.system(size: 14, weight: .semibold))
+                                .font(.themed(size: 14, weight: .semibold))
                                 .padding(.horizontal, 4)
                                 .padding(.vertical, 4)
                         }
@@ -444,7 +444,7 @@ struct MediaDetailView: View {
         }()
         return VStack(alignment: .leading, spacing: 10) {
             Text(media.collectionName(for: title) ?? "Collection")
-                .font(.system(size: 20, weight: .bold, design: .rounded))
+                .font(.themed(size: 20, weight: .bold, design: .rounded))
             ScrollViewReader { proxy in
                 ScrollView(.horizontal, showsIndicators: false) {
                     LazyHStack(alignment: .top, spacing: 14) {
@@ -478,7 +478,7 @@ struct MediaDetailView: View {
     private var castRow: some View {
         VStack(alignment: .leading, spacing: 10) {
             Text("Cast")
-                .font(.system(size: 20, weight: .bold, design: .rounded))
+                .font(.themed(size: 20, weight: .bold, design: .rounded))
             ScrollView(.horizontal, showsIndicators: false) {
                 LazyHStack(alignment: .top, spacing: 14) {
                     ForEach(title.cast) { person in
@@ -490,22 +490,22 @@ struct MediaDetailView: View {
                                         if let image = phase.image {
                                             image.resizable().scaledToFill()
                                         } else {
-                                            Image(systemName: "person.fill").font(.system(size: 30)).opacity(0.5)
+                                            Image(systemName: "person.fill").font(.themed(size: 30)).opacity(0.5)
                                         }
                                     }
                                 } else {
-                                    Image(systemName: "person.fill").font(.system(size: 30)).opacity(0.5)
+                                    Image(systemName: "person.fill").font(.themed(size: 30)).opacity(0.5)
                                 }
                             }
                             .frame(width: 84, height: 84)
                             .clipShape(Circle())
                             Text(person.name)
-                                .font(.system(size: 13, weight: .semibold, design: .rounded))
+                                .font(.themed(size: 13, weight: .semibold, design: .rounded))
                                 .lineLimit(2)
                                 .multilineTextAlignment(.center)
                             if !person.role.isEmpty {
                                 Text(person.role)
-                                    .font(.system(size: 12, weight: .regular, design: .rounded))
+                                    .font(.themed(size: 12, weight: .regular, design: .rounded))
                                     .foregroundStyle(Theme.text.opacity(0.65))
                                     .lineLimit(2)
                                     .multilineTextAlignment(.center)
@@ -523,7 +523,7 @@ struct MediaDetailView: View {
     private var versions: some View {
         VStack(alignment: .leading, spacing: 6) {
             Text("Versions")
-                .font(.system(size: 20, weight: .bold, design: .rounded))
+                .font(.themed(size: 20, weight: .bold, design: .rounded))
             ForEach(title.files.sorted { $0.size > $1.size }) { file in
                 HStack(spacing: 8) {
                     Button {
@@ -537,10 +537,10 @@ struct MediaDetailView: View {
                             Text(ByteCountFormatter.string(fromByteCount: file.size, countStyle: .file))
                                 .foregroundStyle(Theme.text.opacity(0.6))
                         }
-                        .font(.system(size: 13, weight: .medium, design: .rounded))
+                        .font(.themed(size: 13, weight: .medium, design: .rounded))
                         .padding(.horizontal, 12)
                         .padding(.vertical, 9)
-                        .glassEffect(.regular, in: .rect(cornerRadius: 12))
+                        .glassEffect(Theme.glass, in: .rect(cornerRadius: Theme.radius(12)))
                     }
                     .buttonStyle(.plain)
                     // Each copy can be downloaded on its own (a smaller one saves space).
@@ -548,9 +548,9 @@ struct MediaDetailView: View {
                         toggleDownload(file, episode: nil)
                     } label: {
                         Image(systemName: Downloads.shared.item(for: file) == nil ? "arrow.down.circle" : "arrow.down.circle.fill")
-                            .font(.system(size: 18, weight: .semibold))
+                            .font(.themed(size: 18, weight: .semibold))
                             .padding(8)
-                            .glassEffect(.regular, in: .circle)
+                            .glassEffect(Theme.glass, in: .circle)
                     }
                     .buttonStyle(.plain)
                 }
@@ -895,25 +895,25 @@ private struct CollectionPoster: View {
                 }
             }
             .frame(width: width, height: height)
-            .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+            .clipShape(RoundedRectangle(cornerRadius: Theme.radius(12), style: .continuous))
             .saturation(entry.inLibrary ? 1 : 0)
             .opacity(entry.inLibrary ? 1 : 0.42)
             .overlay {
-                RoundedRectangle(cornerRadius: 12, style: .continuous)
+                RoundedRectangle(cornerRadius: Theme.radius(12), style: .continuous)
                     .strokeBorder(Theme.focus, lineWidth: focused ? 3 : 0)
             }
             .shadow(color: Theme.shadow.opacity(focused ? 0.45 : 0.2), radius: focused ? 14 : 5, y: 4)
             // Visual only: scaleEffect never changes the row's layout.
-            .scaleEffect(focused ? 1.06 : 1)
+            .scaleEffect(focused ? Theme.zoom(1.06) : 1)
             .animation(.spring(response: 0.25, dampingFraction: 0.75), value: focused)
 
             VStack(alignment: .leading, spacing: 2) {
                 Text(entry.title)
-                    .font(.system(size: 13, weight: .bold, design: .rounded))
+                    .font(.themed(size: 13, weight: .bold, design: .rounded))
                     .lineLimit(2)
                     .foregroundStyle(Theme.text.opacity(entry.inLibrary ? 1 : 0.6))
                 Text(caption)
-                    .font(.system(size: 12, weight: .medium, design: .rounded))
+                    .font(.themed(size: 12, weight: .medium, design: .rounded))
                     .foregroundStyle(Theme.text.opacity(entry.inLibrary ? 0.65 : 0.5))
                     .lineLimit(2)
             }
@@ -929,7 +929,7 @@ private struct CollectionPoster: View {
 
     private var placeholder: some View {
         Text(entry.title)
-            .font(.system(size: 13, weight: .bold, design: .rounded))
+            .font(.themed(size: 13, weight: .bold, design: .rounded))
             .foregroundStyle(Theme.text)
             .multilineTextAlignment(.center)
             .padding(8)
@@ -952,9 +952,9 @@ private struct EpisodeRow: View {
                     }
                 }
                 Image(systemName: "play.fill")
-                    .font(.system(size: 16, weight: .bold))
+                    .font(.themed(size: 16, weight: .bold))
                     .padding(8)
-                    .glassEffect(.regular, in: .circle)
+                    .glassEffect(Theme.glass, in: .circle)
                     .padding(8)
                 if let progress, progress.fraction > 0.01 {
                     ProgressBar(fraction: progress.fraction)
@@ -964,12 +964,12 @@ private struct EpisodeRow: View {
                 }
             }
             .frame(width: stillWidth, height: stillWidth * 9 / 16)
-            .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+            .clipShape(RoundedRectangle(cornerRadius: Theme.radius(10), style: .continuous))
 
             VStack(alignment: .leading, spacing: 4) {
                 HStack(spacing: 8) {
                     Text("\(episode.episode). \(episode.displayName)")
-                        .font(.system(size: 16, weight: .bold, design: .rounded))
+                        .font(.themed(size: 16, weight: .bold, design: .rounded))
                         .lineLimit(1)
                     Spacer(minLength: 8)
                     if let file = episode.file {
@@ -977,13 +977,13 @@ private struct EpisodeRow: View {
                     }
                     if let runtime = episode.runtime, runtime > 0 {
                         Text(MediaTitle.formatRuntime(runtime))
-                            .font(.system(size: 13, weight: .medium, design: .rounded))
+                            .font(.themed(size: 13, weight: .medium, design: .rounded))
                             .foregroundStyle(Theme.text.opacity(0.65))
                     }
                 }
                 if let overview = episode.overview, !overview.isEmpty {
                     Text(overview)
-                        .font(.system(size: 13, weight: .regular, design: .rounded))
+                        .font(.themed(size: 13, weight: .regular, design: .rounded))
                         .foregroundStyle(Theme.text.opacity(0.75))
                         .lineLimit(3)
                 }
@@ -991,11 +991,11 @@ private struct EpisodeRow: View {
         }
         .padding(10)
         .background {
-            RoundedRectangle(cornerRadius: 16, style: .continuous)
+            RoundedRectangle(cornerRadius: Theme.radius(16), style: .continuous)
                 .fill(Theme.text.opacity(focused ? 0.16 : 0))
         }
         .overlay {
-            RoundedRectangle(cornerRadius: 16, style: .continuous)
+            RoundedRectangle(cornerRadius: Theme.radius(16), style: .continuous)
                 .strokeBorder(Theme.text.opacity(focused ? 0.7 : 0), lineWidth: 2)
         }
         .contentShape(Rectangle())
@@ -1034,7 +1034,7 @@ private struct DownloadButton: View {
                     .lineLimit(1)
                 if let glyph { ButtonGlyph(glyph) }
             }
-            .font(.system(size: 15, weight: .semibold, design: .rounded))
+            .font(.themed(size: 15, weight: .semibold, design: .rounded))
         }
         .buttonStyle(.glass)
         .controlSize(.large)
@@ -1095,10 +1095,10 @@ private struct SeasonDownloadButton: View {
                     .lineLimit(1)
                 if let glyph { ButtonGlyph(glyph) }
             }
-            .font(.system(size: 14, weight: .semibold, design: .rounded))
+            .font(.themed(size: 14, weight: .semibold, design: .rounded))
             .padding(.horizontal, 12)
             .padding(.vertical, 7)
-            .glassEffect(.regular, in: .capsule)
+            .glassEffect(Theme.glass, in: .capsule)
         }
         .buttonStyle(.plain)
     }

@@ -34,7 +34,7 @@ struct ChannelLogo: View {
 
     private var initials: some View {
         Text(channel.initials)
-            .font(.system(size: height * 0.34, weight: .heavy, design: .rounded))
+            .font(.themed(size: height * 0.34, weight: .heavy, design: .rounded))
             .foregroundStyle(Theme.text.opacity(0.75))
             .lineLimit(1)
             .minimumScaleFactor(0.5)
@@ -74,7 +74,7 @@ struct LiveChannelRow: View {
         HStack(spacing: 12) {
             if let number = channel.number {
                 Text("\(number)")
-                    .font(.system(size: 13, weight: .semibold, design: .rounded).monospacedDigit())
+                    .font(.themed(size: 13, weight: .semibold, design: .rounded).monospacedDigit())
                     .foregroundStyle(Theme.text.opacity(0.6))
                     .lineLimit(1)
                     .frame(minWidth: 30, alignment: .trailing)
@@ -83,22 +83,22 @@ struct LiveChannelRow: View {
             VStack(alignment: .leading, spacing: 4) {
                 HStack(spacing: 6) {
                     Text(channel.name)
-                        .font(.system(size: compact ? 15 : 16, weight: .bold, design: .rounded))
+                        .font(.themed(size: compact ? 15 : 16, weight: .bold, design: .rounded))
                         .lineLimit(1)
                     if favorite {
                         Image(systemName: "star.fill")
-                            .font(.system(size: 11, weight: .bold))
+                            .font(.themed(size: 11, weight: .bold))
                             .foregroundStyle(Theme.text.opacity(0.7))
                     }
                     if playing {
                         Image(systemName: "speaker.wave.2.fill")
-                            .font(.system(size: 11, weight: .bold))
+                            .font(.themed(size: 11, weight: .bold))
                             .foregroundStyle(Theme.text.opacity(0.7))
                     }
                 }
                 if let now {
                     Text(now.title)
-                        .font(.system(size: 13, weight: .medium, design: .rounded))
+                        .font(.themed(size: 13, weight: .medium, design: .rounded))
                         .foregroundStyle(Theme.text.opacity(0.75))
                         .lineLimit(1)
                     LiveProgressBar(fraction: now.progress(at: date))
@@ -109,7 +109,7 @@ struct LiveChannelRow: View {
             Spacer(minLength: 6)
             if let now, !compact {
                 Text(now.remaining(at: date))
-                    .font(.system(size: 12, weight: .semibold, design: .rounded).monospacedDigit())
+                    .font(.themed(size: 12, weight: .semibold, design: .rounded).monospacedDigit())
                     .foregroundStyle(Theme.text.opacity(0.6))
                     .lineLimit(1)
             }
@@ -118,11 +118,11 @@ struct LiveChannelRow: View {
         .padding(.horizontal, 12)
         .frame(height: Self.height(compact: compact))
         .background {
-            RoundedRectangle(cornerRadius: 14, style: .continuous)
+            RoundedRectangle(cornerRadius: Theme.radius(14), style: .continuous)
                 .fill(Theme.text.opacity(focused ? 0.16 : 0))
         }
         .overlay {
-            RoundedRectangle(cornerRadius: 14, style: .continuous)
+            RoundedRectangle(cornerRadius: Theme.radius(14), style: .continuous)
                 .strokeBorder(Theme.focus, lineWidth: focused ? 2.5 : 0)
         }
         .contentShape(Rectangle())
@@ -143,24 +143,24 @@ struct LiveNowNext: View {
                 VStack(alignment: .leading, spacing: 4) {
                     HStack(spacing: 8) {
                         Text("NOW")
-                            .font(.system(size: 11, weight: .heavy, design: .rounded))
+                            .font(.themed(size: 11, weight: .heavy, design: .rounded))
                             .foregroundStyle(Theme.text.opacity(0.6))
                         Text(now.timeRange)
-                            .font(.system(size: 12, weight: .semibold, design: .rounded).monospacedDigit())
+                            .font(.themed(size: 12, weight: .semibold, design: .rounded).monospacedDigit())
                             .foregroundStyle(Theme.text.opacity(0.7))
                         Spacer(minLength: 4)
                         Text(now.remaining(at: date))
-                            .font(.system(size: 12, weight: .semibold, design: .rounded).monospacedDigit())
+                            .font(.themed(size: 12, weight: .semibold, design: .rounded).monospacedDigit())
                             .foregroundStyle(Theme.text.opacity(0.6))
                     }
                     Text(now.title)
-                        .font(.system(size: 17, weight: .bold, design: .rounded))
+                        .font(.themed(size: 17, weight: .bold, design: .rounded))
                         .lineLimit(2)
                     LiveProgressBar(fraction: now.progress(at: date))
                         .frame(height: 4)
                     if showsDetail, let detail = now.detail, !detail.isEmpty {
                         Text(detail)
-                            .font(.system(size: 13, weight: .regular, design: .rounded))
+                            .font(.themed(size: 13, weight: .regular, design: .rounded))
                             .foregroundStyle(Theme.text.opacity(0.8))
                             .lineLimit(detailLines)
                     }
@@ -169,19 +169,19 @@ struct LiveNowNext: View {
             if let next {
                 HStack(spacing: 8) {
                     Text("NEXT")
-                        .font(.system(size: 11, weight: .heavy, design: .rounded))
+                        .font(.themed(size: 11, weight: .heavy, design: .rounded))
                         .foregroundStyle(Theme.text.opacity(0.6))
                     Text(LiveProgram.clock.string(from: next.start))
-                        .font(.system(size: 12, weight: .semibold, design: .rounded).monospacedDigit())
+                        .font(.themed(size: 12, weight: .semibold, design: .rounded).monospacedDigit())
                         .foregroundStyle(Theme.text.opacity(0.7))
                     Text(next.title)
-                        .font(.system(size: 14, weight: .semibold, design: .rounded))
+                        .font(.themed(size: 14, weight: .semibold, design: .rounded))
                         .lineLimit(1)
                 }
             }
             if now == nil && next == nil {
                 Text("No guide information for this channel")
-                    .font(.system(size: 13, weight: .medium, design: .rounded))
+                    .font(.themed(size: 13, weight: .medium, design: .rounded))
                     .foregroundStyle(Theme.text.opacity(0.65))
             }
         }
@@ -211,7 +211,7 @@ struct LiveChannelListPanel: View {
         VStack(alignment: .leading, spacing: 10) {
             if let label {
                 Text(label)
-                    .font(.system(size: 12, weight: .heavy, design: .rounded))
+                    .font(.themed(size: 12, weight: .heavy, design: .rounded))
                     .foregroundStyle(Theme.text.opacity(0.6))
                     .textCase(.uppercase)
             }
@@ -219,18 +219,18 @@ struct LiveChannelListPanel: View {
                 if controllerConnected { ButtonGlyph("←").foregroundStyle(Theme.text.opacity(0.6)) }
                 Image(systemName: group.symbol)
                 Text(group.title)
-                    .font(.system(size: 18, weight: .heavy, design: .rounded))
+                    .font(.themed(size: 18, weight: .heavy, design: .rounded))
                     .lineLimit(1)
                     .minimumScaleFactor(0.7)
                 if controllerConnected { ButtonGlyph("→").foregroundStyle(Theme.text.opacity(0.6)) }
                 Spacer(minLength: 4)
                 Text("\(channels.count)")
-                    .font(.system(size: 13, weight: .semibold, design: .rounded).monospacedDigit())
+                    .font(.themed(size: 13, weight: .semibold, design: .rounded).monospacedDigit())
                     .foregroundStyle(Theme.text.opacity(0.6))
             }
             if channels.isEmpty {
                 Text(group == .favorites ? "No favorites yet. Press Y on a channel to add it." : "No channels here.")
-                    .font(.system(size: 14, weight: .medium, design: .rounded))
+                    .font(.themed(size: 14, weight: .medium, design: .rounded))
                     .foregroundStyle(Theme.text.opacity(0.7))
                     .padding(.vertical, 12)
                 Spacer(minLength: 0)
@@ -272,7 +272,7 @@ struct LiveChannelListPanel: View {
                         Hint(glyph: hints[index].glyph, text: hints[index].text)
                     }
                 }
-                .font(.system(size: 12, weight: .semibold, design: .rounded))
+                .font(.themed(size: 12, weight: .semibold, design: .rounded))
                 .foregroundStyle(Theme.text.opacity(0.75))
                 .lineLimit(1)
                 .minimumScaleFactor(0.7)
@@ -281,7 +281,7 @@ struct LiveChannelListPanel: View {
         .padding(14)
         .frame(width: width)
         .frame(maxHeight: .infinity)
-        .glassEffect(.regular, in: .rect(cornerRadius: 26))
+        .glassEffect(Theme.glass, in: .rect(cornerRadius: Theme.radius(26)))
     }
 }
 

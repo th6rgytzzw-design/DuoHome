@@ -15,6 +15,7 @@ struct RootView: View {
     @EnvironmentObject private var liveTV: LiveTVStore
     @EnvironmentObject private var live: LivePlayer
     @AppStorage("profileName") private var profileName = "Player 1"
+    @ObservedObject private var themes = ThemeStore.shared
 
     @State private var guideIndex = 0
     /// Something is downloading right now (the Guide's downloads card shows). Kept apart from
@@ -190,6 +191,13 @@ struct RootView: View {
                         .transition(.move(edge: .top).combined(with: .opacity))
                 }
             }
+            // A new theme draws everything again (state lives in NavState and the stores, so
+            // where you are stays put).
+            .id(themes.revision)
+            .overlay(alignment: .bottom) {
+                ThemeTrialBanner(clock: themes.trial, themeName: themes.active.name)
+                    .padding(.bottom, 14)
+            }
         }
         .onReceive(controller.events) { route($0) }
         .onReceive(InAppLinks.browserRequests) { url in
@@ -255,6 +263,12 @@ struct RootView: View {
                 .environmentObject(nav)
         }
         .task {
+            // Holding B while DuoHome opens starts it on the Default theme.
+            themes.watchForSafeStart {
+                nav.showToast("B was held, so DuoHome started on the Default theme. Your themes are still in Settings.")
+            }
+        }
+        .task {
             // Cloud games added before the catalog had game-ids get them (no-op otherwise).
             await CloudGear.fillMissingIDs(in: store)
         }
@@ -296,6 +310,19 @@ struct RootView: View {
         if StoreProductSheet.shared.isShowing {
             if button == .b { StoreProductSheet.shared.dismiss() }
             return
+        }
+
+        // Trying a theme: A keeps it, B goes back. Everything else still moves around, to look.
+        if themes.isTrying {
+            if button == .a {
+                themes.keep()
+                nav.showToast("Kept \(themes.active.name)")
+                return
+            }
+            if button == .b {
+                themes.revert()
+                return
+            }
         }
 
         // Movie pages and the player handle their own input.

@@ -137,11 +137,11 @@ struct MediaGridView: View {
         HStack(spacing: 12) {
             VStack(alignment: .leading, spacing: 2) {
                 Text(request.title)
-                    .font(.system(size: 26, weight: .heavy, design: .rounded))
+                    .font(.themed(size: 26, weight: .heavy, design: .rounded))
                     .lineLimit(1)
                     .minimumScaleFactor(0.7)
                 Text(countLabel)
-                    .font(.system(size: 13, weight: .semibold, design: .rounded))
+                    .font(.themed(size: 13, weight: .semibold, design: .rounded))
                     .foregroundStyle(Theme.text.opacity(0.7))
             }
             Spacer(minLength: 8)
@@ -157,15 +157,15 @@ struct MediaGridView: View {
                     Text(sort.title)
                     if controllerConnected { ButtonGlyph("X") }
                 }
-                .font(.system(size: 15, weight: .semibold, design: .rounded))
+                .font(.themed(size: 15, weight: .semibold, design: .rounded))
                 .foregroundStyle(Theme.text)
                 .padding(.horizontal, 14)
                 .padding(.vertical, 9)
-                .glassEffect(.regular.interactive(), in: .capsule)
+                .glassEffect(Theme.glass.interactive(), in: .capsule)
             }
             Button(action: close) {
                 Image(systemName: "xmark")
-                    .font(.system(size: 17, weight: .bold))
+                    .font(.themed(size: 17, weight: .bold))
                     .frame(width: 26, height: 26)
             }
             .buttonStyle(.glass)
@@ -212,7 +212,7 @@ struct MediaGridView: View {
             genre = name
         } label: {
             Text(name ?? "All genres")
-                .font(.system(size: 14, weight: active ? .bold : .medium, design: .rounded))
+                .font(.themed(size: 14, weight: active ? .bold : .medium, design: .rounded))
                 .padding(.horizontal, 14)
                 .padding(.vertical, 8)
                 .pill(active: active)
@@ -265,7 +265,7 @@ struct MediaGridView: View {
             .overlay {
                 if shown.isEmpty {
                     Text(media.titles.isEmpty ? "Nothing here yet" : "No titles in this genre")
-                        .font(.system(size: 18, weight: .bold, design: .rounded))
+                        .font(.themed(size: 18, weight: .bold, design: .rounded))
                         .foregroundStyle(Theme.text.opacity(0.8))
                 }
             }
@@ -301,13 +301,13 @@ struct MediaGridView: View {
                 if genres.count > 1 { Hint(glyph: "L1 R1", text: "Genre") }
                 Hint(glyph: "B", text: expanded ? "Less" : "Close")
             }
-            .font(.system(size: 12, weight: .semibold, design: .rounded))
+            .font(.themed(size: 12, weight: .semibold, design: .rounded))
             .foregroundStyle(Theme.text.opacity(0.85))
             .lineLimit(1)
             .minimumScaleFactor(0.7)
             .padding(.horizontal, 14)
             .padding(.vertical, 8)
-            .glassEffect(.regular, in: .capsule)
+            .glassEffect(Theme.glass, in: .capsule)
         }
     }
 
@@ -548,19 +548,19 @@ private struct GridPosterCard: View {
                 }
             }
             .frame(width: width, height: width * 1.5)
-            .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+            .clipShape(RoundedRectangle(cornerRadius: Theme.radius(12), style: .continuous))
             .overlay {
-                RoundedRectangle(cornerRadius: 12, style: .continuous)
+                RoundedRectangle(cornerRadius: Theme.radius(12), style: .continuous)
                     .strokeBorder(Theme.focus, lineWidth: focused ? 3 : 0)
             }
             .shadow(color: Theme.shadow.opacity(focused ? 0.45 : 0.22), radius: focused ? 14 : 5, y: 4)
-            .scaleEffect(focused ? 1.06 : 1)
+            .scaleEffect(focused ? Theme.zoom(1.06) : 1)
 
             Text(item.title.title)
-                .font(.system(size: 13, weight: .bold, design: .rounded))
+                .font(.themed(size: 13, weight: .bold, design: .rounded))
                 .lineLimit(1)
             Text(subtitle)
-                .font(.system(size: 12, weight: .medium, design: .rounded))
+                .font(.themed(size: 12, weight: .medium, design: .rounded))
                 .foregroundStyle(Theme.text.opacity(0.7))
                 .lineLimit(1)
         }
@@ -574,7 +574,7 @@ private struct GridPosterCard: View {
         ZStack {
             LinearGradient(colors: [Theme.tile, Theme.tileDeep], startPoint: .top, endPoint: .bottom)
             Text(item.title.title)
-                .font(.system(size: 13, weight: .bold, design: .rounded))
+                .font(.themed(size: 13, weight: .bold, design: .rounded))
                 .multilineTextAlignment(.center)
                 .padding(8)
         }
@@ -597,22 +597,22 @@ private struct GridExpandedCard: View {
             poster
             VStack(alignment: .leading, spacing: 7) {
                 Text(title.title)
-                    .font(.system(size: 22, weight: .heavy, design: .rounded))
+                    .font(.themed(size: 22, weight: .heavy, design: .rounded))
                     .lineLimit(2)
                     .minimumScaleFactor(0.7)
                 if !title.metaLine.isEmpty {
                     Text(title.metaLine)
-                        .font(.system(size: 13, weight: .semibold, design: .rounded))
+                        .font(.themed(size: 13, weight: .semibold, design: .rounded))
                         .foregroundStyle(Theme.text.opacity(0.85))
                 }
                 if !title.genres.isEmpty {
                     Text(title.genres.prefix(4).joined(separator: " · "))
-                        .font(.system(size: 12, weight: .medium, design: .rounded))
+                        .font(.themed(size: 12, weight: .medium, design: .rounded))
                         .foregroundStyle(Theme.text.opacity(0.7))
                 }
                 if let overview = title.overview, !overview.isEmpty {
                     Text(overview)
-                        .font(.system(size: 13, weight: .regular, design: .rounded))
+                        .font(.themed(size: 13, weight: .regular, design: .rounded))
                         .foregroundStyle(Theme.text.opacity(0.9))
                         .lineLimit(5)
                         .fixedSize(horizontal: false, vertical: true)
@@ -627,7 +627,7 @@ private struct GridExpandedCard: View {
                                 Text(resumeLabel)
                                 if controllerConnected { ButtonGlyph("Y") }
                             }
-                            .font(.system(size: 13, weight: .bold, design: .rounded))
+                            .font(.themed(size: 13, weight: .bold, design: .rounded))
                             .foregroundStyle(Theme.onProminent)
                         }
                         .prominentGlassButton()
@@ -637,7 +637,7 @@ private struct GridExpandedCard: View {
                                 Text("Details")
                                 if controllerConnected { ButtonGlyph("A") }
                             }
-                            .font(.system(size: 13, weight: .semibold, design: .rounded))
+                            .font(.themed(size: 13, weight: .semibold, design: .rounded))
                             .foregroundStyle(Theme.text)
                         }
                         .buttonStyle(.glass)
@@ -662,14 +662,14 @@ private struct GridExpandedCard: View {
             }
             .clipped()
         }
-        .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
-        .glassEffect(.regular, in: .rect(cornerRadius: 22))
+        .clipShape(RoundedRectangle(cornerRadius: Theme.radius(22), style: .continuous))
+        .glassEffect(Theme.glass, in: .rect(cornerRadius: Theme.radius(22)))
         .overlay {
-            RoundedRectangle(cornerRadius: 22, style: .continuous)
+            RoundedRectangle(cornerRadius: Theme.radius(22), style: .continuous)
                 .strokeBorder(Theme.focus, lineWidth: 2.5)
         }
         .shadow(color: Theme.shadow.opacity(0.5), radius: 24, y: 10)
-        .contentShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
+        .contentShape(RoundedRectangle(cornerRadius: Theme.radius(22), style: .continuous))
         .onTapGesture(perform: onOpen)
     }
 
@@ -683,7 +683,7 @@ private struct GridExpandedCard: View {
             }
         }
         .frame(width: posterWidth, height: posterWidth * 1.5)
-        .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+        .clipShape(RoundedRectangle(cornerRadius: Theme.radius(12), style: .continuous))
     }
 
     @ViewBuilder
@@ -701,6 +701,6 @@ private struct GridExpandedCard: View {
                     .lineLimit(2)
             }
         }
-        .font(.system(size: 12, weight: .medium, design: .rounded))
+        .font(.themed(size: 12, weight: .medium, design: .rounded))
     }
 }

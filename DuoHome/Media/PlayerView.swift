@@ -230,14 +230,14 @@ struct PlayerView: View {
                     .controlSize(.large)
                     .tint(Theme.text)
                     .padding(22)
-                    .glassEffect(.regular, in: .circle)
+                    .glassEffect(Theme.glass, in: .circle)
             }
 
             if let errorText {
                 VStack(spacing: 14) {
-                    Image(systemName: "exclamationmark.triangle.fill").font(.system(size: 34))
+                    Image(systemName: "exclamationmark.triangle.fill").font(.themed(size: 34))
                     Text(errorText)
-                        .font(.system(size: 16, weight: .semibold, design: .rounded))
+                        .font(.themed(size: 16, weight: .semibold, design: .rounded))
                         .multilineTextAlignment(.center)
                     Button(action: close) {
                         Text("Close").foregroundStyle(Theme.onProminent)
@@ -247,7 +247,7 @@ struct PlayerView: View {
                 .foregroundStyle(Theme.text)
                 .padding(28)
                 .frame(maxWidth: 460)
-                .glassEffect(.regular, in: .rect(cornerRadius: 28))
+                .glassEffect(Theme.glass, in: .rect(cornerRadius: Theme.radius(28)))
             }
 
             if showControls && errorText == nil {
@@ -272,11 +272,11 @@ struct PlayerView: View {
 
             if let banner {
                 Text(banner)
-                    .font(.system(size: 15, weight: .semibold, design: .rounded))
+                    .font(.themed(size: 15, weight: .semibold, design: .rounded))
                     .foregroundStyle(Theme.text)
                     .padding(.horizontal, 16)
                     .padding(.vertical, 10)
-                    .glassEffect(.regular, in: .capsule)
+                    .glassEffect(Theme.glass, in: .capsule)
                     .frame(maxHeight: .infinity, alignment: .top)
                     .padding(.top, 24)
                     .transition(.opacity)
@@ -323,17 +323,17 @@ struct PlayerView: View {
             HStack(alignment: .top) {
                 VStack(alignment: .leading, spacing: 4) {
                     Text(request.heading)
-                        .font(.system(size: 24, weight: .heavy, design: .rounded))
+                        .font(.themed(size: 24, weight: .heavy, design: .rounded))
                     if let sub = request.subheading {
                         Text(sub)
-                            .font(.system(size: 15, weight: .medium, design: .rounded))
+                            .font(.themed(size: 15, weight: .medium, design: .rounded))
                             .opacity(0.8)
                     }
                 }
                 Spacer()
                 Button(action: close) {
                     Image(systemName: "xmark")
-                        .font(.system(size: 17, weight: .bold))
+                        .font(.themed(size: 17, weight: .bold))
                         .frame(width: 26, height: 26)
                 }
                 .buttonStyle(.glass)
@@ -345,19 +345,19 @@ struct PlayerView: View {
             GlassEffectContainer(spacing: 24) {
                 HStack(spacing: 28) {
                     Button { playback.jump(seconds: -10); poke() } label: {
-                        Image(systemName: "gobackward.10").font(.system(size: 26, weight: .semibold)).frame(width: 44, height: 44)
+                        Image(systemName: "gobackward.10").font(.themed(size: 26, weight: .semibold)).frame(width: 44, height: 44)
                     }
                     .buttonStyle(.glass)
                     .buttonBorderShape(.circle)
                     Button { playback.togglePause(); poke() } label: {
                         Image(systemName: playback.isPlaying ? "pause.fill" : "play.fill")
-                            .font(.system(size: 34, weight: .bold))
+                            .font(.themed(size: 34, weight: .bold))
                             .frame(width: 64, height: 64)
                     }
                     .buttonStyle(.glass)
                     .buttonBorderShape(.circle)
                     Button { playback.jump(seconds: 10); poke() } label: {
-                        Image(systemName: "goforward.10").font(.system(size: 26, weight: .semibold)).frame(width: 44, height: 44)
+                        Image(systemName: "goforward.10").font(.themed(size: 26, weight: .semibold)).frame(width: 44, height: 44)
                     }
                     .buttonStyle(.glass)
                     .buttonBorderShape(.circle)
@@ -386,33 +386,33 @@ struct PlayerView: View {
                     Spacer()
                     Text("-" + Self.format(ms: max(0, playback.lengthMs - Int((scrub ?? fraction) * Double(playback.lengthMs)))))
                 }
-                .font(.system(size: 13, weight: .semibold, design: .rounded).monospacedDigit())
+                .font(.themed(size: 13, weight: .semibold, design: .rounded).monospacedDigit())
                 .opacity(0.85)
             }
             .padding(.horizontal, 16)
             .padding(.vertical, 12)
-            .glassEffect(.regular, in: .rect(cornerRadius: 22))
+            .glassEffect(Theme.glass, in: .rect(cornerRadius: Theme.radius(22)))
 
             HStack(spacing: 10) {
                 Button {
                     openPanel(.audio)
                 } label: {
                     Label(TrackKind.audio.title, systemImage: TrackKind.audio.symbol)
-                        .font(.system(size: 14, weight: .semibold, design: .rounded))
+                        .font(.themed(size: 14, weight: .semibold, design: .rounded))
                 }
                 .buttonStyle(.glass)
                 Button {
                     openPanel(.subtitles)
                 } label: {
                     Label(TrackKind.subtitles.title, systemImage: TrackKind.subtitles.symbol)
-                        .font(.system(size: 14, weight: .semibold, design: .rounded))
+                        .font(.themed(size: 14, weight: .semibold, design: .rounded))
                 }
                 .buttonStyle(.glass)
                 Button {
                     cycleFit()
                 } label: {
                     Label(fit.title, systemImage: fit.symbol)
-                        .font(.system(size: 14, weight: .semibold, design: .rounded))
+                        .font(.themed(size: 14, weight: .semibold, design: .rounded))
                 }
                 .buttonStyle(.glass)
                 Spacer()
@@ -424,10 +424,10 @@ struct PlayerView: View {
                         Hint(glyph: "↑", text: fit.title)
                         Hint(glyph: "B", text: "Close")
                     }
-                    .font(.system(size: 12, weight: .semibold, design: .rounded))
+                    .font(.themed(size: 12, weight: .semibold, design: .rounded))
                     .padding(.horizontal, 14)
                     .padding(.vertical, 8)
-                    .glassEffect(.regular, in: .capsule)
+                    .glassEffect(Theme.glass, in: .capsule)
                 }
             }
             .padding(.top, 10)
@@ -655,7 +655,7 @@ struct TrackPanel: View {
                                     Text(tab.title)
                                     if controllerConnected { ButtonGlyph(tab == .audio ? "X" : "Y") }
                                 }
-                                .font(.system(size: 14, weight: .semibold, design: .rounded))
+                                .font(.themed(size: 14, weight: .semibold, design: .rounded))
                                 .padding(.horizontal, 12)
                                 .padding(.vertical, 7)
                                 .pill(active: tab == kind)
@@ -665,7 +665,7 @@ struct TrackPanel: View {
                         Spacer(minLength: 0)
                         Button(action: onClose) {
                             Image(systemName: "xmark")
-                                .font(.system(size: 14, weight: .bold))
+                                .font(.themed(size: 14, weight: .bold))
                                 .frame(width: 22, height: 22)
                         }
                         .buttonStyle(.glass)
@@ -674,7 +674,7 @@ struct TrackPanel: View {
 
                     if options.isEmpty {
                         Text(kind == .audio ? "This video has no other audio tracks." : "This video has no subtitles.")
-                            .font(.system(size: 14, weight: .medium, design: .rounded))
+                            .font(.themed(size: 14, weight: .medium, design: .rounded))
                             .foregroundStyle(Theme.text.opacity(0.7))
                             .padding(.vertical, 12)
                         Spacer(minLength: 0)
@@ -703,7 +703,7 @@ struct TrackPanel: View {
                             Hint(glyph: "A", text: "Choose")
                             Hint(glyph: "B", text: "Close")
                         }
-                        .font(.system(size: 12, weight: .semibold, design: .rounded))
+                        .font(.themed(size: 12, weight: .semibold, design: .rounded))
                         .foregroundStyle(Theme.text.opacity(0.8))
                     }
                 }
@@ -711,7 +711,7 @@ struct TrackPanel: View {
                 .padding(16)
                 .frame(width: min(380, geo.size.width - 40))
                 .frame(maxHeight: geo.size.height - 40)
-                .glassEffect(.regular, in: .rect(cornerRadius: 26))
+                .glassEffect(Theme.glass, in: .rect(cornerRadius: Theme.radius(26)))
                 .padding(.trailing, 20)
             }
             .frame(width: geo.size.width, height: geo.size.height)
@@ -721,22 +721,22 @@ struct TrackPanel: View {
     private func row(_ option: TrackOption, focused: Bool) -> some View {
         HStack(spacing: 10) {
             Image(systemName: "checkmark")
-                .font(.system(size: 13, weight: .bold))
+                .font(.themed(size: 13, weight: .bold))
                 .opacity(option.id == current ? 1 : 0)
                 .frame(width: 16)
             Text(option.name)
-                .font(.system(size: 15, weight: option.id == current ? .bold : .medium, design: .rounded))
+                .font(.themed(size: 15, weight: option.id == current ? .bold : .medium, design: .rounded))
                 .lineLimit(2)
             Spacer(minLength: 0)
         }
         .padding(.horizontal, 12)
         .padding(.vertical, 10)
         .background {
-            RoundedRectangle(cornerRadius: 12, style: .continuous)
+            RoundedRectangle(cornerRadius: Theme.radius(12), style: .continuous)
                 .fill(Theme.text.opacity(focused ? 0.18 : 0))
         }
         .overlay {
-            RoundedRectangle(cornerRadius: 12, style: .continuous)
+            RoundedRectangle(cornerRadius: Theme.radius(12), style: .continuous)
                 .strokeBorder(Theme.focus.opacity(focused && controllerConnected ? 0.7 : 0), lineWidth: 1.5)
         }
     }

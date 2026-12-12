@@ -94,10 +94,10 @@ struct LiveQuadView: View {
 
             if let banner {
                 Text(banner)
-                    .font(.system(size: 15, weight: .semibold, design: .rounded))
+                    .font(.themed(size: 15, weight: .semibold, design: .rounded))
                     .padding(.horizontal, 16)
                     .padding(.vertical, 10)
-                    .glassEffect(.regular, in: .capsule)
+                    .glassEffect(Theme.glass, in: .capsule)
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
                     .padding(.top, insets.top + 54)
                     .transition(.opacity)
@@ -132,13 +132,13 @@ struct LiveQuadView: View {
         let shown = box.upcoming ?? box.channel
         return ZStack {
             if shown == nil {
-                RoundedRectangle(cornerRadius: 10, style: .continuous)
+                RoundedRectangle(cornerRadius: Theme.radius(10), style: .continuous)
                     .fill(Color.white.opacity(0.07))
                 VStack(spacing: 6) {
                     Image(systemName: "plus.rectangle.on.rectangle")
-                        .font(.system(size: small ? 18 : 24, weight: .semibold))
+                        .font(.themed(size: small ? 18 : 24, weight: .semibold))
                     Text(emptyText(focused: focused, picking: picking))
-                        .font(.system(size: small ? 11 : 13, weight: .semibold, design: .rounded))
+                        .font(.themed(size: small ? 11 : 13, weight: .semibold, design: .rounded))
                         .multilineTextAlignment(.center)
                 }
                 .foregroundStyle(Theme.text.opacity(0.7))
@@ -147,12 +147,12 @@ struct LiveQuadView: View {
                 Color.black.opacity(0.6)
                 VStack(spacing: 4) {
                     Image(systemName: "exclamationmark.triangle.fill")
-                        .font(.system(size: small ? 16 : 22, weight: .semibold))
+                        .font(.themed(size: small ? 16 : 22, weight: .semibold))
                     Text("Couldn't play")
-                        .font(.system(size: small ? 12 : 14, weight: .bold, design: .rounded))
+                        .font(.themed(size: small ? 12 : 14, weight: .bold, design: .rounded))
                     if !small || focused {
                         Text(controllerConnected ? "A try again · X another channel" : "Tap to try again")
-                            .font(.system(size: 11, weight: .medium, design: .rounded))
+                            .font(.themed(size: 11, weight: .medium, design: .rounded))
                             .foregroundStyle(Theme.text.opacity(0.75))
                     }
                 }
@@ -177,9 +177,9 @@ struct LiveQuadView: View {
                     .padding(small ? 5 : 8)
             }
         }
-        .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+        .clipShape(RoundedRectangle(cornerRadius: Theme.radius(10), style: .continuous))
         .overlay {
-            RoundedRectangle(cornerRadius: 10, style: .continuous)
+            RoundedRectangle(cornerRadius: Theme.radius(10), style: .continuous)
                 .strokeBorder(Theme.focus, style: StrokeStyle(lineWidth: focused || picking ? 3 : 0,
                                                               dash: picking && !focused ? [8, 6] : []))
         }
@@ -197,18 +197,18 @@ struct LiveQuadView: View {
     private func caption(for channel: LiveChannel, focused: Bool, small: Bool) -> some View {
         HStack(spacing: 6) {
             Image(systemName: focused ? "speaker.wave.2.fill" : "speaker.slash.fill")
-                .font(.system(size: small ? 10 : 12, weight: .bold))
+                .font(.themed(size: small ? 10 : 12, weight: .bold))
                 .opacity(focused ? 1 : 0.6)
             if !small {
                 ChannelLogo(channel: channel, height: 24)
             }
             VStack(alignment: .leading, spacing: 1) {
                 Text(channel.name)
-                    .font(.system(size: small ? 11 : 13, weight: .bold, design: .rounded))
+                    .font(.themed(size: small ? 11 : 13, weight: .bold, design: .rounded))
                     .lineLimit(1)
                 if !small || focused, let program = store.nowAndNext(for: channel, at: now).now {
                     Text(program.title)
-                        .font(.system(size: small ? 10 : 12, weight: .medium, design: .rounded))
+                        .font(.themed(size: small ? 10 : 12, weight: .medium, design: .rounded))
                         .foregroundStyle(Theme.text.opacity(0.8))
                         .lineLimit(1)
                 }
@@ -216,7 +216,7 @@ struct LiveQuadView: View {
         }
         .padding(.horizontal, 8)
         .padding(.vertical, 5)
-        .glassEffect(.regular, in: .rect(cornerRadius: 10))
+        .glassEffect(Theme.glass, in: .rect(cornerRadius: Theme.radius(10)))
     }
 
     /// L1/R1: the channel the box is about to change to, in the middle of the box.
@@ -224,19 +224,19 @@ struct LiveQuadView: View {
         VStack(spacing: small ? 4 : 6) {
             ChannelLogo(channel: channel, height: small ? 26 : 38)
             Text(channel.name)
-                .font(.system(size: small ? 13 : 17, weight: .heavy, design: .rounded))
+                .font(.themed(size: small ? 13 : 17, weight: .heavy, design: .rounded))
                 .lineLimit(1)
                 .minimumScaleFactor(0.7)
             if !small, let program = store.nowAndNext(for: channel, at: now).now {
                 Text(program.title)
-                    .font(.system(size: 12, weight: .medium, design: .rounded))
+                    .font(.themed(size: 12, weight: .medium, design: .rounded))
                     .foregroundStyle(Theme.text.opacity(0.8))
                     .lineLimit(1)
             }
         }
         .padding(.horizontal, small ? 10 : 16)
         .padding(.vertical, small ? 8 : 12)
-        .glassEffect(.regular, in: .rect(cornerRadius: 14))
+        .glassEffect(Theme.glass, in: .rect(cornerRadius: Theme.radius(14)))
         .padding(6)
         .onAppear { store.requestEPG(for: channel) }
     }
@@ -246,7 +246,7 @@ struct LiveQuadView: View {
             Image(systemName: "exclamationmark.triangle.fill")
             Text(text)
         }
-        .font(.system(size: small ? 10 : 12, weight: .bold, design: .rounded))
+        .font(.themed(size: small ? 10 : 12, weight: .bold, design: .rounded))
         .foregroundStyle(Color.white)
         .padding(.horizontal, 7)
         .padding(.vertical, 4)
@@ -262,16 +262,16 @@ struct LiveQuadView: View {
             if let box {
                 if box.failed && box.upcoming == nil {
                     VStack(spacing: 8) {
-                        Image(systemName: "exclamationmark.triangle.fill").font(.system(size: 30))
+                        Image(systemName: "exclamationmark.triangle.fill").font(.themed(size: 30))
                         Text("\(box.channel?.name ?? "This channel") couldn't be played.")
-                            .font(.system(size: 17, weight: .bold, design: .rounded))
+                            .font(.themed(size: 17, weight: .bold, design: .rounded))
                         Text(controllerConnected ? "A try again · X another channel · B back to the quad box" : "Tap to try again")
-                            .font(.system(size: 13, weight: .medium, design: .rounded))
+                            .font(.themed(size: 13, weight: .medium, design: .rounded))
                             .foregroundStyle(Theme.text.opacity(0.75))
                     }
                     .multilineTextAlignment(.center)
                     .padding(24)
-                    .glassEffect(.regular, in: .rect(cornerRadius: 24))
+                    .glassEffect(Theme.glass, in: .rect(cornerRadius: Theme.radius(24)))
                     .onTapGesture { live.quadRetry(at: live.quadFocus) }
                 } else if box.buffering || box.upcoming != nil {
                     ProgressView()
@@ -306,21 +306,21 @@ struct LiveQuadView: View {
                     HStack(spacing: 8) {
                         if let number = channel.number {
                             Text("\(number)")
-                                .font(.system(size: 16, weight: .heavy, design: .rounded).monospacedDigit())
+                                .font(.themed(size: 16, weight: .heavy, design: .rounded).monospacedDigit())
                                 .foregroundStyle(Theme.text.opacity(0.6))
                         }
                         Text(channel.name)
-                            .font(.system(size: 20, weight: .heavy, design: .rounded))
+                            .font(.themed(size: 20, weight: .heavy, design: .rounded))
                             .lineLimit(1)
                             .minimumScaleFactor(0.7)
                     }
                     Text("Quad box · box \(live.quadFocus + 1) of \(live.quadBoxes.count)")
-                        .font(.system(size: 13, weight: .semibold, design: .rounded))
+                        .font(.themed(size: 13, weight: .semibold, design: .rounded))
                         .foregroundStyle(Theme.text.opacity(0.65))
                 }
                 Spacer(minLength: 8)
                 Text(now, style: .time)
-                    .font(.system(size: 16, weight: .bold, design: .rounded).monospacedDigit())
+                    .font(.themed(size: 16, weight: .bold, design: .rounded).monospacedDigit())
             }
             LiveNowNext(now: info.now, next: info.next, date: now, showsDetail: size.width > 600, detailLines: 2)
             if controllerConnected {
@@ -330,7 +330,7 @@ struct LiveQuadView: View {
                     Hint(glyph: "X", text: "Channels")
                     Hint(glyph: "B", text: "Back")
                 }
-                .font(.system(size: 12, weight: .semibold, design: .rounded))
+                .font(.themed(size: 12, weight: .semibold, design: .rounded))
                 .foregroundStyle(Theme.text.opacity(0.75))
                 .lineLimit(1)
                 .minimumScaleFactor(0.7)
@@ -338,7 +338,7 @@ struct LiveQuadView: View {
         }
         .padding(16)
         .frame(maxWidth: min(size.width - 48, 680), alignment: .leading)
-        .glassEffect(.regular, in: .rect(cornerRadius: 24))
+        .glassEffect(Theme.glass, in: .rect(cornerRadius: Theme.radius(24)))
         .onTapGesture { live.quadToggleZoom() }
     }
 
@@ -364,7 +364,7 @@ struct LiveQuadView: View {
                     Text(heat)
                 }
             }
-            .font(.system(size: 12, weight: .bold, design: .rounded).monospacedDigit())
+            .font(.themed(size: 12, weight: .bold, design: .rounded).monospacedDigit())
             .lineLimit(1)
             .minimumScaleFactor(0.7)
             if controllerConnected {
@@ -376,7 +376,7 @@ struct LiveQuadView: View {
                     Hint(glyph: "R3", text: "Layout")
                     Hint(glyph: "B", text: "Exit")
                 }
-                .font(.system(size: 12, weight: .semibold, design: .rounded))
+                .font(.themed(size: 12, weight: .semibold, design: .rounded))
                 .foregroundStyle(Theme.text.opacity(0.8))
                 .lineLimit(1)
                 .minimumScaleFactor(0.55)
@@ -384,7 +384,7 @@ struct LiveQuadView: View {
         }
         .padding(.horizontal, 14)
         .padding(.vertical, 9)
-        .glassEffect(.regular, in: .rect(cornerRadius: 18))
+        .glassEffect(Theme.glass, in: .rect(cornerRadius: Theme.radius(18)))
     }
 
     /// Layout and close, for touch.
@@ -394,7 +394,7 @@ struct LiveQuadView: View {
                 if live.quadZoomed {
                     Button { live.quadToggleZoom() } label: {
                         Image(systemName: "square.grid.2x2")
-                            .font(.system(size: 16, weight: .bold))
+                            .font(.themed(size: 16, weight: .bold))
                             .frame(width: 26, height: 26)
                     }
                     .buttonStyle(.glass)
@@ -402,7 +402,7 @@ struct LiveQuadView: View {
                 } else {
                     Button { cycleLayout() } label: {
                         Image(systemName: live.quadLayout.symbol)
-                            .font(.system(size: 16, weight: .bold))
+                            .font(.themed(size: 16, weight: .bold))
                             .frame(width: 26, height: 26)
                     }
                     .buttonStyle(.glass)
@@ -410,7 +410,7 @@ struct LiveQuadView: View {
                 }
                 Button { leaveQuad() } label: {
                     Image(systemName: "xmark")
-                        .font(.system(size: 16, weight: .bold))
+                        .font(.themed(size: 16, weight: .bold))
                         .frame(width: 26, height: 26)
                 }
                 .buttonStyle(.glass)
@@ -426,10 +426,10 @@ struct LiveQuadView: View {
                 .lineLimit(2)
                 .multilineTextAlignment(.leading)
         }
-        .font(.system(size: 13, weight: .bold, design: .rounded))
+        .font(.themed(size: 13, weight: .bold, design: .rounded))
         .padding(.horizontal, 14)
         .padding(.vertical, 8)
-        .glassEffect(.regular, in: .capsule)
+        .glassEffect(Theme.glass, in: .capsule)
         .padding(.horizontal, 60)
     }
 

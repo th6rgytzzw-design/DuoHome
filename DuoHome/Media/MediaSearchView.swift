@@ -119,14 +119,14 @@ struct MediaSearchView: View {
                         if keyboardVisible { closeKeyboard() } else { openKeyboard() }
                     } label: {
                         Image(systemName: keyboardVisible ? "keyboard.chevron.compact.down" : "keyboard")
-                            .font(.system(size: 16, weight: .bold))
+                            .font(.themed(size: 16, weight: .bold))
                             .frame(width: 26, height: 26)
                     }
                     .buttonStyle(.glass)
                     .buttonBorderShape(.circle)
                     Button(action: close) {
                         Image(systemName: "xmark")
-                            .font(.system(size: 17, weight: .bold))
+                            .font(.themed(size: 17, weight: .bold))
                             .frame(width: 26, height: 26)
                     }
                     .buttonStyle(.glass)
@@ -159,12 +159,12 @@ struct MediaSearchView: View {
 
         return VStack(alignment: .leading, spacing: 8) {
             Text(resultsHeading)
-                .font(.system(size: 18, weight: .bold, design: .rounded))
+                .font(.themed(size: 18, weight: .bold, design: .rounded))
                 .lineLimit(1)
                 .padding(.horizontal, 6)
             if !query.isEmpty && results.isEmpty {
                 Text("Try a title, an actor or director, a genre like “comedy”, or a year like 1999 or “90s”.")
-                    .font(.system(size: 14, weight: .medium, design: .rounded))
+                    .font(.themed(size: 14, weight: .medium, design: .rounded))
                     .foregroundStyle(Theme.text.opacity(0.75))
                     .padding(.horizontal, 6)
             }
@@ -210,11 +210,11 @@ struct MediaSearchView: View {
                     }
                 }
             }
-            .font(.system(size: 12, weight: .semibold, design: .rounded))
+            .font(.themed(size: 12, weight: .semibold, design: .rounded))
             .foregroundStyle(Theme.text.opacity(0.85))
             .padding(.horizontal, 14)
             .padding(.vertical, 8)
-            .glassEffect(.regular, in: .capsule)
+            .glassEffect(Theme.glass, in: .capsule)
         }
     }
 
@@ -367,19 +367,19 @@ private struct SearchResultCard: View {
                 }
             }
             .frame(width: width, height: width * 1.5)
-            .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+            .clipShape(RoundedRectangle(cornerRadius: Theme.radius(12), style: .continuous))
             .overlay {
-                RoundedRectangle(cornerRadius: 12, style: .continuous)
+                RoundedRectangle(cornerRadius: Theme.radius(12), style: .continuous)
                     .strokeBorder(Theme.focus, lineWidth: focused ? 3 : 0)
             }
             .shadow(color: Theme.shadow.opacity(focused ? 0.45 : 0.22), radius: focused ? 14 : 5, y: 4)
-            .scaleEffect(focused ? 1.06 : 1)
+            .scaleEffect(focused ? Theme.zoom(1.06) : 1)
 
             Text(result.title.title)
-                .font(.system(size: 13, weight: .bold, design: .rounded))
+                .font(.themed(size: 13, weight: .bold, design: .rounded))
                 .lineLimit(1)
             Text(subtitle)
-                .font(.system(size: 12, weight: .medium, design: .rounded))
+                .font(.themed(size: 12, weight: .medium, design: .rounded))
                 .foregroundStyle(Theme.text.opacity(0.7))
                 .lineLimit(1)
         }
@@ -393,7 +393,7 @@ private struct SearchResultCard: View {
         ZStack {
             LinearGradient(colors: [Theme.tile, Theme.tileDeep], startPoint: .top, endPoint: .bottom)
             Text(result.title.title)
-                .font(.system(size: 13, weight: .bold, design: .rounded))
+                .font(.themed(size: 13, weight: .bold, design: .rounded))
                 .multilineTextAlignment(.center)
                 .padding(8)
         }

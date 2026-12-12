@@ -121,7 +121,7 @@ struct WatchView: View {
         let focused = pillFocus == .mode(item) && controllerConnected
         return Button { select(item) } label: {
             Label(item.title, systemImage: item.symbol)
-                .font(.system(size: 15, weight: active ? .bold : .semibold, design: .rounded))
+                .font(.themed(size: 15, weight: active ? .bold : .semibold, design: .rounded))
                 .lineLimit(1)
                 .padding(.horizontal, 15)
                 .padding(.vertical, 8)
@@ -133,7 +133,7 @@ struct WatchView: View {
                 .strokeBorder(Theme.focus, lineWidth: focused ? 2.5 : 0)
                 .padding(-4)
         }
-        .scaleEffect(focused ? 1.06 : 1)
+        .scaleEffect(focused ? Theme.zoom(1.06) : 1)
         .animation(.spring(response: 0.25, dampingFraction: 0.75), value: focused)
         .id(Pill.mode(item))
     }
@@ -146,7 +146,7 @@ struct WatchView: View {
                 Text(title(of: pill))
                 if pill == .search && controllerConnected && mode == .forYou { ButtonGlyph("R3") }
             }
-            .font(.system(size: 15, weight: .bold, design: .rounded))
+            .font(.themed(size: 15, weight: .bold, design: .rounded))
             .foregroundStyle(Theme.text)
             .lineLimit(1)
         }
@@ -154,7 +154,7 @@ struct WatchView: View {
         .overlay {
             Capsule().strokeBorder(Theme.focus, lineWidth: focused ? 2.5 : 0)
         }
-        .scaleEffect(focused ? 1.08 : 1)
+        .scaleEffect(focused ? Theme.zoom(1.08) : 1)
         .animation(.spring(response: 0.25, dampingFraction: 0.75), value: focused)
         .id(pill)
     }
@@ -176,11 +176,11 @@ struct WatchView: View {
             ProgressView().controlSize(.small).tint(Theme.text)
             Text(message).lineLimit(1)
         }
-        .font(.system(size: 13, weight: .semibold, design: .rounded))
+        .font(.themed(size: 13, weight: .semibold, design: .rounded))
         .foregroundStyle(Theme.text)
         .padding(.horizontal, 14)
         .padding(.vertical, 8)
-        .glassEffect(.regular, in: .capsule)
+        .glassEffect(Theme.glass, in: .capsule)
     }
 
     private func title(of pill: Pill) -> String {

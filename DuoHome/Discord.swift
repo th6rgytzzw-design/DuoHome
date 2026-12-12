@@ -122,7 +122,7 @@ struct DiscordPanel: View {
                     if discord.isLoading {
                         ProgressView()
                             .padding(12)
-                            .glassEffect(.regular, in: .circle)
+                            .glassEffect(Theme.glass, in: .circle)
                             .padding(.top, 12)
                     }
                 }

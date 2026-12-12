@@ -129,13 +129,13 @@ struct CameraSnapshotView: View {
                 VStack(spacing: 8) {
                     ProgressView().tint(.white)
                     Text("Getting a snapshot…")
-                        .font(.system(size: 13, weight: .semibold, design: .rounded))
+                        .font(.themed(size: 13, weight: .semibold, design: .rounded))
                         .foregroundStyle(.white.opacity(0.8))
                 }
             }
             if let date = feed.snapshot?.captureDate {
                 Text(date.formatted(date: .omitted, time: .shortened))
-                    .font(.system(size: 12, weight: .semibold, design: .rounded).monospacedDigit())
+                    .font(.themed(size: 12, weight: .semibold, design: .rounded).monospacedDigit())
                     .foregroundStyle(.white)
                     .padding(.horizontal, 8)
                     .padding(.vertical, 4)
@@ -172,17 +172,17 @@ struct CameraViewerView: View {
                     .ignoresSafeArea()
             } else {
                 Text("That camera isn't available.")
-                    .font(.system(size: 17, weight: .semibold, design: .rounded))
+                    .font(.themed(size: 17, weight: .semibold, design: .rounded))
                     .foregroundStyle(.white)
             }
             VStack {
                 HStack(alignment: .top, spacing: 12) {
                     VStack(alignment: .leading, spacing: 2) {
                         Text(tile?.name ?? "Camera")
-                            .font(.system(size: 22, weight: .heavy, design: .rounded))
+                            .font(.themed(size: 22, weight: .heavy, design: .rounded))
                         if let room = tile?.roomName, !room.isEmpty {
                             Text(room)
-                                .font(.system(size: 14, weight: .semibold, design: .rounded))
+                                .font(.themed(size: 14, weight: .semibold, design: .rounded))
                                 .opacity(0.8)
                         }
                     }
@@ -192,7 +192,7 @@ struct CameraViewerView: View {
                     }
                     Button { close() } label: {
                         Image(systemName: "xmark")
-                            .font(.system(size: 17, weight: .bold))
+                            .font(.themed(size: 17, weight: .bold))
                             .frame(width: 26, height: 26)
                     }
                     .buttonStyle(.glass)
@@ -207,7 +207,7 @@ struct CameraViewerView: View {
                         Hint(glyph: "Y", text: "Sound")
                         Hint(glyph: "B", text: "Close")
                     }
-                    .font(.system(size: 13, weight: .semibold, design: .rounded))
+                    .font(.themed(size: 13, weight: .semibold, design: .rounded))
                     .foregroundStyle(.white.opacity(0.85))
                     .shadow(color: .black.opacity(0.5), radius: 4)
                 }
@@ -261,7 +261,7 @@ private struct CameraLiveView: View {
                 VStack(spacing: 10) {
                     if feed.isStreaming { ProgressView().tint(.white) }
                     Text(feed.message ?? (feed.isStreaming ? "Starting the live view…" : "Live view stopped"))
-                        .font(.system(size: 15, weight: .semibold, design: .rounded))
+                        .font(.themed(size: 15, weight: .semibold, design: .rounded))
                         .foregroundStyle(.white)
                         .multilineTextAlignment(.center)
                     if !feed.isStreaming {
@@ -289,7 +289,7 @@ private struct SoundButton: View {
     var body: some View {
         Button { feed.toggleSound() } label: {
             Image(systemName: feed.soundOn ? "speaker.wave.2.fill" : "speaker.slash.fill")
-                .font(.system(size: 16, weight: .bold))
+                .font(.themed(size: 16, weight: .bold))
                 .frame(width: 26, height: 26)
         }
         .buttonStyle(.glass)

@@ -120,7 +120,7 @@ struct StoreGameView: View {
 
                 Button(action: close) {
                     Image(systemName: "xmark")
-                        .font(.system(size: 17, weight: .bold))
+                        .font(.themed(size: 17, weight: .bold))
                         .frame(width: 26, height: 26)
                 }
                 .buttonStyle(.glass)
@@ -159,19 +159,19 @@ struct StoreGameView: View {
             art(game, width: artWidth)
             VStack(alignment: .leading, spacing: 8) {
                 Text(game.name)
-                    .font(.system(size: portrait ? 30 : 38, weight: .heavy, design: .rounded))
+                    .font(.themed(size: portrait ? 30 : 38, weight: .heavy, design: .rounded))
                     .lineLimit(2)
                     .minimumScaleFactor(0.6)
                 if !game.developer.isEmpty {
                     Text(game.developer)
-                        .font(.system(size: 15, weight: .semibold, design: .rounded))
+                        .font(.themed(size: 15, weight: .semibold, design: .rounded))
                         .foregroundStyle(Theme.text.opacity(0.75))
                 }
                 StorePriceLine(game: game, size: 17, dropFrom: model.priceDrop(for: game))
                 let categories = game.genres.filter { $0 != "Games" }
                 if !categories.isEmpty {
                     Text(categories.prefix(4).joined(separator: " · "))
-                        .font(.system(size: 14, weight: .medium, design: .rounded))
+                        .font(.themed(size: 14, weight: .medium, design: .rounded))
                         .foregroundStyle(Theme.text.opacity(0.7))
                         .lineLimit(1)
                 }
@@ -224,7 +224,7 @@ struct StoreGameView: View {
             Text(title(for: action))
             if focused { ButtonGlyph("A") } else if action == .wishlist && controllerConnected { ButtonGlyph("Y") }
         }
-        .font(.system(size: 16, weight: .bold, design: .rounded))
+        .font(.themed(size: 16, weight: .bold, design: .rounded))
         .lineLimit(1)
 
         Group {
@@ -238,7 +238,7 @@ struct StoreGameView: View {
         }
         .controlSize(.large)
         .overlay { Capsule().strokeBorder(Theme.focus, lineWidth: focused ? 2.5 : 0).padding(-4) }
-        .scaleEffect(focused ? 1.05 : 1)
+        .scaleEffect(focused ? Theme.zoom(1.05) : 1)
         .animation(.spring(response: 0.25, dampingFraction: 0.75), value: focused)
         .disabled(working)
     }
@@ -246,7 +246,7 @@ struct StoreGameView: View {
     private func screenshots(_ game: StoreGame, height: CGFloat) -> some View {
         VStack(alignment: .leading, spacing: 8) {
             Text("Screenshots")
-                .font(.system(size: 18, weight: .bold, design: .rounded))
+                .font(.themed(size: 18, weight: .bold, design: .rounded))
             ScrollViewReader { proxy in
                 ScrollView(.horizontal, showsIndicators: false) {
                     LazyHStack(spacing: 12) {
@@ -260,12 +260,12 @@ struct StoreGameView: View {
                                 }
                             }
                             .frame(height: height)
-                            .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+                            .clipShape(RoundedRectangle(cornerRadius: Theme.radius(14), style: .continuous))
                             .overlay {
-                                RoundedRectangle(cornerRadius: 14, style: .continuous)
+                                RoundedRectangle(cornerRadius: Theme.radius(14), style: .continuous)
                                     .strokeBorder(Theme.focus, lineWidth: focused ? 3 : 0)
                             }
-                            .scaleEffect(focused ? 1.03 : 1)
+                            .scaleEffect(focused ? Theme.zoom(1.03) : 1)
                             .animation(.spring(response: 0.25, dampingFraction: 0.75), value: focused)
                             .id(index)
                             .onTapGesture {
@@ -290,9 +290,9 @@ struct StoreGameView: View {
         if let text, !text.isEmpty {
             VStack(alignment: .leading, spacing: 8) {
                 Text("About")
-                    .font(.system(size: 18, weight: .bold, design: .rounded))
+                    .font(.themed(size: 18, weight: .bold, design: .rounded))
                 Text(text)
-                    .font(.system(size: 15, weight: .regular, design: .rounded))
+                    .font(.themed(size: 15, weight: .regular, design: .rounded))
                     .foregroundStyle(Theme.text.opacity(0.88))
                     .frame(maxWidth: 760, alignment: .leading)
                     .fixedSize(horizontal: false, vertical: true)
@@ -301,7 +301,7 @@ struct StoreGameView: View {
             HStack(spacing: 10) {
                 ProgressView().tint(Theme.text)
                 Text("Loading the description…")
-                    .font(.system(size: 14, weight: .medium, design: .rounded))
+                    .font(.themed(size: 14, weight: .medium, design: .rounded))
                     .foregroundStyle(Theme.text.opacity(0.7))
             }
         }
@@ -324,7 +324,7 @@ struct StoreGameView: View {
         return VStack(alignment: .leading, spacing: 8) {
             if !rows.isEmpty {
                 Text("Information")
-                    .font(.system(size: 18, weight: .bold, design: .rounded))
+                    .font(.themed(size: 18, weight: .bold, design: .rounded))
                 ForEach(rows.indices, id: \.self) { index in
                     HStack(alignment: .top, spacing: 12) {
                         Text(rows[index].0)
@@ -333,7 +333,7 @@ struct StoreGameView: View {
                         Text(rows[index].1)
                             .frame(maxWidth: 560, alignment: .leading)
                     }
-                    .font(.system(size: 14, weight: .medium, design: .rounded))
+                    .font(.themed(size: 14, weight: .medium, design: .rounded))
                 }
             }
         }
@@ -361,7 +361,7 @@ struct StoreGameView: View {
             VStack {
                 Spacer()
                 Text("\(index + 1) of \(shots.count)" + (controllerConnected ? "  ·  ←/→ more  ·  B close" : ""))
-                    .font(.system(size: 13, weight: .semibold, design: .rounded))
+                    .font(.themed(size: 13, weight: .semibold, design: .rounded))
                     .foregroundStyle(.white.opacity(0.8))
                     .padding(.bottom, 16)
             }

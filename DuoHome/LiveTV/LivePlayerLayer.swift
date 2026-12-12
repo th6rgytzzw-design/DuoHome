@@ -134,9 +134,9 @@ struct LivePlayerLayer: View {
         if live.failed {
             VStack(spacing: 6) {
                 Image(systemName: "exclamationmark.triangle.fill")
-                    .font(.system(size: 20, weight: .semibold))
+                    .font(.themed(size: 20, weight: .semibold))
                 Text("Couldn't play this channel")
-                    .font(.system(size: 13, weight: .semibold, design: .rounded))
+                    .font(.themed(size: 13, weight: .semibold, design: .rounded))
             }
             .foregroundStyle(Color.white)
         } else if live.isBuffering {
@@ -196,7 +196,7 @@ struct LiveFullScreenView: View {
                         .controlSize(.large)
                         .tint(Theme.text)
                         .padding(22)
-                        .glassEffect(.regular, in: .circle)
+                        .glassEffect(Theme.glass, in: .circle)
                 }
 
                 if live.failed {
@@ -237,11 +237,11 @@ struct LiveFullScreenView: View {
 
                 if let banner {
                     Text(banner)
-                        .font(.system(size: 15, weight: .semibold, design: .rounded))
+                        .font(.themed(size: 15, weight: .semibold, design: .rounded))
                         .foregroundStyle(Theme.text)
                         .padding(.horizontal, 16)
                         .padding(.vertical, 10)
-                        .glassEffect(.regular, in: .capsule)
+                        .glassEffect(Theme.glass, in: .capsule)
                         .frame(maxHeight: .infinity, alignment: .top)
                         .padding(.top, 24)
                         .transition(.opacity)
@@ -284,26 +284,26 @@ struct LiveFullScreenView: View {
                         HStack(spacing: 8) {
                             if let number = channel.number {
                                 Text("\(number)")
-                                    .font(.system(size: 18, weight: .heavy, design: .rounded).monospacedDigit())
+                                    .font(.themed(size: 18, weight: .heavy, design: .rounded).monospacedDigit())
                                     .foregroundStyle(Theme.text.opacity(0.6))
                             }
                             Text(channel.name)
-                                .font(.system(size: 22, weight: .heavy, design: .rounded))
+                                .font(.themed(size: 22, weight: .heavy, design: .rounded))
                                 .lineLimit(1)
                                 .minimumScaleFactor(0.7)
                             if store.isFavorite(channel) {
                                 Image(systemName: "star.fill")
-                                    .font(.system(size: 14, weight: .bold))
+                                    .font(.themed(size: 14, weight: .bold))
                             }
                         }
                         Text(live.group.title)
-                            .font(.system(size: 13, weight: .semibold, design: .rounded))
+                            .font(.themed(size: 13, weight: .semibold, design: .rounded))
                             .foregroundStyle(Theme.text.opacity(0.65))
                             .lineLimit(1)
                     }
                     Spacer(minLength: 8)
                     Text(now, style: .time)
-                        .font(.system(size: 17, weight: .bold, design: .rounded).monospacedDigit())
+                        .font(.themed(size: 17, weight: .bold, design: .rounded).monospacedDigit())
                 }
                 LiveNowNext(now: info?.now, next: info?.next, date: now, showsDetail: width > 600, detailLines: 2)
             }
@@ -315,7 +315,7 @@ struct LiveFullScreenView: View {
                     Hint(glyph: "X", text: "Channels")
                     Hint(glyph: "B", text: "Back")
                 }
-                .font(.system(size: 12, weight: .semibold, design: .rounded))
+                .font(.themed(size: 12, weight: .semibold, design: .rounded))
                 .foregroundStyle(Theme.text.opacity(0.75))
                 .lineLimit(1)
                 .minimumScaleFactor(0.7)
@@ -323,7 +323,7 @@ struct LiveFullScreenView: View {
         }
         .padding(18)
         .frame(maxWidth: min(width - 48, 760), alignment: .leading)
-        .glassEffect(.regular, in: .rect(cornerRadius: 26))
+        .glassEffect(Theme.glass, in: .rect(cornerRadius: Theme.radius(26)))
     }
 
     /// The banner's buttons, with their names when they fit (icons only on narrow screens, with
@@ -343,10 +343,10 @@ struct LiveFullScreenView: View {
                     Button { activate(button) } label: {
                         if compact && !focused {
                             Image(systemName: symbol(of: button))
-                                .font(.system(size: 14, weight: .semibold))
+                                .font(.themed(size: 14, weight: .semibold))
                         } else {
                             Label(title(of: button), systemImage: symbol(of: button))
-                                .font(.system(size: 14, weight: .semibold, design: .rounded))
+                                .font(.themed(size: 14, weight: .semibold, design: .rounded))
                                 .lineLimit(1)
                         }
                     }
@@ -354,7 +354,7 @@ struct LiveFullScreenView: View {
                     .overlay {
                         Capsule().strokeBorder(Theme.focus, lineWidth: focused ? 2.5 : 0)
                     }
-                    .scaleEffect(focused ? 1.06 : 1)
+                    .scaleEffect(focused ? Theme.zoom(1.06) : 1)
                     .animation(.spring(response: 0.25, dampingFraction: 0.75), value: focused)
                 }
             }
@@ -410,7 +410,7 @@ struct LiveFullScreenView: View {
     private var closeButton: some View {
         Button { close() } label: {
             Image(systemName: "xmark")
-                .font(.system(size: 17, weight: .bold))
+                .font(.themed(size: 17, weight: .bold))
                 .frame(width: 26, height: 26)
         }
         .buttonStyle(.glass)
@@ -419,12 +419,12 @@ struct LiveFullScreenView: View {
 
     private var failureCard: some View {
         VStack(spacing: 14) {
-            Image(systemName: "exclamationmark.triangle.fill").font(.system(size: 34))
+            Image(systemName: "exclamationmark.triangle.fill").font(.themed(size: 34))
             Text("\(live.channel?.name ?? "This channel") couldn't be played.")
-                .font(.system(size: 17, weight: .bold, design: .rounded))
+                .font(.themed(size: 17, weight: .bold, design: .rounded))
                 .multilineTextAlignment(.center)
             Text("The provider may be busy, or the channel may be off the air. Check your login in Settings › Live TV if no channel plays.")
-                .font(.system(size: 14, weight: .medium, design: .rounded))
+                .font(.themed(size: 14, weight: .medium, design: .rounded))
                 .foregroundStyle(Theme.text.opacity(0.8))
                 .multilineTextAlignment(.center)
             GlassEffectContainer(spacing: 10) {
@@ -449,14 +449,14 @@ struct LiveFullScreenView: View {
             }
             if controllerConnected {
                 Text("↑/↓ to try another channel")
-                    .font(.system(size: 12, weight: .semibold, design: .rounded))
+                    .font(.themed(size: 12, weight: .semibold, design: .rounded))
                     .foregroundStyle(Theme.text.opacity(0.6))
             }
         }
         .foregroundStyle(Theme.text)
         .padding(28)
         .frame(maxWidth: 460)
-        .glassEffect(.regular, in: .rect(cornerRadius: 28))
+        .glassEffect(Theme.glass, in: .rect(cornerRadius: Theme.radius(28)))
     }
 
     // MARK: Channel list over the video
@@ -485,7 +485,7 @@ struct LiveFullScreenView: View {
                         // The second stream previews the highlighted channel here.
                         let previewWidth = min(size.width - panelWidth - 80, 420)
                         ZStack {
-                            RoundedRectangle(cornerRadius: 12, style: .continuous)
+                            RoundedRectangle(cornerRadius: Theme.radius(12), style: .continuous)
                                 .fill(Color.black.opacity(0.6))
                             if !live.peekReady {
                                 ProgressView().tint(Color.white)
@@ -501,7 +501,7 @@ struct LiveFullScreenView: View {
                     HStack(spacing: 10) {
                         ChannelLogo(channel: highlighted, height: 34)
                         Text(highlighted.name)
-                            .font(.system(size: 17, weight: .heavy, design: .rounded))
+                            .font(.themed(size: 17, weight: .heavy, design: .rounded))
                             .lineLimit(1)
                     }
                     let info = store.nowAndNext(for: highlighted, at: now)
@@ -509,7 +509,7 @@ struct LiveFullScreenView: View {
                 }
                 .padding(16)
                 .frame(maxWidth: 452, alignment: .leading)
-                .glassEffect(.regular, in: .rect(cornerRadius: 26))
+                .glassEffect(Theme.glass, in: .rect(cornerRadius: Theme.radius(26)))
             }
             Spacer(minLength: 0)
         }

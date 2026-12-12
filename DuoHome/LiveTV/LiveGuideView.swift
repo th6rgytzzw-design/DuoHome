@@ -72,18 +72,18 @@ struct LiveGuideView: View {
     private var notReadyCard: some View {
         VStack(alignment: .leading, spacing: 12) {
             Image(systemName: "calendar.day.timeline.left")
-                .font(.system(size: 36, weight: .semibold))
+                .font(.themed(size: 36, weight: .semibold))
             Text("TV Guide")
-                .font(.system(size: 28, weight: .heavy, design: .rounded))
+                .font(.themed(size: 28, weight: .heavy, design: .rounded))
             Text(store.isConfigured
                  ? (store.state.isLoading ? (store.state.message ?? "Loading…") : "Load your channels first. The guide shows what's on across them.")
                  : "Add your IPTV provider in Settings › Live TV, and the guide shows what's on across your channels.")
-                .font(.system(size: 15, weight: .medium, design: .rounded))
+                .font(.themed(size: 15, weight: .medium, design: .rounded))
                 .foregroundStyle(Theme.text.opacity(0.8))
                 .frame(maxWidth: 560, alignment: .leading)
             if case .failed(let message) = store.state {
                 Text(message)
-                    .font(.system(size: 13, weight: .medium, design: .rounded))
+                    .font(.themed(size: 13, weight: .medium, design: .rounded))
                     .foregroundStyle(Theme.text.opacity(0.7))
             }
             Button { activateNotReady() } label: {
@@ -91,7 +91,7 @@ struct LiveGuideView: View {
                     if controllerConnected { ButtonGlyph("A") }
                     Text(store.isConfigured ? "Load channels" : "Open Settings")
                 }
-                .font(.system(size: 16, weight: .bold, design: .rounded))
+                .font(.themed(size: 16, weight: .bold, design: .rounded))
                 .foregroundStyle(Theme.onProminent)
             }
             .prominentGlassButton()
@@ -99,7 +99,7 @@ struct LiveGuideView: View {
         }
         .padding(24)
         .frame(maxWidth: 640, alignment: .leading)
-        .glassEffect(.regular, in: .rect(cornerRadius: 28))
+        .glassEffect(Theme.glass, in: .rect(cornerRadius: Theme.radius(28)))
         .padding(.horizontal, Self.side)
         .padding(.vertical, 12)
     }
@@ -142,7 +142,7 @@ struct LiveGuideView: View {
     /// The preview: the live player draws the video over this box.
     private func previewBox(_ channel: LiveChannel?, width: CGFloat) -> some View {
         ZStack {
-            RoundedRectangle(cornerRadius: 14, style: .continuous)
+            RoundedRectangle(cornerRadius: Theme.radius(14), style: .continuous)
                 .fill(Color.black.opacity(0.55))
             if let channel {
                 ChannelLogo(channel: channel, height: 36)
@@ -150,7 +150,7 @@ struct LiveGuideView: View {
         }
         .frame(width: width, height: width * 9 / 16)
         .overlay {
-            RoundedRectangle(cornerRadius: 14, style: .continuous)
+            RoundedRectangle(cornerRadius: Theme.radius(14), style: .continuous)
                 .strokeBorder(Theme.text.opacity(0.12), lineWidth: 1)
         }
         .contentShape(Rectangle())
@@ -166,24 +166,24 @@ struct LiveGuideView: View {
                 HStack(spacing: 8) {
                     if let number = channel.number {
                         Text("\(number)")
-                            .font(.system(size: 13, weight: .heavy, design: .rounded).monospacedDigit())
+                            .font(.themed(size: 13, weight: .heavy, design: .rounded).monospacedDigit())
                             .foregroundStyle(Theme.text.opacity(0.6))
                     }
                     Text(channel.name)
-                        .font(.system(size: 14, weight: .bold, design: .rounded))
+                        .font(.themed(size: 14, weight: .bold, design: .rounded))
                         .lineLimit(1)
                     if store.isFavorite(channel) {
-                        Image(systemName: "star.fill").font(.system(size: 11, weight: .bold))
+                        Image(systemName: "star.fill").font(.themed(size: 11, weight: .bold))
                     }
                 }
                 .foregroundStyle(Theme.text.opacity(0.85))
                 if let program {
                     Text(program.title)
-                        .font(.system(size: compact ? 18 : 24, weight: .heavy, design: .rounded))
+                        .font(.themed(size: compact ? 18 : 24, weight: .heavy, design: .rounded))
                         .lineLimit(2)
                         .minimumScaleFactor(0.7)
                     Text(timing(of: program))
-                        .font(.system(size: 13, weight: .semibold, design: .rounded).monospacedDigit())
+                        .font(.themed(size: 13, weight: .semibold, design: .rounded).monospacedDigit())
                         .foregroundStyle(Theme.text.opacity(0.75))
                     if program.isOn(at: now) {
                         LiveProgressBar(fraction: program.progress(at: now))
@@ -192,13 +192,13 @@ struct LiveGuideView: View {
                     }
                     if let detail = program.detail, !detail.isEmpty {
                         Text(detail)
-                            .font(.system(size: 13, weight: .regular, design: .rounded))
+                            .font(.themed(size: 13, weight: .regular, design: .rounded))
                             .foregroundStyle(Theme.text.opacity(0.8))
                             .lineLimit(compact ? 2 : 4)
                     }
                 } else {
                     Text(store.guideState.isLoading ? "Loading the guide…" : "No guide information here")
-                        .font(.system(size: 16, weight: .semibold, design: .rounded))
+                        .font(.themed(size: 16, weight: .semibold, design: .rounded))
                         .foregroundStyle(Theme.text.opacity(0.7))
                 }
             }
@@ -234,7 +234,7 @@ struct LiveGuideView: View {
                 HStack(spacing: 6) {
                     if controllerConnected { ButtonGlyph("L1").foregroundStyle(Theme.text.opacity(0.6)) }
                     Text(group.title)
-                        .font(.system(size: 14, weight: .heavy, design: .rounded))
+                        .font(.themed(size: 14, weight: .heavy, design: .rounded))
                         .lineLimit(1)
                         .minimumScaleFactor(0.7)
                     if controllerConnected { ButtonGlyph("R1").foregroundStyle(Theme.text.opacity(0.6)) }
@@ -244,7 +244,7 @@ struct LiveGuideView: View {
                     ForEach(0..<Int(span / 30), id: \.self) { step in
                         let mark = windowStart.addingTimeInterval(Double(step) * 1800)
                         Text(LiveProgram.clock.string(from: mark))
-                            .font(.system(size: 12, weight: .semibold, design: .rounded).monospacedDigit())
+                            .font(.themed(size: 12, weight: .semibold, design: .rounded).monospacedDigit())
                             .foregroundStyle(Theme.text.opacity(0.7))
                             .offset(x: CGFloat(step * 30) * perMinute + 4)
                     }
@@ -307,7 +307,7 @@ struct LiveGuideView: View {
             .overlay {
                 if channels.isEmpty {
                     Text(group == .favorites ? "No favorites yet. Press Y on a channel to add it." : "No channels here.")
-                        .font(.system(size: 15, weight: .semibold, design: .rounded))
+                        .font(.themed(size: 15, weight: .semibold, design: .rounded))
                         .foregroundStyle(Theme.text.opacity(0.75))
                 }
             }
@@ -326,13 +326,13 @@ struct LiveGuideView: View {
                 Hint(glyph: "L1 R1", text: "Category")
                 Hint(glyph: "B", text: "Now")
             }
-            .font(.system(size: 12, weight: .semibold, design: .rounded))
+            .font(.themed(size: 12, weight: .semibold, design: .rounded))
             .foregroundStyle(Theme.text.opacity(0.8))
             .lineLimit(1)
             .minimumScaleFactor(0.7)
             .padding(.horizontal, 14)
             .padding(.vertical, 8)
-            .glassEffect(.regular, in: .capsule)
+            .glassEffect(Theme.glass, in: .capsule)
             .padding(.horizontal, Self.side)
             .padding(.bottom, 4)
         }
@@ -576,20 +576,20 @@ private struct GuideRowView: View {
                 ChannelLogo(channel: channel, height: 28)
                 VStack(alignment: .leading, spacing: 1) {
                     Text(channel.name)
-                        .font(.system(size: 13, weight: .bold, design: .rounded))
+                        .font(.themed(size: 13, weight: .bold, design: .rounded))
                         .lineLimit(2)
                         .minimumScaleFactor(0.85)
                     HStack(spacing: 4) {
                         if let number = channel.number {
                             Text("\(number)")
-                                .font(.system(size: 11, weight: .semibold, design: .rounded).monospacedDigit())
+                                .font(.themed(size: 11, weight: .semibold, design: .rounded).monospacedDigit())
                                 .foregroundStyle(Theme.text.opacity(0.6))
                         }
                         if favorite {
-                            Image(systemName: "star.fill").font(.system(size: 9, weight: .bold))
+                            Image(systemName: "star.fill").font(.themed(size: 9, weight: .bold))
                         }
                         if playing {
-                            Image(systemName: "speaker.wave.2.fill").font(.system(size: 9, weight: .bold))
+                            Image(systemName: "speaker.wave.2.fill").font(.themed(size: 9, weight: .bold))
                         }
                     }
                     .foregroundStyle(Theme.text.opacity(0.7))
@@ -599,7 +599,7 @@ private struct GuideRowView: View {
             .padding(.horizontal, 6)
             .frame(width: channelWidth - 4, height: rowHeight, alignment: .leading)
             .background {
-                RoundedRectangle(cornerRadius: 10, style: .continuous)
+                RoundedRectangle(cornerRadius: Theme.radius(10), style: .continuous)
                     .fill(Theme.text.opacity(rowFocused ? 0.16 : 0.05))
             }
             .padding(.trailing, 4)
@@ -631,11 +631,11 @@ private struct GuideRowView: View {
         VStack(alignment: .leading, spacing: 2) {
             if width > 26 {
                 Text(title)
-                    .font(.system(size: 13, weight: .bold, design: .rounded))
+                    .font(.themed(size: 13, weight: .bold, design: .rounded))
                     .lineLimit(1)
                 if let time, width > 70 {
                     Text(time)
-                        .font(.system(size: 11, weight: .semibold, design: .rounded).monospacedDigit())
+                        .font(.themed(size: 11, weight: .semibold, design: .rounded).monospacedDigit())
                         .opacity(0.7)
                         .lineLimit(1)
                 }
@@ -645,9 +645,9 @@ private struct GuideRowView: View {
         .padding(.horizontal, 8)
         .frame(width: width, height: rowHeight, alignment: .leading)
         .background {
-            RoundedRectangle(cornerRadius: 10, style: .continuous)
+            RoundedRectangle(cornerRadius: Theme.radius(10), style: .continuous)
                 .fill(focused ? Theme.text : Theme.text.opacity(onNow ? 0.13 : 0.06))
         }
-        .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+        .clipShape(RoundedRectangle(cornerRadius: Theme.radius(10), style: .continuous))
     }
 }

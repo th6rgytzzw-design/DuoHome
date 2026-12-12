@@ -1,9 +1,9 @@
 import SwiftUI
 import UIKit
 
-// Every color DuoHome draws with lives in this file. The look is monochrome: graphite and
-// white in Dark, paper and ink in Light. Liquid Glass picks its own light or dark material, so
-// only the things drawn on top of the glass (text, rings, plain tiles, scrims) need colors here.
+// Every color DuoHome draws with lives in this file, taken from the theme in use. Liquid Glass
+// picks its own light or dark material, so only the things drawn on top of the glass (text,
+// rings, plain tiles, scrims) need colors here.
 
 // MARK: - Light / Dark / Match System
 
@@ -38,67 +38,62 @@ enum AppearanceMode: String, CaseIterable, Identifiable {
 /// Applies the theme to the app's windows. Done through UIKit rather than `preferredColorScheme`
 /// because going back to "Match System" from a forced mode only works reliably this way. Sheets
 /// and full-screen covers inherit it from the window.
+/// A theme made for only Dark (or only Light) wins over the setting while it's on.
 enum AppearanceApplier {
     static func apply(_ mode: AppearanceMode) {
+        let style = ActiveTheme.current.spec.mode.forcedStyle ?? mode.interfaceStyle
         for scene in UIApplication.shared.connectedScenes {
             guard let windowScene = scene as? UIWindowScene else { continue }
-            for window in windowScene.windows where window.overrideUserInterfaceStyle != mode.interfaceStyle {
-                window.overrideUserInterfaceStyle = mode.interfaceStyle
+            for window in windowScene.windows where window.overrideUserInterfaceStyle != style {
+                window.overrideUserInterfaceStyle = style
             }
         }
+    }
+
+    /// Applies the saved Light / Dark / Match System setting (with the theme's say).
+    static func applyStored() {
+        apply(AppearanceMode(stored: UserDefaults.standard.string(forKey: AppearanceMode.storageKey) ?? ""))
     }
 }
 
 // MARK: - Palette
 
+/// Every color, font, corner and glass DuoHome draws with comes from here, and here from the theme
+/// in use (Settings › Appearance › Themes). The Default theme is the original monochrome look:
+/// graphite and white in Dark, paper and ink in Light.
 enum Theme {
-    /// A color with one value for Light and one for Dark. SwiftUI resolves it from the
-    /// environment, so `.environment(\.colorScheme, .dark)` forces the dark value.
-    private static func dynamic(light: UInt32, dark: UInt32) -> Color {
-        let lightColor = rgb(light)
-        let darkColor = rgb(dark)
-        return Color(uiColor: UIColor { traits in
-            traits.userInterfaceStyle == .light ? lightColor : darkColor
-        })
-    }
-
-    private static func rgb(_ hex: UInt32) -> UIColor {
-        UIColor(red: CGFloat((hex >> 16) & 0xFF) / 255,
-                green: CGFloat((hex >> 8) & 0xFF) / 255,
-                blue: CGFloat(hex & 0xFF) / 255,
-                alpha: 1)
-    }
+    private static var now: ResolvedTheme { ActiveTheme.current }
 
     // Text and icons. Use `.opacity` for secondary text: 0.85 body, 0.7 secondary, 0.5 hints.
-    static let text = dynamic(light: 0x141517, dark: 0xF3F3F5)
+    static var text: Color { now.text }
     /// Text on a solid `text`-colored fill (the selected pill, the focused key).
-    static let inverseText = dynamic(light: 0xF6F6F8, dark: 0x141517)
+    static var inverseText: Color { now.inverseText }
 
     // Surfaces
     /// The canvas behind everything when there's no art or wallpaper.
-    static let background = dynamic(light: 0xE8E8EB, dark: 0x0B0C0E)
+    static var background: Color { now.background }
     /// A slightly lifted surface, used in the built-in wallpapers.
-    static let raised = dynamic(light: 0xF6F6F8, dark: 0x1A1B1E)
+    static var raised: Color { now.raised }
     /// Plain tiles and posters without art.
-    static let tile = dynamic(light: 0xD9D9DE, dark: 0x232428)
-    static let tileDeep = dynamic(light: 0xC9C9CF, dark: 0x18191C)
+    static var tile: Color { now.tile }
+    static var tileDeep: Color { now.tileDeep }
 
     // Focus and actions
     /// The ring around whatever the controller has selected.
-    static let focus = text
+    static var focus: Color { now.focus }
     /// Fill for the main button on a screen (Play, Open). Shown with `onProminent` text.
-    static let prominent = text
-    static let onProminent = inverseText
+    static var prominent: Color { now.prominent }
+    static var onProminent: Color { now.onProminent }
 
     // Progress bars
-    static let progress = text
-    static let progressTrack = text.opacity(0.25)
+    static var progress: Color { now.accent }
+    static var progressTrack: Color { now.accent.opacity(0.25) }
 
     // Readability over artwork
     /// The scrims that keep text readable over backdrop art: dark in Dark, light in Light.
-    static let scrim = dynamic(light: 0xEDEDF0, dark: 0x000000)
+    static var scrim: Color { now.scrim }
     /// Dims the screen behind floating panels (Guide, track list).
-    static let veil = dynamic(light: 0x8A8A90, dark: 0x000000)
+    static var veil: Color { now.veil }
     /// Text drawn straight on artwork over a dark gradient (Continue Watching cards). Always white.
     static let onImage = Color.white
     static let imageShade = Color.black
@@ -106,7 +101,47 @@ enum Theme {
     static let shadow = Color.black
 
     /// Backdrop art is toned down so it sits behind the interface instead of competing with it.
-    static let artSaturation: Double = 0.35
+    static var artSaturation: Double { now.spec.artColor }
+
+    // Shape and motion
+
+    /// A corner radius, as designed times the theme's roundness.
+    static func radius(_ designed: CGFloat) -> CGFloat {
+        designed * CGFloat(now.spec.roundness)
+    }
+
+    /// The Liquid Glass variant panels and buttons use.
+    static var glass: Glass { now.glass }
+
+    /// How big the focused card grows: the designed zoom, scaled by the theme.
+    static func zoom(_ designed: CGFloat) -> CGFloat {
+        1 + (designed - 1) * CGFloat(now.spec.focusZoom)
+    }
+}
+
+extension Font {
+    /// `Font.system(size:weight:design:)` with the theme's font, weight and text size.
+    static func themed(size: CGFloat, weight: Font.Weight? = nil, design: Font.Design? = nil) -> Font {
+        let spec = ActiveTheme.current.spec
+        if spec.font == .asDesigned && spec.weight == .asDesigned && spec.textScale == 1 {
+            return .system(size: size, weight: weight, design: design)
+        }
+        let themedDesign = spec.font.design ?? design
+        return .system(size: size * CGFloat(spec.textScale),
+                       weight: ThemeWeights.shifted(weight, by: spec.weight.step),
+                       design: themedDesign)
+    }
+}
+
+enum ThemeWeights {
+    private static let order: [Font.Weight] = [.ultraLight, .thin, .light, .regular, .medium, .semibold, .bold, .heavy, .black]
+
+    static func shifted(_ weight: Font.Weight?, by step: Int) -> Font.Weight? {
+        guard step != 0 else { return weight }
+        let index = order.firstIndex(of: weight ?? .regular) ?? 3
+        let moved = min(max(index + step, 1), order.count - 2)
+        return order[moved]
+    }
 }
 
 // MARK: - Shared styles
@@ -125,7 +160,7 @@ struct PillStyle: ViewModifier {
         } else {
             content
                 .foregroundStyle(Theme.text.opacity(0.75))
-                .glassEffect(.regular.interactive(), in: .capsule)
+                .glassEffect(Theme.glass.interactive(), in: .capsule)
         }
     }
 }
@@ -156,7 +191,7 @@ struct ButtonGlyph: View {
 
     var body: some View {
         Text(label)
-            .font(.system(size: 12, weight: .heavy, design: .rounded))
+            .font(.themed(size: 12, weight: .heavy, design: .rounded))
             .foregroundStyle(Color.black)
             .padding(.horizontal, label.count > 1 ? 7 : 0)
             .frame(minWidth: 22, minHeight: 22)

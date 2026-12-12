@@ -48,12 +48,12 @@ struct BrowserListPanel: View {
         VStack(alignment: .leading, spacing: 10) {
             HStack(spacing: 10) {
                 Text(title)
-                    .font(.system(size: 19, weight: .heavy, design: .rounded))
+                    .font(.themed(size: 19, weight: .heavy, design: .rounded))
                     .lineLimit(1)
                 Spacer(minLength: 8)
                 Button(action: onClose) {
                     Image(systemName: "xmark")
-                        .font(.system(size: 14, weight: .bold))
+                        .font(.themed(size: 14, weight: .bold))
                         .frame(width: 20, height: 20)
                 }
                 .buttonStyle(.glass)
@@ -77,7 +77,7 @@ struct BrowserListPanel: View {
                         Hint(glyph: hints[i].glyph, text: hints[i].text)
                     }
                 }
-                .font(.system(size: 12, weight: .semibold, design: .rounded))
+                .font(.themed(size: 12, weight: .semibold, design: .rounded))
                 .foregroundStyle(Theme.text.opacity(0.8))
                 .lineLimit(1)
                 .minimumScaleFactor(0.7)
@@ -86,7 +86,7 @@ struct BrowserListPanel: View {
         }
         .padding(18)
         .foregroundStyle(Theme.text)
-        .glassEffect(.regular, in: .rect(cornerRadius: 26))
+        .glassEffect(Theme.glass, in: .rect(cornerRadius: Theme.radius(26)))
         .animation(.easeInOut(duration: 0.12), value: focus)
     }
 
@@ -94,26 +94,26 @@ struct BrowserListPanel: View {
         let highlighted = index == focus
         return HStack(spacing: 12) {
             Image(systemName: row.symbol)
-                .font(.system(size: 16, weight: .semibold))
+                .font(.themed(size: 16, weight: .semibold))
                 .frame(width: 26)
             Text(row.title)
-                .font(.system(size: 16, weight: .semibold, design: .rounded))
+                .font(.themed(size: 16, weight: .semibold, design: .rounded))
                 .lineLimit(1)
             Spacer(minLength: 6)
             if let detail = row.detail, !detail.isEmpty {
                 Text(detail)
-                    .font(.system(size: 13, weight: .medium, design: .rounded))
+                    .font(.themed(size: 13, weight: .medium, design: .rounded))
                     .foregroundStyle(Theme.text.opacity(0.6))
                     .lineLimit(1)
             }
             if row.checked {
                 Image(systemName: "checkmark")
-                    .font(.system(size: 14, weight: .bold))
+                    .font(.themed(size: 14, weight: .bold))
             }
             if row.secondary != nil {
                 Button { onSecondary(index) } label: {
                     Image(systemName: "xmark.circle.fill")
-                        .font(.system(size: 17, weight: .semibold))
+                        .font(.themed(size: 17, weight: .semibold))
                         .foregroundStyle(Theme.text.opacity(0.55))
                 }
                 .buttonStyle(.plain)
@@ -122,11 +122,11 @@ struct BrowserListPanel: View {
         .padding(.horizontal, 12)
         .frame(height: BrowserMenuRow.height)
         .background(
-            RoundedRectangle(cornerRadius: 13, style: .continuous)
+            RoundedRectangle(cornerRadius: Theme.radius(13), style: .continuous)
                 .fill(Theme.text.opacity(highlighted ? 0.2 : 0))
         )
         .overlay(
-            RoundedRectangle(cornerRadius: 13, style: .continuous)
+            RoundedRectangle(cornerRadius: Theme.radius(13), style: .continuous)
                 .strokeBorder(Theme.text.opacity(highlighted ? 0.6 : 0), lineWidth: 1.5)
         )
         .opacity(row.enabled ? 1 : 0.45)
@@ -180,20 +180,20 @@ struct BrowserKeyboardPanel: View {
         VStack(alignment: .leading, spacing: 12) {
             HStack(spacing: 10) {
                 Text(title)
-                    .font(.system(size: 19, weight: .heavy, design: .rounded))
+                    .font(.themed(size: 19, weight: .heavy, design: .rounded))
                     .lineLimit(1)
                 Spacer(minLength: 8)
                 if let onDone {
                     Button(action: onDone) {
                         Text("Done")
-                            .font(.system(size: 15, weight: .bold, design: .rounded))
+                            .font(.themed(size: 15, weight: .bold, design: .rounded))
                             .foregroundStyle(Theme.text)
                     }
                     .buttonStyle(.glass)
                 }
                 Button(action: onClose) {
                     Image(systemName: "xmark")
-                        .font(.system(size: 14, weight: .bold))
+                        .font(.themed(size: 14, weight: .bold))
                         .frame(width: 20, height: 20)
                 }
                 .buttonStyle(.glass)
@@ -219,7 +219,7 @@ struct BrowserKeyboardPanel: View {
                             ForEach(chips.indices, id: \.self) { i in
                                 Button { onChip(i) } label: {
                                     Label(chips[i], systemImage: "star.fill")
-                                        .font(.system(size: 14, weight: .semibold, design: .rounded))
+                                        .font(.themed(size: 14, weight: .semibold, design: .rounded))
                                         .lineLimit(1)
                                         .padding(.horizontal, 14)
                                         .padding(.vertical, 8)
@@ -250,7 +250,7 @@ struct BrowserKeyboardPanel: View {
                     Hint(glyph: "X", text: "Space")
                     Hint(glyph: "≡", text: "Caps / #+=")
                 }
-                .font(.system(size: 12, weight: .semibold, design: .rounded))
+                .font(.themed(size: 12, weight: .semibold, design: .rounded))
                 .foregroundStyle(Theme.text.opacity(0.8))
                 .lineLimit(1)
                 .minimumScaleFactor(0.6)
@@ -260,6 +260,6 @@ struct BrowserKeyboardPanel: View {
         .padding(18)
         .frame(width: panelWidth)
         .foregroundStyle(Theme.text)
-        .glassEffect(.regular, in: .rect(cornerRadius: 26))
+        .glassEffect(Theme.glass, in: .rect(cornerRadius: Theme.radius(26)))
     }
 }

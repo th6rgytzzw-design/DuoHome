@@ -251,9 +251,15 @@ struct WallpaperView: View {
     @ObservedObject private var settings = WallpaperSettings.shared
 
     var body: some View {
-        let slot = settings.slot(for: section)
-        let config = settings.config(for: slot)
-        WallpaperCanvas(config: config, photo: config.kind == .photo ? settings.photo(for: slot) : nil)
+        let theme = ActiveTheme.current.spec
+        if theme.wallpaper != .yours {
+            // The theme brings its own wallpaper; the ones in Settings are kept for later.
+            ThemeWallpaperView(spec: theme)
+        } else {
+            let slot = settings.slot(for: section)
+            let config = settings.config(for: slot)
+            WallpaperCanvas(config: config, photo: config.kind == .photo ? settings.photo(for: slot) : nil)
+        }
     }
 }
 

@@ -320,11 +320,12 @@ The first time you open it, iOS asks to let DuoHome use your Home data.
 
 ## Look and feel
 
-DuoHome is monochrome: graphite and white in Dark, paper and ink in Light, with neutral Liquid Glass and plain tiles. Cover art, posters and album art keep their color; the big backdrop art behind each tab is toned down so it doesn't compete with the interface.
+Out of the box DuoHome is monochrome: graphite and white in Dark, paper and ink in Light, with neutral Liquid Glass and plain tiles. Cover art, posters and album art keep their color; the big backdrop art behind each tab is toned down so it doesn't compete with the interface. Themes can change all of that.
 
-**Settings › Appearance and wallpaper:**
+**Settings › Appearance, themes and wallpaper:**
 
-- **Theme:** Light, Dark or Match System. Videos always play on black.
+- **Themes:** describe a look ("rainy neon city", "Game Boy green") and Apple Intelligence makes it on the iPhone, or tap **Surprise me**. A theme sets the colors, how colorful artwork is, the font, weight and text size, how round corners are, the glass (frosted, clear or tinted), how much the focused card grows, and the wallpaper (yours, a built-in pattern in the theme's colors, or a picture made in Image Playground). Preview it, **Try again**, change one thing with another line, or edit every setting by hand. **Try it on** shows it on the real screens for 15 seconds: **A** keeps it, **B** goes back. Text is always kept readable (colors are moved until they pass the WCAG contrast levels). Your themes are saved in a list, and can be shared as `.duotheme` files. **If a theme ever gets in the way, hold B while DuoHome opens** and it starts on the Default theme. Without Apple Intelligence, Make one by hand still works.
+- **Light and Dark:** Light, Dark or Match System. Themes made for only Dark or only Light keep DuoHome in that appearance while they're on. Videos always play on black.
 - **Wallpaper:** pick one of six built-in abstract wallpapers (Graphite, Silk, Contours, Dunes, Dots, Rays) or a photo from Photos, then set **Blur** and **Dim**. Use one wallpaper for everything, or one per tab. It shows behind Home and Games when there's no cover art, behind Music when nothing is playing, behind Watch until a title's art loads, and around the Browser.
 
 ## Sound
@@ -421,9 +422,10 @@ DuoHome/
   Store/                     The Store tab: App Store and Steam sources (AppStoreAPI, SteamAPI), StoreModel (rows, caches, controller checks, Wishlist, price drops), rows, Show all grids, search, game pages, Apple's App Store sheet, Settings › Store
   Browser/                   The Browser tab: tabs, controller cursor, page script, menus, address bar
   Components.swift           Liquid Glass header, shelves, hero details, tiles, hints, backdrop
-  Theme.swift                Every color, Light / Dark / Match System, pill and button styles
+  Theme.swift                Every color, font, corner, glass and focus zoom (from the active theme), Light / Dark / Match System, pill and button styles
+  Themes/                    Themes: the theme model and readability check (ThemeSpec), saved themes, trying one out and the hold-B safe start (ThemeStore), the Apple Intelligence theme maker (ThemeMaker), .duotheme files, the Keep banner and previews, Settings › Themes and the editor
   Wallpaper.swift            Wallpaper settings, built-in abstract wallpapers, blur and dim
-  AppearanceSettingsView.swift  Settings › Appearance and wallpaper
+  AppearanceSettingsView.swift  Settings › Appearance, themes and wallpaper
   Sound/                     Synthesized UI sounds, background music, Settings › Sound
   Apps/                      Add screen: App Store search, installed apps, RewindBox games, cloud games
   Art/                       SteamGridDB client, art auto-fill and the artwork picker
