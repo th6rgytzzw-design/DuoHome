@@ -737,11 +737,13 @@ Asked for on Dec 11, 2026: a Store page for finding new games to play with a con
   - Only Steam copies show on the Steam side. GeForce NOW games from Epic, Ubisoft Connect and the EA app could come later.
   - Steam games you don't own can't be played. Buying happens on Steam.
 
-## Phase 14: AI themes 🔨 Built (Dec 12, 2026), waiting for the Duo test
+## Phase 14: AI themes ✅ Done (tested and merged, Dec 12, 2026)
 
 Asked for on Dec 12, 2026: describe the theme you want in Settings, and DuoHome makes it. It can change how the whole app looks, and nothing can break. The Duo has Apple Intelligence, so it uses Apple's on-device model. This phase goes ahead of the backup, Steam library, play time and voice search phase, which is now Phase 15.
 
 **How it went:** built on the `phase-14` branch from `main` after Phase 13 was merged: 14a (the groundwork) first, then 14b (the theme maker). It builds on GitHub Actions. What's different from the plan is under "What changed while building".
+
+**Duo test (Dec 12, 2026):** the first try of Make it stopped with "An unsupported generation guide was used" (fixed the same day, see below). With the fix, Apple's on-device model works in the sideloaded copy, and the test passed.
 
 **How it works:** Settings › Appearance, themes and wallpaper › Themes. Type what you want ("rainy neon city", "Game Boy green", "cozy cabin at night") and tap **Make it**, or tap **Surprise me** for one of 20 ideas. Apple's on-device model (the Foundation Models framework, with guided generation) fills in a fixed form, and a preview shows a mock of Home: the tabs, a row of tiles with the focused one, the Play button, glass and a progress bar. Then:
 
@@ -896,6 +898,7 @@ Asked for on Dec 12, 2026, as one phase, from the ideas after Phase 13: backup a
 ## Test results (Dec 10, 2026)
 
 - Phase 13 (Dec 12, 2026): the Store looked and ran right on the Duo. Two follow-ups went onto the branch: bigger Store art, and links that stay in DuoHome (Browser, not other apps). Both checked out ("all good to go"). Merged.
+- Phase 14 (Dec 12, 2026): AI themes. The first Make it failed ("An unsupported generation guide was used"); with the fix (no hex-code pattern on colors, a plain form as a fallback), Apple's on-device model works in the sideloaded copy and the test passed. Merged.
 
 - Phases 11 and 12 (Dec 11, 2026): downloads in the Guide and Letterboxd worked on the Duo. HomeKit check: signed with HomeKit No, profile allows HomeKit No, HomeKit access Allowed. The sideloading tool dropped the entitlement; Smart Home waits (next: install with Impactor).
 
