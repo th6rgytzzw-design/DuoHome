@@ -594,7 +594,7 @@ The user rates movies on Letterboxd. Their own rating goes on movie pages, and a
 - **Movie pages:** "You ★★★½ ♥" after the TMDB rating in the info line, and "Watched Mar 3, 2026 (rewatch) · Letterboxd" under it. **Open on Letterboxd** next to Play (shorter label when space is tight): it tries the Letterboxd app (a universal link only), and otherwise opens a new tab in DuoHome's Browser, closing the page and switching to the Browser. With a controller, → from Play reaches it (← back), A opens, and the hint line says "→ Letterboxd".
 - **Settings › Watch › Letterboxd:** username, feed status, the import, matching, films with a rating and rated movies in your library, and Clear.
 
-## Phase 13: Store ✅ Built (Dec 11, 2026); not tested on the Duo yet (see the checks below)
+## Phase 13: Store ✅ Tested on the Duo (Dec 12, 2026): everything works; two follow-ups built, waiting for their check before merging
 
 Asked for on Dec 11, 2026: a Store page for finding new games to play with a controller. It covers App Store games that work with controllers and fit the iPhone Duo's screen, and Steam games that play on GeForce NOW. You can browse sections (categories, sales), search, filter and sort each store by genre, rating, price and more, and open a page for each game. DuoHome doesn't sell anything: purchases happen in Apple's App Store screen or on Steam's site.
 
@@ -737,6 +737,48 @@ Asked for on Dec 11, 2026: a Store page for finding new games to play with a con
   - Only Steam copies show on the Steam side. GeForce NOW games from Epic, Ubisoft Connect and the EA app could come later.
   - Steam games you don't own can't be played. Buying happens on Steam.
 
+## Phase 14: Backup, your Steam library and friends, play time, voice search (planned, next)
+
+Asked for on Dec 12, 2026, as one phase, from the ideas after Phase 13: backup and restore, your Steam library added to Cloud in one go with Steam friends in the Guide, play time, and voice search. It uses the SteamID and Web API key from Settings › Store, so it starts from `main` once Phase 13 is merged.
+
+**Build order:** 14a backup first (it protects everything else), then 14b Steam library and friends, 14c play time and 14d voice search.
+
+**14a: Backup and restore** (Settings › Backup)
+
+- **What a backup holds:** your tiles, their art and order (`library.json` and `Art/` in Documents); every setting (DuoHome's UserDefaults: shelves, appearance, sounds, Watch, Live TV, Cloud and Store); wallpapers and your background music track; Watch's library and its TMDB matches (`media-library.json`, so nothing has to be matched again), watch progress and the Letterboxd import; Live TV favorites; the Store's Wishlist and New on GeForce NOW dates; the Browser's bookmarks, home page and tabs; and play time (14c).
+- **Keys and passwords** (TorBox, TMDB, SteamGridDB, Xtream, Steam) go in only if you turn on "Include keys and passwords". The backup is then locked with a passcode you choose (AES-GCM, with the key made from the passcode by PBKDF2), since a backup file can end up anywhere.
+- **Left out:** downloaded movies and shows (too big; the backup lists them so they can be downloaded again), caches (TMDB images, the Store's caches, GeForce NOW's list), the Discord sign-in and Apple Music (both are your accounts, not DuoHome's).
+- **One file:** `DuoHome 2026-12-12.duohome`, an Apple Archive (Apple's `AppleArchive`, built into iOS) of those files with a small manifest (date, app version, what's inside). You save it where you choose in Files (iCloud Drive or On My iPhone).
+- **Automatic backups:** pick a folder in Files once, and DuoHome writes a backup there when it opens, at most once a day, keeping the last 5. This is the one that saves you when a re-sign or a reinstall wipes the app.
+- **Restore:** pick a backup, and DuoHome shows what's in it (its date, how many tiles, games with art, Watch titles and Wishlist games, and whether it has keys), then replaces its data with it and asks you to close and reopen DuoHome. Permissions on this phone (Apple Music, the microphone, HomeKit) aren't touched.
+
+**14b: Your Steam library in Cloud, and Steam friends in the Guide**
+
+- **Add your Steam library:** in Settings › Cloud, and on the Cloud shelf (Y › Add › Your Steam library), a list of every game you own that's on GeForce NOW (your owned games matched to NVIDIA's list by Steam app ID, as the Store does), all ticked, with the ones already in Cloud marked. One press adds the rest as Cloud tiles on their Steam copy, so they start in one press, with art from SteamGridDB filling in afterwards.
+- **Keep it in sync** (a setting, off to start): games you buy later that are on GeForce NOW are added when DuoHome looks at your library (once a day), with a toast.
+- **Steam hours:** Cloud tiles show your Steam play time too (`playtime_forever`, which counts PC play), next to DuoHome's own (14c).
+- **Friends in the Guide:** a Friends section under Now Playing: online friends first, with their picture, name and status ("Playing Elden Ring", "Online", "Away"), then "N offline", folded. A on a friend playing a game that's on GeForce NOW opens that game's Store page (with Play in CloudGear); otherwise their Steam profile opens in the Browser. It refreshes every minute while the Guide is open and every 5 minutes otherwise (`ISteamUser/GetFriendList`, then `GetPlayerSummaries` for up to 100 friends a request).
+- Steam only shows your friends and what they're playing if your profile lets it (Steam › Privacy settings); the Guide says so if Steam won't answer.
+
+**14c: Play time**
+
+- **How it's counted:** DuoHome notes when it opens a tile (any game or app, CloudGear included) and when you come back to DuoHome; the time between is that tile's session. A session over 6 hours counts as 6 (the phone was probably locked mid-game), and one under a minute doesn't count.
+- **Where it shows:** the highlighted tile's info ("12 h played · last played yesterday", with Steam's hours for Cloud games), a **Most played** sort on Games, a **This week** card on Home (hours played and your top three), and each tile's editor (its total, with Reset play time).
+- It's kept with the tiles, so backups (14a) keep it.
+
+**14d: Voice search**
+
+- **A mic key on the controller keyboard, and L3** (click the left stick) on any keyboard: Watch, Music, Store and Add search, the Browser's address bar and its text boxes.
+- While it listens, a mic glows and the words appear in the box as you say them. It stops after a short pause (or press L3 again), then search runs as usual; B cancels.
+- Recognition happens on the phone (iOS 26's `SpeechAnalyzer`, or `SFSpeechRecognizer` if that isn't available), so nothing is sent anywhere. Background music and Apple Music go quiet while it listens.
+- It needs the speech recognition permission (the microphone one is already there for Discord). A setting turns the mic key off.
+
+**To check when building:**
+
+- That Apple Archive can write into a folder picked in Files (otherwise the archive is made inside DuoHome first, then copied there).
+- Whether Steam gives your own friends list to your own key when the list isn't public.
+- That on-device speech recognition works in a sideloaded copy. It should: unlike HomeKit, speech recognition needs no entitlement, only the permission.
+
 ## Work in progress
 
 - **Cloud games from stores other than Steam** (moved here from Phase 8, Dec 11, 2026): Steam games start in one press (Phasmophobia, store copy only). Apex Legends (owned on the EA app, set to its "Origin"/EA app copy) and Hollow Knight (owned through Xbox PC Game Pass; NVIDIA's list only has its Steam copy) don't start with the store-only link. Still to try, in Settings › Cloud's tester with the game's GeForce NOW link pasted:
@@ -748,6 +790,8 @@ Asked for on Dec 11, 2026: a Store page for finding new games to play with a con
 - **Discord in the Guide:** a more seamless integration when you press Menu, rather than a separate tile or full-screen panel. Ideas to explore: a Discord row in the Guide with unread counts and your voice channel, and the web client as a side panel next to the current tab. Details to be decided.
 
 ## Test results (Dec 10, 2026)
+
+- Phase 13 (Dec 12, 2026): the Store looked and ran right on the Duo. Two follow-ups went onto the branch: bigger Store art, and links that stay in DuoHome (Browser, not other apps).
 
 - Phases 11 and 12 (Dec 11, 2026): downloads in the Guide and Letterboxd worked on the Duo. HomeKit check: signed with HomeKit No, profile allows HomeKit No, HomeKit access Allowed. The sideloading tool dropped the entitlement; Smart Home waits (next: install with Impactor).
 
