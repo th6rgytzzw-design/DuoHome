@@ -53,22 +53,16 @@ struct RootView: View {
             ZStack(alignment: .topLeading) {
                 VStack(alignment: .leading, spacing: 0) {
                     if !chromeHidden {
-                        VStack(alignment: .leading, spacing: 0) {
-                            HeaderBar(
-                                profileName: profileName,
-                                controllerName: controller.controllerName,
-                                showMiniPlayer: size.width > 680,
-                                onAdd: { addTile() },
-                                onGuide: { openGuide() }
-                            )
-                            SectionTabs(
-                                selected: nav.section,
-                                showTriggerHints: controller.controllerName != nil,
-                                onSelect: { switchSection(to: $0) }
-                            )
-                            .padding(.top, 10)
-                        }
-                        .padding(.bottom, 10)
+                        ConsoleHeader(
+                            selected: nav.section,
+                            profileName: profileName,
+                            controllerName: controller.controllerName,
+                            wide: size.width >= 900,
+                            onSelect: { switchSection(to: $0) },
+                            onProfile: { openGuide() }
+                        )
+                        .padding(.top, 4)
+                        .padding(.bottom, 14)
                         .transition(.move(edge: .top).combined(with: .opacity))
                     }
                     Group {

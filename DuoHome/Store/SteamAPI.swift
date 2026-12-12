@@ -257,7 +257,7 @@ enum SteamAPI {
     }
 
     /// A 17-digit SteamID as is; a custom profile name is looked up.
-    private static func resolveSteamID(_ text: String, key: String) async -> String? {
+    static func resolveSteamID(_ text: String, key: String) async -> String? {
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
         var name = trimmed
         // A pasted profile address: steamcommunity.com/id/<name> or /profiles/<id>.
@@ -278,7 +278,7 @@ enum SteamAPI {
 
     // MARK: Helpers
 
-    private static func get(_ url: URL) async -> Data? {
+    static func get(_ url: URL) async -> Data? {
         var request = URLRequest(url: url, timeoutInterval: 30)
         request.setValue("application/json", forHTTPHeaderField: "Accept")
         guard let (data, response) = try? await URLSession.shared.data(for: request),
@@ -287,7 +287,7 @@ enum SteamAPI {
     }
 
     /// Unreserved characters only, so JSON or a key can sit in a query.
-    private static func encode(_ value: String) -> String {
+    static func encode(_ value: String) -> String {
         var allowed = CharacterSet.alphanumerics
         allowed.insert(charactersIn: "-._~")
         return value.addingPercentEncoding(withAllowedCharacters: allowed) ?? value

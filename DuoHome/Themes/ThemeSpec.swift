@@ -28,12 +28,24 @@ struct ThemeColors: Codable, Hashable {
     /// Dims the screen behind floating panels.
     var veil: String
 
+    /// The console look (Phase 15): deep navy, white focus, frosted glass.
     static let defaultDark = ThemeColors(
+        text: "#F2F4F7", inverseText: "#10141C", background: "#0D131D", raised: "#172131",
+        tile: "#1E2838", tileDeep: "#151C28", focus: "#FFFFFF", prominent: "#F2F4F7",
+        onProminent: "#10141C", accent: "#F2F4F7", scrim: "#0A0E16", veil: "#05070C")
+
+    static let defaultLight = ThemeColors(
+        text: "#121826", inverseText: "#F6F8FB", background: "#E8EDF3", raised: "#F7F9FC",
+        tile: "#D9E0E9", tileDeep: "#C8D1DD", focus: "#121826", prominent: "#121826",
+        onProminent: "#F6F8FB", accent: "#121826", scrim: "#EEF2F6", veil: "#8A94A3")
+
+    /// DuoHome's look before Phase 15: graphite and white, paper and ink. The Classic theme.
+    static let classicDark = ThemeColors(
         text: "#F3F3F5", inverseText: "#141517", background: "#0B0C0E", raised: "#1A1B1E",
         tile: "#232428", tileDeep: "#18191C", focus: "#F3F3F5", prominent: "#F3F3F5",
         onProminent: "#141517", accent: "#F3F3F5", scrim: "#000000", veil: "#000000")
 
-    static let defaultLight = ThemeColors(
+    static let classicLight = ThemeColors(
         text: "#141517", inverseText: "#F6F6F8", background: "#E8E8EB", raised: "#F6F6F8",
         tile: "#D9D9DE", tileDeep: "#C9C9CF", focus: "#141517", prominent: "#141517",
         onProminent: "#F6F6F8", accent: "#141517", scrim: "#EDEDF0", veil: "#8A8A90")
@@ -222,16 +234,30 @@ struct ThemeSpec: Codable, Identifiable, Hashable {
     var hasPicture: Bool
 
     static let defaultID = UUID(uuidString: "00000000-0000-0000-0000-00000000D0E0")!
+    static let classicID = UUID(uuidString: "00000000-0000-0000-0000-0000000C1A55")!
 
-    /// Today's look, exactly.
+    /// DuoHome's own look: the console style (Phase 15).
     static let standard = ThemeSpec(
-        id: defaultID, name: "Default", summary: "DuoHome's own look: graphite and white, paper and ink.",
+        id: defaultID, name: "Default", summary: "DuoHome's console look: deep navy, frosted glass, full-color art.",
         prompt: "", createdAt: Date(timeIntervalSince1970: 0), mode: .both,
-        light: .defaultLight, dark: .defaultDark, artColor: 0.35, font: .asDesigned, weight: .asDesigned,
+        light: .defaultLight, dark: .defaultDark, artColor: 1, font: .asDesigned, weight: .asDesigned,
         textScale: 1, roundness: 1, glass: .regular, focusZoom: 1, wallpaper: .yours, wallpaperDim: 0,
         pictureIdea: "", hasPicture: false)
 
+    /// The look before Phase 15: monochrome, with muted art.
+    static let classic = ThemeSpec(
+        id: classicID, name: "Classic", summary: "DuoHome's first look: graphite and white, paper and ink, muted art.",
+        prompt: "", createdAt: Date(timeIntervalSince1970: 1), mode: .both,
+        light: .classicLight, dark: .classicDark, artColor: 0.35, font: .asDesigned, weight: .asDesigned,
+        textScale: 1, roundness: 1, glass: .regular, focusZoom: 1, wallpaper: .yours, wallpaperDim: 0,
+        pictureIdea: "", hasPicture: false)
+
+    /// Themes that come with DuoHome, first in the list.
+    static let builtIn: [ThemeSpec] = [standard, classic]
+
     var isDefault: Bool { id == Self.defaultID }
+    /// Default or Classic: always there, can't be changed or deleted (copies can).
+    var isBuiltIn: Bool { id == Self.defaultID || id == Self.classicID }
 
     init(id: UUID, name: String, summary: String, prompt: String, createdAt: Date, mode: ThemeMode,
          light: ThemeColors, dark: ThemeColors, artColor: Double, font: ThemeFont, weight: ThemeWeight,

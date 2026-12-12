@@ -183,20 +183,18 @@ extension View {
 
 // MARK: - Button glyph
 
-/// A controller button label (A, B, L1, ≡…): a solid capsule in the current text color with the
-/// letter cut out, so it reads on glass, on artwork and on the inverted main button alike.
+/// A controller button label (A, B, L1, ≡…): the letter in an outlined capsule, in the current
+/// text color, so it reads on glass, on artwork and on the inverted main button alike.
 struct ButtonGlyph: View {
     let label: String
     init(_ label: String) { self.label = label }
 
+    // Phase 15: an outlined glyph, like a console's button hints.
     var body: some View {
         Text(label)
-            .font(.themed(size: 12, weight: .heavy, design: .rounded))
-            .foregroundStyle(Color.black)
-            .padding(.horizontal, label.count > 1 ? 7 : 0)
-            .frame(minWidth: 22, minHeight: 22)
-            .blendMode(.destinationOut)
-            .background { Capsule().fill(.foreground) }
-            .compositingGroup()
+            .font(.themed(size: 11, weight: .bold, design: .rounded))
+            .padding(.horizontal, label.count > 1 ? 6 : 0)
+            .frame(minWidth: 21, minHeight: 21)
+            .overlay { Capsule().strokeBorder(.foreground, lineWidth: 1.4) }
     }
 }

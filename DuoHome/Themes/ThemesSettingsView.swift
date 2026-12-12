@@ -320,7 +320,7 @@ struct ThemesSettingsView: View {
     private func themeRow(_ spec: ThemeSpec) -> some View {
         Button {
             if spec.id == themes.activeID { return }
-            if spec.isDefault {
+            if spec.isBuiltIn {
                 themes.use(spec.id)
             } else {
                 startTrial(spec)
@@ -330,7 +330,7 @@ struct ThemesSettingsView: View {
                 ThemeSwatches(spec: spec)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(spec.name).foregroundStyle(.primary)
-                    Text(spec.isDefault ? "DuoHome's own look" : modeLine(spec))
+                    Text(spec.isBuiltIn ? spec.summary : modeLine(spec))
                         .font(.caption)
                         .foregroundStyle(.secondary)
                         .lineLimit(1)
@@ -342,7 +342,7 @@ struct ThemesSettingsView: View {
             }
         }
         .contextMenu {
-            if !spec.isDefault {
+            if !spec.isBuiltIn {
                 Button {
                     editing = spec
                 } label: { Label("Edit", systemImage: "slider.horizontal.3") }
@@ -353,13 +353,13 @@ struct ThemesSettingsView: View {
             }
             Button {
                 editing = themes.duplicate(spec.id)
-            } label: { Label(spec.isDefault ? "Make a copy to edit" : "Duplicate", systemImage: "plus.square.on.square") }
-            if !spec.isDefault {
+            } label: { Label(spec.isBuiltIn ? "Make a copy to edit" : "Duplicate", systemImage: "plus.square.on.square") }
+            if !spec.isBuiltIn {
                 ShareLink(item: ThemeShareItem(spec: spec), preview: SharePreview(spec.name)) {
                     Label("Share", systemImage: "square.and.arrow.up")
                 }
             }
-            if !spec.isDefault {
+            if !spec.isBuiltIn {
                 Button(role: .destructive) {
                     confirmDelete = spec
                 } label: { Label("Delete", systemImage: "trash") }
