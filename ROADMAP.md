@@ -843,7 +843,7 @@ Asked for on Dec 12, 2026: describe the theme you want in Settings, and DuoHome 
 
 </details>
 
-## Phase 15: Console UI overhaul 🔨 Building (started Dec 12, 2026)
+## Phase 15: Console UI overhaul 🔨 Built (Dec 12, 2026), waiting for the Duo test
 
 Asked for on Dec 12, 2026: a full UI overhaul before the backup phase, as if Apple made a video game console, "clean and minimalistic". The mockups are on the design canvas (https://claude.ai/artifact/Si1hYo4Ldh1WBrTaiZXEkB, the Console style page): Home (from the user's reference picture), Games, a game page, Watch, Music, Store and the Guide, approved the same day. The backup, Steam library, play time and voice search phase moves to Phase 16. Steam friends come forward into this phase, since the new Home and Guide show them.
 
@@ -870,6 +870,35 @@ Asked for on Dec 12, 2026: a full UI overhaul before the backup phase, as if App
 **Not in this phase:** play time (Phase 16; until then, last played shows instead), achievements, Discord voice status, and Join buttons (Steam's join links open Steam, which DuoHome keeps links out of). Full-screen pages (search, Show all grids, movie pages, the player, Live TV's guide, Settings) keep their layouts, with the new colors.
 
 **Build order:** 15a and 15b, then 15c and 15g, then 15d, 15e and 15f, building on Actions after each step.
+
+**How it went:** all of 15a to 15g were built on the `phase-15` branch the same day, in that order, and each step built on GitHub Actions on its first try.
+
+**What changed while building:**
+
+- **Home has two rows,** Continue and the shortcuts, as in the mockup, instead of the four rows before (Continue Watching, Recently Played, Cloud and Music are all in Continue now, newest first).
+- **Home's side panel without Steam** shows Now Playing and what's downloading, with a line about adding your Steam account. With Steam set up but nobody online, it says so.
+- **Buttons don't carry controller glyphs any more;** the hint line at the bottom has them, and glyphs everywhere are outlined, like a console's.
+- **Games is a grid now,** so ↑/↓ move through it and only L1/R1 switch shelves (↑/↓ used to switch shelves too). X opens the new game page instead of the editor; Manage is on the game page (and press and hold still has it).
+- **The game page's facts** are last played, times played (DuoHome already counted launches), how it opens and its shelf. Play time comes in Phase 16. It has "More on this shelf" instead of screenshots, since library games have no screenshots.
+- **Watch's side panel** shows your favorite channels (or the first three) with what's on now, and opens Live TV or the TV Guide. Without a Live TV login it says how to add one.
+- **Music's side panel** is Recently Played (Apple Music doesn't give apps its Up Next queue). Search moved onto the Now Playing card.
+- **The Store's side panel** is your Wishlist, with price drops first ("Price Drops" when there are any).
+- **The Store's main button says Details,** not Get: A opens the game's page, where Get is.
+- **No + and ≡ buttons in the header:** Add is in Games (Y) and the Guide; the Guide opens from your profile chip or Menu.
+- **Full-screen pages** (Watch's and the Store's grids and searches, movie pages, the player, Live TV, the Browser, Smart Home and Settings) keep their layouts, with the new colors, glyphs and focus. They could get the card treatment in a later phase.
+
+**What to check on the Duo:**
+
+- **The look:** the navy background with a soft glow of what's selected; the header (mark, tab pill, controller, battery, time, profile); L2/R2 through every tab; tapping the profile opens the Guide.
+- **Home:** the hero follows the Continue row; A, X and Y on a show, a movie, a game, a cloud game and music; the side panel with and without Steam (friends online, or Now Playing and downloads); each shortcut.
+- **Games:** the grid on every shelf (box art, and icons on Native), ↑/↓/←/→, L1/R1, the selected game's panel, A to play, X for the game page, Y to add, press and hold.
+- **Game page:** Play, Manage (the editor opens, B closes it), the facts, ↓ to More on this shelf and A on one, B back to Games.
+- **Watch:** the hero card and Live Now (tap a channel, TV Guide), the rows' focus ring, Show all.
+- **Music:** the Now Playing card's controls and Search, Recently Played, the shelves and the song window.
+- **Store:** the hero card, the Wishlist panel (a game on it, a price drop if there is one), rows, the App Store / Steam switch.
+- **Guide:** the panel, icon squares and focus ring, friends online, Now Playing and downloads.
+- **Themes:** Classic brings the old colors back (on the new layout); an AI theme still restyles everything; hold B at launch still starts on Default.
+- **Portrait:** each tab turned (the side panels hide, the tabs go on a second line).
 
 ## Phase 16: Backup, your Steam library, play time, voice search (planned, after Phase 15)
 
