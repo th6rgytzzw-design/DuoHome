@@ -757,17 +757,23 @@ final class BrowserModel: NSObject, ObservableObject, WKNavigationDelegate, WKUI
     func webView(_ webView: WKWebView, decidePolicyFor navigationAction: WKNavigationAction,
                  preferences: WKWebpagePreferences,
                  decisionHandler: @escaping (WKNavigationActionPolicy, WKWebpagePreferences) -> Void) {
-        // tel:, mailto:, App Store and other app links open the right app.
-        if let url = navigationAction.request.url, let scheme = url.scheme?.lowercased(),
-           !["http", "https", "about", "blob", "data", "file", "javascript"].contains(scheme) {
-            UIApplication.shared.open(url)
+        // Links stay in DuoHome: App Store links open Apple's App Store sheet here, and links to
+        // other apps (steam://, letterboxd://, mailto:…) don't open them.
+        if let url = navigationAction.request.url, !InAppLinks.isPageScheme(url) {
             decisionHandler(.cancel, preferences)
+            if let id = InAppLinks.appStoreID(url) {
+                Task { @MainActor in StoreProductSheet.shared.present(trackID: id) }
+            } else {
+                let scheme = url.scheme?.lowercased() ?? "another app"
+                messages.send("That link opens another app (\(scheme)), so it stays here.")
+            }
             return
         }
         if let tab = self.tab(for: webView) {
             preferences.preferredContentMode = tab.desktop ? .desktop : .mobile
         }
-        decisionHandler(.allow, preferences)
+        // Pages load here even when an app claims their address (Letterboxd, Steam…).
+        decisionHandler(InAppLinks.allowWithoutAppLink, preferences)
     }
 
     func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {

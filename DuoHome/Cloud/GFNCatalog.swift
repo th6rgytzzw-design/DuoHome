@@ -6,6 +6,9 @@ struct GFNVariant: Hashable, Codable {
     let id: String
     let store: String
     let available: Bool
+    /// Steam copies: the game's Steam app ID, from the list's `steamUrl` (the Store tab matches
+    /// GeForce NOW games to Steam's store with it).
+    var steamAppID: Int? = nil
 }
 
 /// A game in GeForce NOW's catalog, with its store copies.
@@ -81,7 +84,7 @@ final class GFNCatalog: ObservableObject {
     /// The merged catalog, as DuoHome's own JSON.
     private static var cacheURL: URL {
         FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0]
-            .appendingPathComponent("gfn-catalog-v3.json")
+            .appendingPathComponent("gfn-catalog-v4.json")
     }
 
     /// Where the list came from, for Settings › Cloud.
@@ -174,6 +177,8 @@ final class GFNCatalog: ObservableObject {
         let publisher: String?
         let genres: [String]?
         let status: String?
+        /// "https://store.steampowered.com/app/<id>" for Steam copies, empty for the rest.
+        let steamUrl: String?
     }
 
     /// IDs have been numbers; accept strings too.
@@ -201,7 +206,8 @@ final class GFNCatalog: ObservableObject {
             let key = fold(title)
             let available = (entry.status ?? "AVAILABLE").uppercased() == "AVAILABLE"
             let store = entry.store?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
-            let variant = GFNVariant(id: id, store: GFNGame.storeName(store), available: available)
+            let variant = GFNVariant(id: id, store: GFNGame.storeName(store), available: available,
+                                     steamAppID: steamAppID(from: entry.steamUrl))
             if var group = grouped[key] {
                 group.variants.append(variant)
                 if group.publisher == nil { group.publisher = entry.publisher }
@@ -220,6 +226,13 @@ final class GFNCatalog: ObservableObject {
                            genres: group.genres, available: group.variants.contains { $0.available },
                            key: key, variants: group.variants)
         }
+    }
+
+    /// The app ID in a Steam store address ("https://store.steampowered.com/app/1358020").
+    nonisolated static func steamAppID(from url: String?) -> Int? {
+        guard let url, let range = url.range(of: "/app/") else { return nil }
+        let digits = url[range.upperBound...].prefix { $0.isNumber }
+        return Int(digits)
     }
 
     /// The list's entry for a game, by name.

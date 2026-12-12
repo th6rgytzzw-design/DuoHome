@@ -4,7 +4,7 @@ All encompassing duo launcher.
 
 A full-screen, controller-first launcher for the iPhone Duo. You get one console-style home for your games, emulators, sideloaded apps, movies, music and the web, and you can drive it all with a controller.
 
-Six tabs, switched with **L2/R2**: **Home** (what you've been watching, playing and listening to), **Games** (your games and apps, on shelves: All Games, Native, Cloud, Switch, PS2, Wii and GameCube), **Watch** (your TorBox movies and shows, which you can also download for offline, with your Letterboxd ratings, plus live TV, a TV guide and a quad box from your IPTV provider), **Music** (Apple Music), **Smart Home** (your Apple Home's rooms, lights, scenes and cameras) and **Browser**.
+Seven tabs, switched with **L2/R2**: **Home** (what you've been watching, playing and listening to), **Games** (your games and apps, on shelves: All Games, Native, Cloud, Switch, PS2, Wii and GameCube), **Store** (App Store games that work with a controller and Steam games on GeForce NOW, with sales, search and a Wishlist), **Watch** (your TorBox movies and shows, which you can also download for offline, with your Letterboxd ratings, plus live TV, a TV guide and a quad box from your IPTV provider), **Music** (Apple Music), **Smart Home** (your Apple Home's rooms, lights, scenes and cameras) and **Browser**.
 
 **One thing iOS won't allow:** no app can replace the real Home Screen. DuoHome is an app that opens your other apps. A Shortcuts automation can bring you back to it whenever you close a game, which makes it feel like a console.
 
@@ -134,6 +134,40 @@ How it works: CloudGear opens web addresses given as `cloudgear://open?url=…`,
 
 Cloud games also show in All Games. Press and hold one, or press **X**, to edit or remove it.
 
+## Store
+
+The **Store** tab (between Games and Watch) is for finding new games to play with a controller. It has two stores, switched with **L1/R1**: **App Store** (iPhone games that work with a controller) and **Steam on GeForce NOW** (Steam games you can stream in CloudGear). DuoHome doesn't sell anything: buying happens in Apple's App Store sheet or on Steam's site.
+
+The pills along the top are **App Store · Steam on GeForce NOW · Search · Wishlist**; ↑ from the first row reaches them. Each store opens on rows, with the highlighted game (price, rating, marks, a line about it) filling the top. Every row ends with **Show all**.
+
+**App Store rows:** Great With Controllers and Great Games on iPhone Duo (Apple's own picks, 50 each), your Wishlist and Price Drops, Top Free, Top Paid and Top Grossing (100 each), New Games We Love, New Games, Apple Arcade, the rest of Apple's Games page (Must-Play Games, What We're Playing, Indie Games We Love…), then a row per category (Action, Adventure, Board… Word), each loading when you get near it.
+
+- **Controller games only:** Apple doesn't say which games support a controller anywhere it can be asked, so DuoHome reads the top of each game's App Store page once (about 55 KB of it) and keeps the answer for a week. Games in Apple's Great With Controllers list count straight away. Rows show controller games only (Settings › Store can turn that off) and fill in as games are checked; a row's name says "checking N for controller support" while it does, and a row with none disappears once it's checked.
+- **Marks:** Controller; **Made for iPhone Duo** (Apple's Great Games on iPhone Duo list, since the App Store has no badge for it) or **Mentions iPhone Duo** (the game's own description or What's New says so); Apple Arcade; on your Wishlist.
+
+**Steam on GeForce NOW rows:** On Sale (biggest discounts first), Top Sellers and New Releases (Steam's lists, keeping the games on GeForce NOW), New on GeForce NOW (games NVIDIA added since DuoHome last looked; empty the first time), your Wishlist, In Your Library (with a Steam account in Settings › Store), Free to Play, Great With a Controller (full support), then a row per genre. The games are NVIDIA's GeForce NOW list (its Steam copies); prices, reviews and controller support come from Steam, read once a day.
+
+**Show all** puts the whole row in a grid. **X** sorts it (chart position, rating, price, newest or name; on Steam, discount, price, reviews, release date or name), **L1/R1** pick a category (a genre on Steam) and **Menu (≡)** opens the filters:
+
+- **App Store:** price (free, paid, under $5, $10 or $20, Apple Arcade), rating (4★ or 4.5★ and up), number of ratings, controller (controller games or everything) and iPhone Duo.
+- **Steam:** price (free, under $10, $20 or $40, on sale), reviews (70%, 80% (Very Positive), 90% or 95% and up), controller (full or partial, full only, or everything) and, with a Steam account, your library.
+
+Show all checks the rest of the row's App Store games for a controller; they appear as they're checked.
+
+**Search** (the pill, or click the right stick): App Store games (Apple's search, games only) or Steam games on GeForce NOW (by name, as you type). Every match shows, with its marks; **X** opens the results in a grid with the same sort and filters.
+
+**Game pages** (**A** on any game): big art, the price (a sale price next to the old one), rating or review score, categories, marks, screenshots (**↓**, then **←/→**; **A** shows one full screen) and the description. The right stick scrolls.
+
+- **App Store:** **Get** opens Apple's App Store sheet inside DuoHome, where you buy or download. It's Apple's screen, so it needs touch; **B** closes it. **Add to Games** adds a Native tile that opens by bundle ID, with art from SteamGridDB; once the game is installed the button says **Play**. **App Store page** opens the game's App Store web page in the Browser.
+- **Steam:** **Play in CloudGear** (one press, for games you own on Steam), **Add to Cloud** (a Cloud shelf tile with the game's Steam copy) and **Buy on Steam** (the game's Steam page in the Browser).
+- **Wishlist** on both (**Y** anywhere).
+
+**Wishlist:** **Y** on any game adds or removes it. The Wishlist pill opens them all (both stores, price drops first), and each store has a Wishlist row too. DuoHome checks their prices once a day; a drop shows as a toast and at the top of the Wishlist. **Price Drops** (App Store) lists games whose price fell since DuoHome last saw them.
+
+**Settings › Store:** the country for prices (the phone's region by default), **Show only controller games**, your SteamID and Steam Web API key (optional: marks games you own, and adds In Your Library and a Library filter), and **Clear the store caches**.
+
+**Limits:** none of these sources is an official API (Apple's web pages and old chart feed, Steam's public store endpoints, NVIDIA's list), so any of them could change. Each store has its own error card, and the other keeps working. Only Steam copies show on the Steam side; GeForce NOW games from Epic, Ubisoft Connect and the EA app could come later. Steam games you don't own can't be played.
+
 ## Watch (TorBox + TMDB)
 
 The **Watch** tab (formerly Movies & TV) turns your TorBox files into a Netflix-style library, even though everything sits in one flat folder. It also has live TV (see "Live TV" below).
@@ -185,7 +219,7 @@ Movie pages show your own Letterboxd rating next to the TMDB rating in the info 
 - **Your diary feed:** DuoHome reads `letterboxd.com/<you>/rss/` when it opens and every 3 hours. The feed has your latest 50 or so diary entries, each with the film's TMDB ID, so they match your movies exactly. Everything it has seen is kept, so ratings build up over time.
 - **Your export, once, for everything older:** on letterboxd.com go to **Settings › Data › Export your data**, save the ZIP to Files, then in **Settings › Watch › Letterboxd** tap **Import your export** and pick the ZIP (or its unzipped folder, or `ratings.csv` with `diary.csv` and `likes/films.csv`). The export has no TMDB IDs, so films are matched by title and year: first to your library, then with a TMDB search. Settings shows how many matched and lists any TMDB couldn't find.
 - Where the feed and the export disagree, whichever is newer wins.
-- **Open on Letterboxd:** the button next to Play (or **→** from Play with a controller) opens the film on Letterboxd for its average rating: in the Letterboxd app if it's installed, otherwise in DuoHome's Browser. DuoHome doesn't show the average itself: Letterboxd's API is by application only.
+- **Open on Letterboxd:** the button next to Play (or **→** from Play with a controller) opens the film on Letterboxd for its average rating, in DuoHome's Browser (even with the Letterboxd app installed). DuoHome doesn't show the average itself: Letterboxd's API is by application only.
 - **Settings › Watch › Letterboxd:** your username (already set to AChawluk), **Read my feed now**, the import and its matching, and how many films have a rating.
 
 **Grids (All Movies, All Shows, Show all):** the d-pad moves, **A** opens the page, **Y** plays, **X** changes the sort (name, date added, release year, rating or length, plus the row's own order for Show all), **L1/R1** pick a genre, **L2/R2** jump a few rows and **B** closes. Touch the Sort button or the genre pills too. Rest on a title for 5 seconds and it grows to show the overview, year, rating, runtime, genres, director and top cast; move on and it shrinks back.
@@ -306,6 +340,8 @@ Both mix with your other audio and follow the silent switch, so with the switch 
 
 The **Browser** tab is a full web browser you can drive with the controller. Pages open in their mobile versions by default.
 
+**Links stay in DuoHome.** Links anywhere in the app (Letterboxd, Steam pages, links in Discord) open in the Browser, never in Safari or another app, and a page stays in the Browser even when an app claims its address (letterboxd.com, store.steampowered.com). App Store links open Apple's App Store sheet inside DuoHome. Links meant for other apps (`steam://`, `letterboxd://`, `mailto:`…) don't open them; a toast says so. What you open on purpose still opens its app: tiles, CloudGear, the Discord app button and **X › Open in Safari**.
+
 To give the page room, the header and tab pills hide in the Browser and the page runs all the way to the bottom of the screen; the toolbar has the time, battery and a Guide button instead. The button hints float over the bottom of the page for a few seconds when you open it (X › Show controls keeps them up), and **X › Full screen** hides the toolbar until you press Y or X.
 
 | Button | In the Browser |
@@ -352,12 +388,13 @@ Press **Menu** to open the Guide, then choose **Discord**. It opens Discord's ow
 | A | Open |
 | B | Close menus (in the Browser: back a page, or hold it to go Home) |
 | X | Manage the selected tile (Games); on Home, a movie's page (Details) or the game's or album's tab; on a movie or show page, download |
-| Y | Add, in Games, aimed at the shelf (App Store, installed apps, emulator games, GeForce NOW games); play, on a movie or show in Home; favorite, on a live channel |
-| L1 / R1 (or up / down) | Switch shelf in Games: All Games · Native · Cloud · Switch · PS2 · Wii · GameCube; in Smart Home, Scenes · rooms · Cameras |
-| L2 / R2 | Switch tabs: Home · Games · Watch · Music · Smart Home (when HomeKit works) · Browser (in the Browser, L2/R2 click; use Menu) |
+| Y | Add, in Games, aimed at the shelf (App Store, installed apps, emulator games, GeForce NOW games); play, on a movie or show in Home; favorite, on a live channel; Wishlist, in the Store |
+| L1 / R1 (or up / down) | Switch shelf in Games: All Games · Native · Cloud · Switch · PS2 · Wii · GameCube; in the Store, App Store · Steam on GeForce NOW; in Smart Home, Scenes · rooms · Cameras |
+| L2 / R2 | Switch tabs: Home · Games · Store · Watch · Music · Smart Home (when HomeKit works) · Browser (in the Browser, L2/R2 click; use Menu) |
 | ← / → | In Smart Home, dim the highlighted light; on a movie page, → from Play reaches Open on Letterboxd |
-| Right stick | Scroll a movie's or show's page (and the Browser) |
-| Right stick click | Search Watch or Music; change the layout in the quad box |
+| Right stick | Scroll a movie's, show's or Store game's page (and the Browser) |
+| Right stick click | Search Watch, Music or the Store; change the layout in the quad box |
+| ↑ from the top (Store) | The Store pills: App Store · Steam on GeForce NOW · Search · Wishlist |
 | ↑ from the top (Watch) | The Watch pills: For You · Live TV · TV Guide · All Movies · All Shows · Search |
 | Menu (≡) | Guide: downloads in progress, Now Playing, tabs, Discord, recently played, add, settings |
 | View (⧉) | Settings |
@@ -381,6 +418,7 @@ DuoHome/
   Home/                      The Home tab: recent movies and TV, games, cloud games and music
   LauncherSection.swift      The Games tab: shelves, tiles and launching
   Cloud/                     CloudGear launching, the GeForce NOW game list, Settings › Cloud
+  Store/                     The Store tab: App Store and Steam sources (AppStoreAPI, SteamAPI), StoreModel (rows, caches, controller checks, Wishlist, price drops), rows, Show all grids, search, game pages, Apple's App Store sheet, Settings › Store
   Browser/                   The Browser tab: tabs, controller cursor, page script, menus, address bar
   Components.swift           Liquid Glass header, shelves, hero details, tiles, hints, backdrop
   Theme.swift                Every color, Light / Dark / Match System, pill and button styles

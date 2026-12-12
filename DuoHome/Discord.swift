@@ -61,20 +61,21 @@ final class DiscordWeb: NSObject, ObservableObject, WKNavigationDelegate, WKUIDe
     func webView(_ webView: WKWebView,
                  decidePolicyFor navigationAction: WKNavigationAction,
                  decisionHandler: @escaping (WKNavigationActionPolicy) -> Void) {
-        // discord://, mailto: and other non-web links go to the right app instead.
-        if let url = navigationAction.request.url,
-           let scheme = url.scheme?.lowercased(),
-           scheme != "http", scheme != "https", scheme != "about", scheme != "blob", scheme != "data" {
-            UIApplication.shared.open(url)
+        // Links stay in DuoHome: App Store links open Apple's App Store sheet here; links to other
+        // apps (discord://, mailto:…) don't open them.
+        if let url = navigationAction.request.url, !InAppLinks.isPageScheme(url) {
             decisionHandler(.cancel)
+            if let id = InAppLinks.appStoreID(url) {
+                Task { @MainActor in StoreProductSheet.shared.present(trackID: id) }
+            }
             return
         }
-        decisionHandler(.allow)
+        decisionHandler(InAppLinks.allowWithoutAppLink)
     }
 
     // MARK: WKUIDelegate
 
-    /// Links that want a new window (outside sites) open in Safari.
+    /// Links that want a new window (outside sites) open in DuoHome's Browser.
     func webView(_ webView: WKWebView,
                  createWebViewWith configuration: WKWebViewConfiguration,
                  for navigationAction: WKNavigationAction,
@@ -82,8 +83,10 @@ final class DiscordWeb: NSObject, ObservableObject, WKNavigationDelegate, WKUIDe
         if let url = navigationAction.request.url {
             if let host = url.host, host.hasSuffix("discord.com") {
                 webView.load(URLRequest(url: url))
-            } else {
-                UIApplication.shared.open(url)
+            } else if let id = InAppLinks.appStoreID(url) {
+                Task { @MainActor in StoreProductSheet.shared.present(trackID: id) }
+            } else if InAppLinks.isPageScheme(url) {
+                InAppLinks.browserRequests.send(url)
             }
         }
         return nil

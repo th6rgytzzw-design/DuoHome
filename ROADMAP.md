@@ -594,9 +594,56 @@ The user rates movies on Letterboxd. Their own rating goes on movie pages, and a
 - **Movie pages:** "You ★★★½ ♥" after the TMDB rating in the info line, and "Watched Mar 3, 2026 (rewatch) · Letterboxd" under it. **Open on Letterboxd** next to Play (shorter label when space is tight): it tries the Letterboxd app (a universal link only), and otherwise opens a new tab in DuoHome's Browser, closing the page and switching to the Browser. With a controller, → from Play reaches it (← back), A opens, and the hint line says "→ Letterboxd".
 - **Settings › Watch › Letterboxd:** username, feed status, the import, matching, films with a rating and rated movies in your library, and Clear.
 
-## Phase 13: Store (planned, after Letterboxd; needs quick checks first)
+## Phase 13: Store ✅ Done (tested and merged, Dec 12, 2026), with its two follow-ups (bigger art, links stay in DuoHome)
 
 Asked for on Dec 11, 2026: a Store page for finding new games to play with a controller. It covers App Store games that work with controllers and fit the iPhone Duo's screen, and Steam games that play on GeForce NOW. You can browse sections (categories, sales), search, filter and sort each store by genre, rating, price and more, and open a page for each game. DuoHome doesn't sell anything: purchases happen in Apple's App Store screen or on Steam's site.
+
+**How it went:** everything in the plan below was built on the `phase-13` branch, in the plan's order (the tab, App Store, Steam on GeForce NOW, game pages, then Wishlist, Settings and the error cards), and it builds on GitHub Actions. Three more quick checks ran first on the `store-probe` branch (rounds 5 to 7), for the exact shapes the app reads; what they found is in "What changed while building".
+
+**First Duo test (Dec 12, 2026):** everything looked and ran right. Two follow-ups went onto the same branch before merging:
+
+- **Bigger art in the Store:** row cards about 45% bigger (App Store icons a quarter of the screen's height, Steam art a little bigger than Watch's posters), with a shorter hero to make room; bigger cards in Show all and search too.
+- **Links stay in DuoHome:** Open on Letterboxd, Buy on Steam, the App Store page button (it was Open in App Store) and links in the Discord panel open in DuoHome's Browser, never Safari or another app. The Browser also stops pages being handed to an app that claims their address (WebKit's "allow without trying app link" policy), sends App Store links to Apple's sheet inside DuoHome, and doesn't open links meant for other apps (`steam://`, `letterboxd://`, `mailto:`), showing a toast instead. Tiles, CloudGear, the Discord app button and Open in Safari still open their apps, since that's what they're for.
+
+**What to check on the Duo (follow-ups):** the Store's rows, Show all and search with the bigger art (in landscape and portrait); Open on Letterboxd with the Letterboxd app installed (it should stay in the Browser); Buy on Steam with the Steam app installed, then a link to another game on that page; a game's App Store page button; a link in Discord to an outside site; an "Open in app" button on Steam's or Letterboxd's site (a toast, nothing opens).
+
+**What to check on the Duo (Phase 13):**
+
+- **The tab:** L2/R2 go Home · Games · **Store** · Watch · Music · Browser, and the Guide lists Store. It opens on App Store; L1/R1 switch to Steam on GeForce NOW and back. ↑ from the first row reaches the pills (App Store · Steam on GeForce NOW · Search · Wishlist).
+- **App Store first load:** how long until the rows show ("Reading the App Store…" next to the pills)? Great With Controllers comes first, then Great Games on iPhone Duo, Top Free, Top Paid, Top Grossing, New Games We Love, New Games, Apple Arcade, Apple's other Games-page rows, then the categories.
+- **Controller checks:** "Checking N for controllers" next to the pills and "checking N for controller support" by a row's name; the rows fill with controller games as checks finish. How long does a row like Top Paid take? Cards have a controller mark; Duo picks have a phone mark.
+- **Category rows:** scroll down to Action, Racing…: each loads as you get near ("Loading…"), then fills. A row with no controller games disappears once it's checked (unless it's the one you're on).
+- **Known games:** Asphalt Legends (Controller, Mentions iPhone Duo), Balatro (Controller), Stardew Valley and Genshin Impact (no controller: not in rows; search them and open the page: "Not listed on the App Store page").
+- **Show all:** the last card in a row. X sorts, L1/R1 pick a category, ≡ opens Filters (Controller › Everything shows the rest). Price, rating and iPhone Duo filters do what they say?
+- **Game page (App Store):** A on a game. Get opens Apple's App Store sheet (touch to buy or download; B closes it, and swiping it down shouldn't leave the controller stuck). Add to Games adds a Native tile with the App Store icon, then box art; once the game is installed the button says Play and opens it. App Store page (in the Browser). ↓ to the screenshots, A shows one full screen.
+- **Steam on GeForce NOW:** first load reads 8 batches ("Reading Steam prices… 3 of 8"). On Sale has discounts (biggest first, "-50%" on the card), then Top Sellers, New Releases, Free to Play, Great With a Controller and the genre rows. New on GeForce NOW is empty the first time (it starts counting now).
+- **Game page (Steam):** Play in CloudGear on a game you own (Phasmophobia) starts it in one press. Add to Cloud adds a Cloud tile (then "In Cloud"). Buy on Steam opens its Steam page in the Browser. Description and screenshots load.
+- **Search:** R3 or the pill. App Store: "balatro"; Steam: "hades" (matches as you type). X opens the results as a grid with filters.
+- **Wishlist:** Y on any game ("Added … to your Wishlist"); the pill shows a count and opens both stores' wished games; each store gets a Your Wishlist row. Prices are checked once a day; a drop shows as a toast (hard to test on purpose: look again in a day or two).
+- **Settings › Store:** change the country (rows reload with that country's prices), turn off Show only controller games (rows show everything), add your SteamID and a Steam Web API key and tap Check my library ("Found N games"; an In Your Library row and "In your library" marks). Clear the store caches.
+- **When a store is down:** Airplane Mode, then Settings › Store › Clear the store caches and open the Store: an error card with Try again, and the other store's card says the same thing independently.
+- Everything else still works: Games, Watch, Live TV, Music, the Browser, the Guide.
+
+**What changed while building:**
+
+- **Controller checks read about 55 KB, not the whole 1 MB page.** The product page's info row ("… Developer · Controller · Language · Size") comes early in the page, so the check stops as soon as it sees Controller, or Language or Size without it (checked: Controller at about 51 KB on Asphalt Legends, Language at about 49 KB on Stardew Valley). Pages in another language read on to the page's data (`"key":"controller"`). Three checks run at a time; the focused row goes first.
+- **Rows fill as checks come in, and only nearby rows are checked** (the row you're on and the next two, 60 games each); Show all checks the rest of its row. A row with no controller games is hidden once its checks are done.
+- **Apple Arcade:** Apple's lookup gives Arcade games no price at all; that's how they're recognized (checked with Sneaky Sasquatch and Crossy Road+).
+- **Steam reads every game on GeForce NOW once a day, not just the ones on screen.** On Sale, Free to Play and the filters need every game's price, and `GetItems` takes 150 games a request (200 works, 400 is too long an address), so all 1,143 Steam games on NVIDIA's list are 8 requests, cached for a day. Games NVIDIA adds in between are read on their own.
+- **Top Sellers** comes from Steam's search page (top 300 sellers), keeping the ones on GeForce NOW (about 1 in 5); **New Releases** is Steam's front-page list on GeForce NOW, then GeForce NOW games released in the last six months.
+- **Category rows** are the category's Top Paid and Top Free charts, taking turns (paid games are likelier to support a controller).
+- **Apple's search** only leans toward games when asked for the Games category, so results are filtered to games.
+- **Search** shows every match with its marks; X opens the results in a grid with the Show all filters.
+- **The Wishlist pill** opens a grid of both stores (price drops first, then newest added); each store also has a Your Wishlist row near the top.
+- NVIDIA's list now keeps each Steam copy's app ID (from `steamUrl`), so its cache file changed (`gfn-catalog-v4.json`).
+
+**What was built** (`DuoHome/Store/`):
+
+- `AppStoreAPI.swift`: the chart feed, the iTunes lookup (100 at a time) and search, the Games and Arcade pages' shelves and their See All rooms, and the controller check.
+- `SteamAPI.swift`: `GetItems` (prices, discounts, reviews, controller support, tags, release date, art), `appdetails` for a game's page, tag names, Top Sellers, New Releases, and your owned games with a Web API key (a custom profile name is looked up).
+- `StoreModel.swift`: both stores' rows, every game seen, controller marks (a week), App Store lookups (a day), Steam data (a day), Apple's lists (6 hours), prices seen (Price Drops), the Wishlist and its daily check, New on GeForce NOW's own dates, and the filters and sorts. Caches are in Caches/Store; the Wishlist and the GeForce NOW dates in Application Support.
+- `StoreView.swift` (the tab, its pills, hero and rows), `StoreGridView.swift` (Show all, search results and the Wishlist, with sort, categories and the filters panel), `StoreSearchView.swift`, `StoreGameView.swift`, `StoreProductSheet.swift` (Apple's `SKStoreProductViewController`) and `StoreSettingsView.swift`.
+- `AppSection.store` (raw value 6, placed between Games and Watch), its own wallpaper slot (starting from Home's), Settings › Store, and the Store controls in Settings.
 
 - **Where it goes:** its own **Store** tab between Games and Watch (L2/R2), not a Games shelf (the user's choice, Dec 11, 2026). Its pills along the top, like Watch: **App Store** · **Steam on GeForce NOW** · **Search** · **Wishlist**. L1/R1 switch between the two stores, like the Games shelves.
   - Each store opens on rows of sections.
@@ -608,11 +655,28 @@ Asked for on Dec 11, 2026: a Store page for finding new games to play with a con
   - **Apple's Games page:** can its collections be read, like **Great With Controllers**, **Great Games on iPhone Duo**, the charts and the categories?
   - **Steam:** which public store endpoints answer for many games at once (prices and discounts, review scores), and how fast Steam lets an app ask.
 
+**Quick checks done (Dec 11, 2026)**, from a GitHub runner with a plain request, as the app would make it (the temporary `store-probe` branch, not for main):
+
+- **Apple's old chart feed works** for every game category (`itunes.apple.com/us/rss/<chart>/limit=200/genre=<id>/json`): Top Free, Top Paid and Top Grossing per category. Each entry has the app ID, bundle ID, price and release date. But it returns **100 games, not 200**, and the "new games" charts ignore the category. The newer marketing-tools feed still has no categories.
+- **App Store product pages can be read without a browser** (`apps.apple.com/us/app/id<ID>`, about 1 MB each). They hold their data as JSON in the page (`serialized-server-data`), and **"Controller" is a proper field** there: the info row under the title has an item with `key: "controller"`, and the Supports section has `type: "controllers"`. Asphalt Legends, Call of Duty: Mobile and Balatro have it; Genshin Impact, Stardew Valley and Dead Cells don't (Dead Cells only mentions MFi controllers in its description).
+- **There is no "Made for iPhone Duo" badge** on product pages. Asphalt Legends only says "now optimized for iPhone Duo" in its own description and What's New.
+- **Apple's Games page can be read** (`apps.apple.com/us/iphone/games`, 32 shelves as JSON): **Great With Controllers 🎮** and **Great Games on iPhone Duo** are both there, 15 games each, and their full lists ("See All") are readable at `apps.apple.com/us/iphone/room/<ID>`: **50 games each** (rooms 6756757320 and 6826108546 today; the IDs come from the page, so they can change). Also on the page: Must-Play Games, What We're Playing, New Games We Love, Indie Games We Love, Top Played Games, Upcoming Games We Love, Our Favorite Multiplayer Games, The Best Games to Play Offline and more. The Arcade page (`apps.apple.com/us/iphone/arcade`) has Top Arcade Games, New Games, Recently Updated and its categories.
+- **Steam has a batch endpoint that needs no key:** `IStoreBrowseService/GetItems` answers several games in one request with price and discount, the review label and % ("Overwhelmingly Positive · 97%"), controller support (category 28 is full support, 18 partial), tags, release date and art. `appdetails` gives one game in full (description, screenshots), or prices only for many at once. `featuredcategories` has Specials (10), Top Sellers (10, including hardware) and New Releases (30); the search page lists every discounted game, 50 at a time (about 18,000).
+- **No throttling seen:** 40 `appdetails` calls in 5 seconds and 15 `GetItems` calls in 2.5 seconds all answered.
+
+**What that changes in the plan:**
+
+- Charts are 100 games each, not 200. New games come from Apple's "New Games We Love" and the new-games chart for all games.
+- **Controller** marks come from the product page's JSON field, read once per game and cached for a week (as planned), plus every game in Apple's Great With Controllers list.
+- **iPhone Duo** marks can't come from a badge: they come from Apple's **Great Games on iPhone Duo** list (50 games), with a lighter "Mentions iPhone Duo" mark for games whose own description says so.
+- Apple's own Games-page rows (Must-Play, What We're Playing, New Games We Love and so on) can be rows in the App Store section.
+- Steam data comes from `GetItems` in batches for the games on screen, with `appdetails` only for a game's own page.
+
 **App Store**
 
 - **Sections:**
-  - Great With Controllers and Great Games on iPhone Duo: Apple's own picks, if the check finds them readable.
-  - Top Free, Top Paid and Top Grossing games, 200 each.
+  - Great With Controllers and Great Games on iPhone Duo: Apple's own picks (readable, 50 games each; see the checks above).
+  - Top Free, Top Paid and Top Grossing games, 100 each (the feed's limit).
   - New games, and Apple Arcade.
   - A row per category: Action, Adventure, Board, Card, Casual, Family, Music, Puzzle, Racing, Role Playing, Simulation, Sports, Strategy, Trivia, Word and the rest.
   - Price Drops, and your Wishlist.
@@ -673,6 +737,92 @@ Asked for on Dec 11, 2026: a Store page for finding new games to play with a con
   - Only Steam copies show on the Steam side. GeForce NOW games from Epic, Ubisoft Connect and the EA app could come later.
   - Steam games you don't own can't be played. Buying happens on Steam.
 
+## Phase 14: AI themes (planned, next)
+
+Asked for on Dec 12, 2026: describe the theme you want in Settings, and DuoHome makes it. It can change how the whole app looks, and nothing can break. The Duo has Apple Intelligence, so it uses Apple's on-device model. This phase goes ahead of the backup, Steam library, play time and voice search phase, which is now Phase 15.
+
+**How it works:** Settings › Appearance › Themes › Create a theme. You type what you want ("PS2-era deep blue, chunky rounded buttons, a starfield behind everything"; saying it comes with Phase 15's voice search). Apple's on-device model (the Foundation Models framework, with guided generation) fills in a theme, which is a fixed list of settings and never code. You see a preview, then Keep it, Try again, or Adjust it with another line ("warmer", "less glass"). **Surprise me** makes one from nothing, and every setting can be changed by hand afterwards.
+
+**What a theme sets:**
+
+- **Colors:** background, raised surfaces, tiles, text, the focus ring, prominent buttons and the text on them, an accent, progress bars; for Light and Dark, or one of them only (setting Appearance to match).
+- **Artwork color:** how colorful posters, box art and backdrops are, from grayscale to full color (today's monochrome look is 35%).
+- **Fonts:** rounded, plain, serif or monospaced; lighter, normal or bolder; a size scale from 90% to 115%.
+- **Shapes:** how round corners are, from sharp to pill-shaped (a scale on every corner in the app), and a thin outline on cards or none.
+- **Glass:** clear, regular, or tinted with the accent, and how strongly the backdrop is shaded.
+- **Focus:** a ring, a glow or a zoom, and how much the focused card grows.
+- **Wallpapers:** one for every tab or one per tab, made with Image Playground (below), or the ones you have now.
+- **Sounds:** a UI sound set and background music from DuoHome's built-in ones, or the ones you have now.
+- A name and a line about it.
+
+**Wallpapers with Image Playground:** Apple has discontinued ImageCreator, its API for making images in code; it stops working in iOS 27. Apple's replacement is its Image Playground sheet. So DuoHome opens that sheet with the theme's idea filled in ("starfield, deep blue"). You pick an image there (by touch, in Apple's styles: animation, illustration and sketch, plus an outside provider if you've set one up in Settings), and it becomes the wallpaper. Image Playground has Apple's usage limits. This step can be skipped.
+
+**Nothing breaks:**
+
+- **Only the settings above:** the model's answer is a Swift type (guided generation), so it can't be anything else. Values outside their ranges are brought back into them, and anything missing stays as the default has it.
+- **Always readable:** DuoHome checks the contrast of every pair that matters (text on the background, on tiles and on prominent buttons, and the focus ring on both) and moves colors until they pass: 4.5:1 for text and 3:1 for the focus ring, as in the WCAG guidelines.
+- **Tried first:** a preview of Home, a row of cards, a button and the Guide; then, once it's applied, "Keep this theme? Going back in 15 seconds", like changing a PC's screen resolution.
+- **Always a way back:** Default theme is one press away in Settings › Appearance. Holding B while DuoHome opens starts it on the default theme, and a theme that can't be read is skipped.
+- **Saved:** a list of your themes to switch between, rename and delete; themes can be shared as small `.duotheme` files, and Phase 15's backups include them.
+
+**14a: the groundwork (no visible change).** Everything a theme sets has to go through one place first:
+
+- Colors: `Theme`'s colors (already all in `Theme.swift`) become the active theme's, and the app redraws when the theme changes.
+- Fonts: the ~460 `.font(.system(size:weight:design:))` calls in 31 files go through `Theme.font(size, weight)`; the ~126 corner radii through `Theme.radius(_)`; glass through one helper; the focus effect through one modifier.
+- With the Default theme, everything looks exactly as it does now. That's the first thing to check on the Duo.
+
+**14b: the theme maker,** as above, in Settings › Appearance › Themes.
+
+**When the model can't:** if Apple Intelligence is off, its model is still downloading, or it refuses a description (Apple's forums report more refusals in guided generation since iOS 26.4), DuoHome says so plainly, and the settings can still be set by hand. A cloud model with your own API key could come later: iOS 27's Foundation Models framework accepts cloud models such as Claude and Gemini, but using that needs Xcode 27 and the build uses Xcode 26.6 today. Apple's bigger Private Cloud Compute model is only for App Store apps (the Small Business Program), so not for a sideloaded DuoHome.
+
+**To check when building:**
+
+- That the on-device model works in the sideloaded copy (Apple documents no entitlement for it).
+- How long a theme takes on the Duo, and whether the whole theme fits the on-device model's small context in one answer (if not, colors and the rest are made in two steps).
+- That Image Playground's images are big enough for the Duo's screens as wallpapers.
+
+## Phase 15: Backup, your Steam library and friends, play time, voice search (planned, after Phase 14)
+
+Asked for on Dec 12, 2026, as one phase, from the ideas after Phase 13: backup and restore, your Steam library added to Cloud in one go with Steam friends in the Guide, play time, and voice search. It was planned as Phase 14, then moved after the AI themes (now Phase 14) the same day. It uses the SteamID and Web API key from Settings › Store, so it starts from `main` once Phases 13 and 14 are merged.
+
+**Build order:** 15a backup first (it protects everything else), then 15b Steam library and friends, 15c play time and 15d voice search.
+
+**15a: Backup and restore** (Settings › Backup)
+
+- **What a backup holds:** your tiles, their art and order (`library.json` and `Art/` in Documents); every setting (DuoHome's UserDefaults: shelves, appearance, sounds, Watch, Live TV, Cloud and Store); wallpapers and your background music track; Watch's library and its TMDB matches (`media-library.json`, so nothing has to be matched again), watch progress and the Letterboxd import; Live TV favorites; the Store's Wishlist and New on GeForce NOW dates; the Browser's bookmarks, home page and tabs; your themes (Phase 14); and play time (15c).
+- **Keys and passwords** (TorBox, TMDB, SteamGridDB, Xtream, Steam) go in only if you turn on "Include keys and passwords". The backup is then locked with a passcode you choose (AES-GCM, with the key made from the passcode by PBKDF2), since a backup file can end up anywhere.
+- **Left out:** downloaded movies and shows (too big; the backup lists them so they can be downloaded again), caches (TMDB images, the Store's caches, GeForce NOW's list), the Discord sign-in and Apple Music (both are your accounts, not DuoHome's).
+- **One file:** `DuoHome 2026-12-12.duohome`, an Apple Archive (Apple's `AppleArchive`, built into iOS) of those files with a small manifest (date, app version, what's inside). You save it where you choose in Files (iCloud Drive or On My iPhone).
+- **Automatic backups:** pick a folder in Files once, and DuoHome writes a backup there when it opens, at most once a day, keeping the last 5. This is the one that saves you when a re-sign or a reinstall wipes the app.
+- **Restore:** pick a backup, and DuoHome shows what's in it (its date, how many tiles, games with art, Watch titles and Wishlist games, and whether it has keys), then replaces its data with it and asks you to close and reopen DuoHome. Permissions on this phone (Apple Music, the microphone, HomeKit) aren't touched.
+
+**15b: Your Steam library in Cloud, and Steam friends in the Guide**
+
+- **Add your Steam library:** in Settings › Cloud, and on the Cloud shelf (Y › Add › Your Steam library), a list of every game you own that's on GeForce NOW (your owned games matched to NVIDIA's list by Steam app ID, as the Store does), all ticked, with the ones already in Cloud marked. One press adds the rest as Cloud tiles on their Steam copy, so they start in one press, with art from SteamGridDB filling in afterwards.
+- **Keep it in sync** (a setting, off to start): games you buy later that are on GeForce NOW are added when DuoHome looks at your library (once a day), with a toast.
+- **Steam hours:** Cloud tiles show your Steam play time too (`playtime_forever`, which counts PC play), next to DuoHome's own (15c).
+- **Friends in the Guide:** a Friends section under Now Playing: online friends first, with their picture, name and status ("Playing Elden Ring", "Online", "Away"), then "N offline", folded. A on a friend playing a game that's on GeForce NOW opens that game's Store page (with Play in CloudGear); otherwise their Steam profile opens in the Browser. It refreshes every minute while the Guide is open and every 5 minutes otherwise (`ISteamUser/GetFriendList`, then `GetPlayerSummaries` for up to 100 friends a request).
+- Steam only shows your friends and what they're playing if your profile lets it (Steam › Privacy settings); the Guide says so if Steam won't answer.
+
+**15c: Play time**
+
+- **How it's counted:** DuoHome notes when it opens a tile (any game or app, CloudGear included) and when you come back to DuoHome; the time between is that tile's session. A session over 6 hours counts as 6 (the phone was probably locked mid-game), and one under a minute doesn't count.
+- **Where it shows:** the highlighted tile's info ("12 h played · last played yesterday", with Steam's hours for Cloud games), a **Most played** sort on Games, a **This week** card on Home (hours played and your top three), and each tile's editor (its total, with Reset play time).
+- It's kept with the tiles, so backups (15a) keep it.
+
+**15d: Voice search**
+
+- **A mic key on the controller keyboard, and L3** (click the left stick) on any keyboard: Watch, Music, Store and Add search, the Browser's address bar and its text boxes.
+- While it listens, a mic glows and the words appear in the box as you say them. It stops after a short pause (or press L3 again), then search runs as usual; B cancels.
+- Recognition happens on the phone (iOS 26's `SpeechAnalyzer`, or `SFSpeechRecognizer` if that isn't available), so nothing is sent anywhere. Background music and Apple Music go quiet while it listens.
+- It needs the speech recognition permission (the microphone one is already there for Discord). A setting turns the mic key off.
+
+**To check when building:**
+
+- That Apple Archive can write into a folder picked in Files (otherwise the archive is made inside DuoHome first, then copied there).
+- Whether Steam gives your own friends list to your own key when the list isn't public.
+- That on-device speech recognition works in a sideloaded copy. It should: unlike HomeKit, speech recognition needs no entitlement, only the permission.
+
 ## Work in progress
 
 - **Cloud games from stores other than Steam** (moved here from Phase 8, Dec 11, 2026): Steam games start in one press (Phasmophobia, store copy only). Apex Legends (owned on the EA app, set to its "Origin"/EA app copy) and Hollow Knight (owned through Xbox PC Game Pass; NVIDIA's list only has its Steam copy) don't start with the store-only link. Still to try, in Settings › Cloud's tester with the game's GeForce NOW link pasted:
@@ -684,6 +834,8 @@ Asked for on Dec 11, 2026: a Store page for finding new games to play with a con
 - **Discord in the Guide:** a more seamless integration when you press Menu, rather than a separate tile or full-screen panel. Ideas to explore: a Discord row in the Guide with unread counts and your voice channel, and the web client as a side panel next to the current tab. Details to be decided.
 
 ## Test results (Dec 10, 2026)
+
+- Phase 13 (Dec 12, 2026): the Store looked and ran right on the Duo. Two follow-ups went onto the branch: bigger Store art, and links that stay in DuoHome (Browser, not other apps). Both checked out ("all good to go"). Merged.
 
 - Phases 11 and 12 (Dec 11, 2026): downloads in the Guide and Letterboxd worked on the Duo. HomeKit check: signed with HomeKit No, profile allows HomeKit No, HomeKit access Allowed. The sideloading tool dropped the entitlement; Smart Home waits (next: install with Impactor).
 
