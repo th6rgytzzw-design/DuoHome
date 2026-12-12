@@ -93,9 +93,9 @@ final class ThemeStore: ObservableObject {
     private var trialTimer: Timer?
 
     static let trialLength = 15
-    private static let activeKey = "theme.active"
+    nonisolated private static let activeKey = "theme.active"
     /// Set while a theme is being tried, so a crash mid-try comes back on the theme before it.
-    private static let trialKey = "theme.trialPrevious"
+    nonisolated private static let trialKey = "theme.trialPrevious"
 
     nonisolated static var folder: URL {
         let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
