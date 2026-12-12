@@ -183,52 +183,67 @@ struct ProfileChip: View {
 // MARK: - Cards and panels
 
 /// A hero card: art filling a rounded card, a shade on its left so text reads, and content laid
-/// over it (bottom-leading).
+/// over it (bottom-leading). The card is exactly the size it's given: its content never makes it
+/// grow (content that's too tall is cut off, so callers offer shorter versions with ViewThatFits).
 struct HeroCard<Art: View, Content: View>: View {
     var radius: CGFloat = 26
     @ViewBuilder let art: () -> Art
     @ViewBuilder let content: () -> Content
 
     var body: some View {
-        ZStack(alignment: .bottomLeading) {
-            Theme.tile
-            art()
-            LinearGradient(stops: [.init(color: Theme.scrim.opacity(0.92), location: 0),
-                                   .init(color: Theme.scrim.opacity(0.6), location: 0.38),
-                                   .init(color: Theme.scrim.opacity(0), location: 0.66)],
-                           startPoint: .leading, endPoint: .trailing)
-            LinearGradient(colors: [Theme.scrim.opacity(0.55), Theme.scrim.opacity(0)],
-                           startPoint: .bottom, endPoint: .center)
-            content()
-        }
-        .clipShape(RoundedRectangle(cornerRadius: Theme.radius(radius), style: .continuous))
-        .overlay {
-            RoundedRectangle(cornerRadius: Theme.radius(radius), style: .continuous)
-                .strokeBorder(Theme.text.opacity(0.12), lineWidth: 1)
-        }
-        .shadow(color: Theme.shadow.opacity(0.35), radius: 24, y: 12)
-        .foregroundStyle(Theme.text)
+        Theme.tile
+            .overlay { art() }
+            .overlay {
+                LinearGradient(stops: [.init(color: Theme.scrim.opacity(0.92), location: 0),
+                                       .init(color: Theme.scrim.opacity(0.6), location: 0.38),
+                                       .init(color: Theme.scrim.opacity(0), location: 0.66)],
+                               startPoint: .leading, endPoint: .trailing)
+            }
+            .overlay {
+                LinearGradient(colors: [Theme.scrim.opacity(0.55), Theme.scrim.opacity(0)],
+                               startPoint: .bottom, endPoint: .center)
+            }
+            .overlay(alignment: .bottomLeading) { content() }
+            .clipShape(RoundedRectangle(cornerRadius: Theme.radius(radius), style: .continuous))
+            .overlay {
+                RoundedRectangle(cornerRadius: Theme.radius(radius), style: .continuous)
+                    .strokeBorder(Theme.text.opacity(0.12), lineWidth: 1)
+            }
+            .shadow(color: Theme.shadow.opacity(0.35), radius: 24, y: 12)
+            .foregroundStyle(Theme.text)
     }
 }
 
-/// A frosted side panel with a title.
+/// A frosted side panel with a title. Like the hero card, it's exactly the size it's given.
 struct SidePanel<Content: View>: View {
     let title: String
     var radius: CGFloat = 26
     @ViewBuilder let content: () -> Content
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            Text(title)
-                .font(.themed(size: 19, weight: .bold))
-                .padding(.horizontal, 4)
-                .padding(.top, 2)
-            content()
-        }
-        .padding(16)
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .foregroundStyle(Theme.text)
-        .glassEffect(Theme.glass, in: .rect(cornerRadius: Theme.radius(radius)))
+        Color.clear
+            .overlay(alignment: .topLeading) {
+                VStack(alignment: .leading, spacing: 10) {
+                    Text(title)
+                        .font(.themed(size: 19, weight: .bold))
+                        .lineLimit(1)
+                        .padding(.horizontal, 4)
+                        .padding(.top, 2)
+                    content()
+                }
+                .padding(16)
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+            }
+            .foregroundStyle(Theme.text)
+            .glassEffect(Theme.glass, in: .rect(cornerRadius: Theme.radius(radius)))
+            .clipShape(RoundedRectangle(cornerRadius: Theme.radius(radius), style: .continuous))
+    }
+
+    /// How many list rows (about 62 points each, with 10 between) fit in a panel this tall,
+    /// with its title and a footer line: one to three.
+    static func rows(forHeight height: CGFloat, rowHeight: CGFloat = 62, footer: Bool = true) -> Int {
+        let room = height - 32 - 31 - (footer ? 40 : 0)
+        return min(max(Int((room + 10) / (rowHeight + 10)), 1), 3)
     }
 }
 
@@ -385,10 +400,12 @@ struct ConsoleTile<Art: View>: View {
     }
 }
 
-/// Art for a tile from a picture or a URL, filling its frame.
+/// Art for a tile from a picture or a URL, filling its frame. If the URL fails, the fallback is
+/// tried (a smaller copy, or another picture of the same thing).
 struct TileArt: View {
     var image: UIImage? = nil
     var url: URL? = nil
+    var fallback: URL? = nil
     var symbol: String = "square.dashed"
 
     var body: some View {
@@ -398,10 +415,14 @@ struct TileArt: View {
             AsyncImage(url: url) { phase in
                 if let image = phase.image {
                     Color.clear.overlay { image.resizable().scaledToFill() }
+                } else if case .failure = phase, let fallback, fallback != url {
+                    TileArt(url: fallback, symbol: symbol)
                 } else {
                     placeholder
                 }
             }
+        } else if let fallback {
+            TileArt(url: fallback, symbol: symbol)
         } else {
             placeholder
         }

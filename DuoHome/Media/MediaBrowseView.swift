@@ -100,7 +100,7 @@ struct MediaBrowseView: View {
                             }
                             .frame(maxWidth: .infinity, maxHeight: .infinity)
                             if !portrait {
-                                LiveNowPanel()
+                                LiveNowPanel(rowCount: SidePanel<EmptyView>.rows(forHeight: heroHeight - 10))
                                     .frame(width: min(300, max(240, size.width * 0.24)))
                             }
                         }
@@ -316,7 +316,9 @@ private struct BrowseHero: View {
         HeroCard {
             if let title = item?.title {
                 let still = item?.resume?.episode?.stillPath
-                TileArt(url: TMDBImage.url(title.backdropPath ?? still, size: "w1280"), symbol: "film")
+                TileArt(url: TMDBImage.url(title.backdropPath ?? still, size: "w1280"),
+                        fallback: TMDBImage.url(still ?? title.backdropPath ?? title.posterPath, size: "w780"),
+                        symbol: "film")
                     .id(title.id)
             }
         } content: {
@@ -328,68 +330,84 @@ private struct BrowseHero: View {
                             .padding(16)
                             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
                     }
-                    VStack(alignment: .leading, spacing: 0) {
-                        ConsoleChip(text: eyebrow(item), symbol: "play.tv", caps: true)
-                        Text(title.title.uppercased())
-                            .font(.themed(size: compact ? 32 : 46, weight: .heavy))
-                            .lineLimit(1)
-                            .minimumScaleFactor(0.5)
-                            .padding(.top, 12)
-                        Text(detail(item))
-                            .font(.themed(size: 16, weight: .medium))
-                            .opacity(0.8)
-                            .lineLimit(1)
-                            .padding(.top, 6)
-                        if let fraction = item.resume?.fraction, fraction > 0 {
-                            GeometryReader { g in
-                                ZStack(alignment: .leading) {
-                                    Capsule().fill(Theme.text.opacity(0.25))
-                                    Capsule().fill(Theme.text).frame(width: g.size.width * fraction)
-                                }
-                            }
-                            .frame(width: 260, height: 5)
-                            .padding(.top, 12)
-                        } else if !compact, let overview = title.overview, !overview.isEmpty {
-                            Text(overview)
-                                .font(.themed(size: 14, weight: .regular))
-                                .opacity(0.72)
-                                .lineLimit(2)
-                                .frame(maxWidth: 460, alignment: .leading)
-                                .padding(.top, 8)
-                        }
-                        HStack(spacing: 12) {
-                            Button(action: onPlay) {
-                                HStack(spacing: 9) {
-                                    Image(systemName: "play.fill")
-                                    Text(resumeLabel ?? "Play")
-                                }
-                                .font(.themed(size: 16, weight: .semibold))
-                                .foregroundStyle(Theme.onProminent)
-                                .padding(.horizontal, 22)
-                                .frame(height: 46)
-                                .background(Capsule().fill(Theme.prominent))
-                                .overlay(Capsule().strokeBorder(Theme.focus.opacity(0.22), lineWidth: 4).padding(-5))
-                            }
-                            .buttonStyle(.plain)
-                            Button(action: onInfo) {
-                                Text("More Info")
-                                    .font(.themed(size: 16, weight: .semibold))
-                                    .foregroundStyle(Theme.text)
-                                    .padding(.horizontal, 20)
-                                    .frame(height: 46)
-                                    .glassEffect(Theme.glass.interactive(), in: .capsule)
-                            }
-                            .buttonStyle(.plain)
-                        }
-                        .padding(.top, compact ? 14 : 20)
+                    // The longest version that fits the card.
+                    ViewThatFits(in: .vertical) {
+                        block(item, level: 0)
+                        block(item, level: 1)
+                        block(item, level: 2)
                     }
                     .frame(maxWidth: 560, alignment: .leading)
-                    .padding(.horizontal, 30)
-                    .padding(.bottom, 26)
+                    .padding(.horizontal, 28)
+                    .padding(.top, 18)
+                    .padding(.bottom, 22)
                 }
             }
         }
         .animation(.easeInOut(duration: 0.2), value: item?.id)
+    }
+
+    private func block(_ item: MediaRowItem, level: Int) -> some View {
+        let title = item.title
+        return VStack(alignment: .leading, spacing: 0) {
+            if level < 2 {
+                ConsoleChip(text: eyebrow(item), symbol: "play.tv", caps: true)
+                    .padding(.bottom, 12)
+            }
+            Text(title.title.uppercased())
+                .font(.themed(size: level == 0 && !compact ? 46 : (level < 2 ? 34 : 28), weight: .heavy))
+                .lineLimit(1)
+                .minimumScaleFactor(0.5)
+            if level < 2 {
+                Text(detail(item))
+                    .font(.themed(size: 16, weight: .medium))
+                    .opacity(0.8)
+                    .lineLimit(1)
+                    .padding(.top, 6)
+            }
+            if let fraction = item.resume?.fraction, fraction > 0 {
+                GeometryReader { g in
+                    ZStack(alignment: .leading) {
+                        Capsule().fill(Theme.text.opacity(0.25))
+                        Capsule().fill(Theme.text).frame(width: g.size.width * fraction)
+                    }
+                }
+                .frame(width: 260, height: 5)
+                .padding(.top, level == 2 ? 8 : 12)
+            } else if level == 0, !compact, let overview = title.overview, !overview.isEmpty {
+                Text(overview)
+                    .font(.themed(size: 14, weight: .regular))
+                    .opacity(0.72)
+                    .lineLimit(2)
+                    .frame(maxWidth: 460, alignment: .leading)
+                    .padding(.top, 8)
+            }
+            HStack(spacing: 12) {
+                Button(action: onPlay) {
+                    HStack(spacing: 9) {
+                        Image(systemName: "play.fill")
+                        Text(resumeLabel ?? "Play")
+                    }
+                    .font(.themed(size: 16, weight: .semibold))
+                    .foregroundStyle(Theme.onProminent)
+                    .padding(.horizontal, 22)
+                    .frame(height: 46)
+                    .background(Capsule().fill(Theme.prominent))
+                    .overlay(Capsule().strokeBorder(Theme.focus.opacity(0.22), lineWidth: 4).padding(-5))
+                }
+                .buttonStyle(.plain)
+                Button(action: onInfo) {
+                    Text("More Info")
+                        .font(.themed(size: 16, weight: .semibold))
+                        .foregroundStyle(Theme.text)
+                        .padding(.horizontal, 20)
+                        .frame(height: 46)
+                        .glassEffect(Theme.glass.interactive(), in: .capsule)
+                }
+                .buttonStyle(.plain)
+            }
+            .fixedSize()
+            .padding(.top, level == 2 ? 12 : 20)
+        }
     }
 
     private func eyebrow(_ item: MediaRowItem) -> String {
@@ -406,11 +424,13 @@ private struct BrowseHero: View {
 /// Watch's side panel: what's on your favorite channels now (or the first channels), and the
 /// way into the TV Guide.
 struct LiveNowPanel: View {
+    /// How many channels fit.
+    var rowCount = 3
     @EnvironmentObject private var live: LiveTVStore
 
     private var channels: [LiveChannel] {
         let favorites = live.channels.filter { live.isFavorite($0) }
-        return Array((favorites.isEmpty ? live.channels : favorites).prefix(3))
+        return Array((favorites.isEmpty ? live.channels : favorites).prefix(rowCount))
     }
 
     var body: some View {
@@ -435,7 +455,7 @@ struct LiveNowPanel: View {
                 Spacer(minLength: 0)
                 Button { openLiveTV(guide: true) } label: {
                     HStack {
-                        Text("TV Guide · \(live.channels.count) channels")
+                        Text("TV Guide")
                         Spacer()
                         Image(systemName: "chevron.right")
                     }

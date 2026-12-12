@@ -101,6 +101,9 @@ struct StoreView: View {
         nav.backdrop = Backdrop(id: "store-\(game.id)", image: nil, url: game.heroURL ?? game.headerURL)
     }
 
+    /// How many Wishlist games fit beside the hero (set from its height).
+    @State private var wishlistRows = 3
+
     /// The Wishlist, price drops first, beside the hero.
     private var wishlistPanel: some View {
         let entries = model.wishlist.sorted {
@@ -116,7 +119,7 @@ struct StoreView: View {
                 Spacer(minLength: 0)
             } else {
                 VStack(spacing: 10) {
-                    ForEach(entries.prefix(3)) { entry in
+                    ForEach(entries.prefix(wishlistRows)) { entry in
                         PanelRow(title: entry.game.name, subtitle: entry.game.kind == .steam ? "Steam" : "App Store") {
                             AsyncImage(url: entry.game.iconURL ?? entry.game.posterURL ?? entry.game.headerURL) { phase in
                                 if let image = phase.image { image.resizable().scaledToFill() } else { Theme.tileDeep }
@@ -196,14 +199,15 @@ struct StoreView: View {
                                               onWishlist: { if let game = current?.game { toggleWishlist(game) } })
                                 }
                             }
-                            .padding(.horizontal, 30)
-                            .padding(.bottom, 24)
-                            .padding(.top, 20)
+                            .padding(.horizontal, 28)
+                            .padding(.bottom, 22)
+                            .padding(.top, 18)
                         }
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
                         if !portrait {
                             wishlistPanel
                                 .frame(width: min(300, max(240, size.width * 0.24)))
+                                .task(id: heroHeight) { wishlistRows = SidePanel<EmptyView>.rows(forHeight: heroHeight - 10, rowHeight: 66) }
                         }
                     }
                     .frame(height: heroHeight - 10)
@@ -820,63 +824,76 @@ private struct StoreHero: View {
     let onWishlist: () -> Void
 
     var body: some View {
-        VStack(alignment: .leading, spacing: compact ? 6 : 9) {
-            Spacer(minLength: 0)
-            if let game {
+        if let game {
+            // The longest version that fits the card.
+            ViewThatFits(in: .vertical) {
+                block(game, level: 0)
+                block(game, level: 1)
+                block(game, level: 2)
+            }
+            .foregroundStyle(Theme.text)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading)
+            .animation(.easeInOut(duration: 0.2), value: game.id)
+        }
+    }
+
+    private func block(_ game: StoreGame, level: Int) -> some View {
+        VStack(alignment: .leading, spacing: level == 0 && !compact ? 9 : 6) {
+            if level < 2 {
                 ConsoleChip(text: game.kind == .steam ? "Steam on GeForce NOW" : "App Store",
                             symbol: game.kind == .steam ? "cloud.fill" : "bag.fill", caps: true)
-                Text(game.name.uppercased())
-                    .font(.themed(size: compact ? 28 : 40, weight: .heavy))
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.5)
-                StorePriceLine(game: game, size: 15)
-                if !game.genres.isEmpty || !game.developer.isEmpty {
-                    Text(([game.developer].filter { !$0.isEmpty } + game.genres.filter { $0 != "Games" }.prefix(3)).joined(separator: " · "))
-                        .font(.themed(size: 13, weight: .medium, design: .rounded))
-                        .foregroundStyle(Theme.text.opacity(0.7))
-                        .lineLimit(1)
-                }
-                StoreBadges(game: game, wishlisted: wishlisted, owned: owned)
-                if let summary = game.summary, !summary.isEmpty, !compact {
-                    Text(summary)
-                        .font(.themed(size: 14, weight: .regular, design: .rounded))
-                        .foregroundStyle(Theme.text.opacity(0.85))
-                        .lineLimit(2)
-                        .frame(maxWidth: 560, alignment: .leading)
-                }
-                HStack(spacing: 12) {
-                    Button(action: onOpen) {
-                        HStack(spacing: 9) {
-                            Image(systemName: "info.circle")
-                            Text("Details")
-                        }
-                        .font(.themed(size: 16, weight: .semibold))
-                        .foregroundStyle(Theme.onProminent)
-                        .padding(.horizontal, 22)
-                        .frame(height: 46)
-                        .background(Capsule().fill(Theme.prominent))
-                        .overlay(Capsule().strokeBorder(Theme.focus.opacity(0.22), lineWidth: 4).padding(-5))
-                    }
-                    .buttonStyle(.plain)
-                    Button(action: onWishlist) {
-                        HStack(spacing: 8) {
-                            Image(systemName: wishlisted ? "heart.fill" : "heart")
-                            Text(wishlisted ? "On Wishlist" : "Wishlist")
-                        }
-                        .font(.themed(size: 16, weight: .semibold))
-                        .foregroundStyle(Theme.text)
-                        .padding(.horizontal, 20)
-                        .frame(height: 46)
-                        .glassEffect(Theme.glass.interactive(), in: .capsule)
-                    }
-                    .buttonStyle(.plain)
-                }
-                .padding(.top, 6)
             }
+            Text(game.name.uppercased())
+                .font(.themed(size: level == 0 && !compact ? 40 : (level < 2 ? 32 : 28), weight: .heavy))
+                .lineLimit(1)
+                .minimumScaleFactor(0.5)
+            StorePriceLine(game: game, size: 15)
+            if level == 0, !game.genres.isEmpty || !game.developer.isEmpty {
+                Text(([game.developer].filter { !$0.isEmpty } + game.genres.filter { $0 != "Games" }.prefix(3)).joined(separator: " · "))
+                    .font(.themed(size: 13, weight: .medium, design: .rounded))
+                    .foregroundStyle(Theme.text.opacity(0.7))
+                    .lineLimit(1)
+            }
+            if level < 2 {
+                StoreBadges(game: game, wishlisted: wishlisted, owned: owned)
+            }
+            if level == 0, let summary = game.summary, !summary.isEmpty, !compact {
+                Text(summary)
+                    .font(.themed(size: 14, weight: .regular, design: .rounded))
+                    .foregroundStyle(Theme.text.opacity(0.85))
+                    .lineLimit(2)
+                    .frame(maxWidth: 560, alignment: .leading)
+            }
+            HStack(spacing: 12) {
+                Button(action: onOpen) {
+                    HStack(spacing: 9) {
+                        Image(systemName: "info.circle")
+                        Text("Details")
+                    }
+                    .font(.themed(size: 16, weight: .semibold))
+                    .foregroundStyle(Theme.onProminent)
+                    .padding(.horizontal, 22)
+                    .frame(height: 46)
+                    .background(Capsule().fill(Theme.prominent))
+                    .overlay(Capsule().strokeBorder(Theme.focus.opacity(0.22), lineWidth: 4).padding(-5))
+                }
+                .buttonStyle(.plain)
+                Button(action: onWishlist) {
+                    HStack(spacing: 8) {
+                        Image(systemName: wishlisted ? "heart.fill" : "heart")
+                        Text(wishlisted ? "On Wishlist" : "Wishlist")
+                    }
+                    .font(.themed(size: 16, weight: .semibold))
+                    .foregroundStyle(Theme.text)
+                    .padding(.horizontal, 20)
+                    .frame(height: 46)
+                    .glassEffect(Theme.glass.interactive(), in: .capsule)
+                }
+                .buttonStyle(.plain)
+            }
+            .fixedSize()
+            .padding(.top, 6)
         }
-        .foregroundStyle(Theme.text)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .animation(.easeInOut(duration: 0.2), value: game?.id)
     }
 }
 

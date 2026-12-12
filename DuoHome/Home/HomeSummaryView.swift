@@ -24,6 +24,8 @@ struct HomeSummaryView: View {
     @State private var continueIndex = 0
     @State private var shortcutIndex = 0
     @State private var launchingID: UUID?
+    /// The side panel's height, for how many friends fit.
+    @State private var panelHeight: CGFloat = 300
 
     var body: some View {
         let entries = continueEntries
@@ -45,6 +47,7 @@ struct HomeSummaryView: View {
                         if !layout.portrait {
                             sidePanel
                                 .frame(width: layout.panelWidth, height: layout.heroHeight)
+                                .task(id: layout.heroHeight) { panelHeight = layout.heroHeight }
                         }
                     }
                     .padding(.horizontal, layout.margin)
@@ -165,8 +168,9 @@ struct HomeSummaryView: View {
                             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
                     }
                     heroText(for: entry, layout: layout)
-                        .padding(.horizontal, 30)
-                        .padding(.bottom, 26)
+                        .padding(.horizontal, 28)
+                        .padding(.top, 18)
+                        .padding(.bottom, 22)
                 }
             }
         }
@@ -191,23 +195,35 @@ struct HomeSummaryView: View {
         }
     }
 
+    /// The hero's words and buttons, in the longest version that fits the card: everything, then
+    /// without the extra line and with a smaller title, then just the title and buttons.
     private func heroText(for entry: HomeEntry, layout: ConsoleLayout) -> some View {
-        let big = layout.heroHeight > 300
-        return VStack(alignment: .leading, spacing: 0) {
-            ConsoleChip(text: eyebrow(for: entry), symbol: eyebrowSymbol(for: entry), caps: true)
+        ViewThatFits(in: .vertical) {
+            heroBlock(for: entry, layout: layout, level: 0)
+            heroBlock(for: entry, layout: layout, level: 1)
+            heroBlock(for: entry, layout: layout, level: 2)
+        }
+        .frame(maxWidth: max(layout.heroWidth * 0.62, 320), alignment: .leading)
+    }
+
+    private func heroBlock(for entry: HomeEntry, layout: ConsoleLayout, level: Int) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            if level < 2 {
+                ConsoleChip(text: eyebrow(for: entry), symbol: eyebrowSymbol(for: entry), caps: true)
+                    .padding(.bottom, 12)
+            }
             Text(title(for: entry).uppercased())
-                .font(.themed(size: big ? 46 : 32, weight: .heavy))
+                .font(.themed(size: level == 0 ? 46 : (level == 1 ? 34 : 28), weight: .heavy))
                 .lineLimit(1)
                 .minimumScaleFactor(0.55)
-                .padding(.top, 12)
-            if let detail = detail(for: entry) {
+            if level < 2, let detail = detail(for: entry) {
                 Text(detail)
                     .font(.themed(size: 16, weight: .medium))
                     .opacity(0.8)
                     .lineLimit(1)
                     .padding(.top, 6)
             }
-            if big, let extra = extraLine(for: entry) {
+            if level == 0, let extra = extraLine(for: entry) {
                 Text(extra)
                     .font(.themed(size: 14, weight: .regular))
                     .opacity(0.72)
@@ -248,9 +264,9 @@ struct HomeSummaryView: View {
                     .padding(.leading, 4)
                 }
             }
-            .padding(.top, 20)
+            .fixedSize()
+            .padding(.top, level == 2 ? 12 : 20)
         }
-        .frame(maxWidth: max(layout.heroWidth * 0.62, 320), alignment: .leading)
     }
 
     // MARK: Side panel
@@ -261,7 +277,7 @@ struct HomeSummaryView: View {
         if !online.isEmpty {
             SidePanel(title: "Friends Online") {
                 VStack(spacing: 10) {
-                    ForEach(online.prefix(3)) { friend in
+                    ForEach(online.prefix(SidePanel<EmptyView>.rows(forHeight: panelHeight))) { friend in
                         PanelRow(title: friend.name, subtitle: friend.status) {
                             FriendAvatar(friend: friend)
                         }
@@ -269,7 +285,7 @@ struct HomeSummaryView: View {
                 }
                 Spacer(minLength: 0)
                 Divider().overlay(Theme.text.opacity(0.1))
-                Text(online.count > 3 ? "\(online.count) friends online · Steam" : "Steam")
+                Text(online.count > 1 ? "\(online.count) friends online · Steam" : "Steam")
                     .font(.themed(size: 13, weight: .medium))
                     .foregroundStyle(Theme.text.opacity(0.7))
                     .padding(.horizontal, 4)
@@ -280,7 +296,8 @@ struct HomeSummaryView: View {
                     if music.nowPlaying != nil {
                         GuideNowPlayingCard(highlighted: false, onTap: { music.togglePlayPause() })
                     }
-                    if !downloads.activeGroups.isEmpty {
+                    // Both cards only when the panel is tall enough for them.
+                    if !downloads.activeGroups.isEmpty && (music.nowPlaying == nil || panelHeight >= 330) {
                         GuideDownloadsCard(highlighted: false, onTap: { openFirstDownload() })
                     }
                     if music.nowPlaying == nil && downloads.activeGroups.isEmpty {
