@@ -28,28 +28,49 @@ struct DuoMark: View {
     }
 }
 
-/// The header: the mark, the tabs in one glass pill, then status and your profile chip. On a
-/// narrow screen (portrait) the tabs go on a second line.
+/// The header: the mark, the tabs in one glass pill, then status and your profile chip. Tab
+/// names never shrink: when the row is too tight it first drops the battery and controller icons
+/// and the profile's name, then puts the tabs on a line of their own (scrolling if they must).
 struct ConsoleHeader: View {
     let selected: AppSection
     let profileName: String
     let controllerName: String?
+    /// Kept for callers; the header now measures for itself.
     let wide: Bool
     let onSelect: (AppSection) -> Void
     let onProfile: () -> Void
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
+        ViewThatFits(in: .horizontal) {
+            // Everything on one line.
             HStack(spacing: 16) {
                 DuoMark()
-                if wide { tabs }
-                Spacer(minLength: 8)
-                ConsoleStatus(controllerConnected: controllerName != nil)
-                ProfileChip(name: profileName, controllerName: controllerName, action: onProfile)
+                tabs
+                Spacer(minLength: 12)
+                ConsoleStatus(controllerConnected: controllerName != nil, compact: false)
+                ProfileChip(name: profileName, controllerName: controllerName, compact: false, action: onProfile)
             }
-            if !wide {
-                ScrollView(.horizontal, showsIndicators: false) { tabs }
-                    .scrollClipDisabled()
+            // One line, with less around the tabs.
+            HStack(spacing: 12) {
+                DuoMark()
+                tabs
+                Spacer(minLength: 8)
+                ConsoleStatus(controllerConnected: controllerName != nil, compact: true)
+                ProfileChip(name: profileName, controllerName: controllerName, compact: true, action: onProfile)
+            }
+            // The tabs on their own line.
+            VStack(alignment: .leading, spacing: 10) {
+                HStack(spacing: 12) {
+                    DuoMark()
+                    Spacer(minLength: 8)
+                    ConsoleStatus(controllerConnected: controllerName != nil, compact: false)
+                    ProfileChip(name: profileName, controllerName: controllerName, compact: false, action: onProfile)
+                }
+                ScrollView(.horizontal, showsIndicators: false) {
+                    tabs.padding(.vertical, 2)
+                }
+                .scrollClipDisabled()
+                .fixedSize(horizontal: false, vertical: true)
             }
         }
         .foregroundStyle(Theme.text)
@@ -61,11 +82,13 @@ struct ConsoleHeader: View {
             ForEach(AppSection.shown) { section in
                 let active = section == selected
                 Button { onSelect(section) } label: {
+                    // Same font and padding selected or not, so the row never changes width.
                     Text(section.title)
-                        .font(.themed(size: 16, weight: active ? .semibold : .medium))
-                        .foregroundStyle(active ? Theme.text : Theme.text.opacity(0.7))
+                        .font(.themed(size: 16, weight: .semibold))
+                        .foregroundStyle(active ? Theme.text : Theme.text.opacity(0.68))
                         .lineLimit(1)
-                        .padding(.horizontal, active ? 17 : 14)
+                        .fixedSize()
+                        .padding(.horizontal, 15)
                         .padding(.vertical, 8)
                         .background {
                             if active {
@@ -81,6 +104,7 @@ struct ConsoleHeader: View {
         }
         .padding(4)
         .glassEffect(Theme.glass, in: .capsule)
+        .fixedSize()
         .animation(.easeInOut(duration: 0.2), value: selected)
     }
 }
@@ -88,17 +112,23 @@ struct ConsoleHeader: View {
 /// Controller, phone battery and the time.
 struct ConsoleStatus: View {
     let controllerConnected: Bool
+    /// Just the time.
+    var compact = false
 
     var body: some View {
         TimelineView(.everyMinute) { context in
             HStack(spacing: 14) {
-                Image(systemName: controllerConnected ? "gamecontroller.fill" : "gamecontroller")
-                    .foregroundStyle(Theme.text.opacity(controllerConnected ? 1 : 0.4))
-                BatteryLabel(tick: context.date)
+                if !compact {
+                    Image(systemName: controllerConnected ? "gamecontroller.fill" : "gamecontroller")
+                        .foregroundStyle(Theme.text.opacity(controllerConnected ? 1 : 0.4))
+                    BatteryLabel(tick: context.date)
+                }
                 Text(context.date, style: .time)
                     .monospacedDigit()
             }
             .font(.themed(size: 16, weight: .semibold))
+            .lineLimit(1)
+            .fixedSize()
         }
     }
 }
@@ -107,24 +137,29 @@ struct ConsoleStatus: View {
 struct ProfileChip: View {
     let name: String
     let controllerName: String?
+    /// Just the avatar.
+    var compact = false
     let action: () -> Void
 
     var body: some View {
         Button(action: action) {
             HStack(spacing: 10) {
                 AvatarView(name: name, size: 38)
-                VStack(alignment: .leading, spacing: 0) {
-                    Text(name)
-                        .font(.themed(size: 15, weight: .semibold))
-                        .lineLimit(1)
-                    Text(controllerLine)
-                        .font(.themed(size: 12, weight: .medium))
-                        .foregroundStyle(Theme.text.opacity(0.66))
-                        .lineLimit(1)
+                if !compact {
+                    VStack(alignment: .leading, spacing: 0) {
+                        Text(name)
+                            .font(.themed(size: 15, weight: .semibold))
+                            .lineLimit(1)
+                        Text(controllerLine)
+                            .font(.themed(size: 12, weight: .medium))
+                            .foregroundStyle(Theme.text.opacity(0.66))
+                            .lineLimit(1)
+                    }
+                    .fixedSize()
                 }
             }
             .padding(.leading, 4)
-            .padding(.trailing, 16)
+            .padding(.trailing, compact ? 4 : 16)
             .padding(.vertical, 4)
             .foregroundStyle(Theme.text)
             .glassEffect(Theme.glass.interactive(), in: .capsule)

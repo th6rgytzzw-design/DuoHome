@@ -267,14 +267,17 @@ struct StoreView: View {
 
     // MARK: Pills
 
+    /// The pills always sit in a sideways scroller as wide as the screen: with room to spare the
+    /// second group sits at the right; without it, the row scrolls, and no label ever shrinks.
+    /// Room above and below keeps the focus ring and zoom from being clipped (Phase 15).
     private var pillRow: some View {
-        ViewThatFits(in: .horizontal) {
-            pillContent(spread: true)
-                .padding(.horizontal, 28)
+        GeometryReader { geo in
             ScrollViewReader { proxy in
                 ScrollView(.horizontal, showsIndicators: false) {
-                    pillContent(spread: false)
+                    pillContent(spread: true)
                         .padding(.horizontal, 28)
+                        .padding(.vertical, 8)
+                        .frame(minWidth: geo.size.width, alignment: .leading)
                 }
                 .scrollClipDisabled()
                 .onChange(of: pillFocus) { _, pill in
@@ -283,7 +286,7 @@ struct StoreView: View {
                 }
             }
         }
-        .padding(.vertical, 2)
+        .frame(height: 58)
     }
 
     private func pillContent(spread: Bool) -> some View {
@@ -313,6 +316,7 @@ struct StoreView: View {
             Label(store.title, systemImage: store.symbol)
                 .font(.themed(size: 15, weight: active ? .bold : .semibold, design: .rounded))
                 .lineLimit(1)
+                .fixedSize()
                 .padding(.horizontal, 15)
                 .padding(.vertical, 8)
                 .pill(active: active)
@@ -338,6 +342,7 @@ struct StoreView: View {
             .font(.themed(size: 15, weight: .bold, design: .rounded))
             .foregroundStyle(Theme.text)
             .lineLimit(1)
+            .fixedSize()
         }
         .buttonStyle(.glass)
         .overlay { Capsule().strokeBorder(Theme.focus, lineWidth: focused ? 2.5 : 0) }
