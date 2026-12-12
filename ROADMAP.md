@@ -594,7 +594,7 @@ The user rates movies on Letterboxd. Their own rating goes on movie pages, and a
 - **Movie pages:** "You ★★★½ ♥" after the TMDB rating in the info line, and "Watched Mar 3, 2026 (rewatch) · Letterboxd" under it. **Open on Letterboxd** next to Play (shorter label when space is tight): it tries the Letterboxd app (a universal link only), and otherwise opens a new tab in DuoHome's Browser, closing the page and switching to the Browser. With a controller, → from Play reaches it (← back), A opens, and the hint line says "→ Letterboxd".
 - **Settings › Watch › Letterboxd:** username, feed status, the import, matching, films with a rating and rated movies in your library, and Clear.
 
-## Phase 13: Store ✅ Tested on the Duo (Dec 12, 2026): everything works; two follow-ups built, waiting for their check before merging
+## Phase 13: Store ✅ Done (tested and merged, Dec 12, 2026), with its two follow-ups (bigger art, links stay in DuoHome)
 
 Asked for on Dec 11, 2026: a Store page for finding new games to play with a controller. It covers App Store games that work with controllers and fit the iPhone Duo's screen, and Steam games that play on GeForce NOW. You can browse sections (categories, sales), search, filter and sort each store by genre, rating, price and more, and open a page for each game. DuoHome doesn't sell anything: purchases happen in Apple's App Store screen or on Steam's site.
 
@@ -835,7 +835,7 @@ Asked for on Dec 12, 2026, as one phase, from the ideas after Phase 13: backup a
 
 ## Test results (Dec 10, 2026)
 
-- Phase 13 (Dec 12, 2026): the Store looked and ran right on the Duo. Two follow-ups went onto the branch: bigger Store art, and links that stay in DuoHome (Browser, not other apps).
+- Phase 13 (Dec 12, 2026): the Store looked and ran right on the Duo. Two follow-ups went onto the branch: bigger Store art, and links that stay in DuoHome (Browser, not other apps). Both checked out ("all good to go"). Merged.
 
 - Phases 11 and 12 (Dec 11, 2026): downloads in the Guide and Letterboxd worked on the Duo. HomeKit check: signed with HomeKit No, profile allows HomeKit No, HomeKit access Allowed. The sideloading tool dropped the entitlement; Smart Home waits (next: install with Impactor).
 
