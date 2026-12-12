@@ -116,16 +116,18 @@ final class ThemeStore: ObservableObject {
             UserDefaults.standard.set(previous.uuidString, forKey: Self.activeKey)
         }
         let stored = UserDefaults.standard.string(forKey: Self.activeKey).flatMap(UUID.init(uuidString:))
-        activeID = stored.flatMap { id in saved.contains { $0.id == id } ? id : nil } ?? ThemeSpec.defaultID
+        activeID = stored.flatMap { id in
+            (saved.contains { $0.id == id } || ThemeSpec.builtIn.contains { $0.id == id }) ? id : nil
+        } ?? ThemeSpec.defaultID
         ActiveTheme.set(active)
     }
 
     var active: ThemeSpec { theme(activeID) }
 
-    var all: [ThemeSpec] { [ThemeSpec.standard] + saved }
+    var all: [ThemeSpec] { ThemeSpec.builtIn + saved }
 
     func theme(_ id: UUID) -> ThemeSpec {
-        saved.first { $0.id == id } ?? .standard
+        ThemeSpec.builtIn.first { $0.id == id } ?? saved.first { $0.id == id } ?? .standard
     }
 
     var isTrying: Bool { trial.secondsLeft != nil }
@@ -202,7 +204,7 @@ final class ThemeStore: ObservableObject {
 
     /// Adds or replaces a saved theme. If it's the one on, the app redraws.
     func save(_ spec: ThemeSpec) {
-        guard !spec.isDefault else { return }
+        guard !spec.isBuiltIn else { return }
         let checked = spec.checked()
         if let index = saved.firstIndex(where: { $0.id == checked.id }) {
             saved[index] = checked
@@ -232,7 +234,7 @@ final class ThemeStore: ObservableObject {
         var copy = theme(id)
         let oldID = copy.id
         copy.id = UUID()
-        copy.name = String((copy.isDefault ? "My theme" : "\(copy.name) copy").prefix(40))
+        copy.name = String((copy.isBuiltIn ? "My theme" : "\(copy.name) copy").prefix(40))
         copy.createdAt = Date()
         if copy.hasPicture, let data = try? Data(contentsOf: Self.pictureFile(for: oldID)) {
             Self.writePicture(data, for: copy.id)
@@ -310,7 +312,7 @@ final class ThemeStore: ObservableObject {
             guard let entryData = try? JSONSerialization.data(withJSONObject: entry) else { return nil }
             return (try? decoder.decode(ThemeSpec.self, from: entryData))?.checked()
         }
-        .filter { !$0.isDefault }
+        .filter { !$0.isBuiltIn }
     }
 
     /// The active theme straight from disk, for the very first frame.
@@ -320,6 +322,7 @@ final class ThemeStore: ObservableObject {
             id = previous
         }
         guard let id, id != ThemeSpec.defaultID else { return .standard }
+        if let builtIn = ThemeSpec.builtIn.first(where: { $0.id == id }) { return builtIn }
         return loadSaved().first { $0.id == id } ?? .standard
     }
 }

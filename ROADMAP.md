@@ -739,7 +739,7 @@ Asked for on Dec 11, 2026: a Store page for finding new games to play with a con
 
 ## Phase 14: AI themes ✅ Done (tested and merged, Dec 12, 2026)
 
-Asked for on Dec 12, 2026: describe the theme you want in Settings, and DuoHome makes it. It can change how the whole app looks, and nothing can break. The Duo has Apple Intelligence, so it uses Apple's on-device model. This phase goes ahead of the backup, Steam library, play time and voice search phase, which is now Phase 15.
+Asked for on Dec 12, 2026: describe the theme you want in Settings, and DuoHome makes it. It can change how the whole app looks, and nothing can break. The Duo has Apple Intelligence, so it uses Apple's on-device model. This phase goes ahead of the backup, Steam library, play time and voice search phase, which is now Phase 16 (it moved again for the UI overhaul, Phase 15).
 
 **How it went:** built on the `phase-14` branch from `main` after Phase 13 was merged: 14a (the groundwork) first, then 14b (the theme maker). It builds on GitHub Actions. What's different from the plan is under "What changed while building".
 
@@ -773,7 +773,7 @@ Asked for on Dec 12, 2026: describe the theme you want in Settings, and DuoHome 
 - **Tried first:** every theme except the Default starts with the 15-second Keep or Go back, even ones picked from the list. If DuoHome closes during those 15 seconds, it opens on the theme from before.
 - **Always readable controls:** the Keep banner uses fixed black and white and the plain system font, and Settings uses the system's own colors, so a theme can't make either hard to read.
 - **Always a way back:** the Default theme is the first in the list, one tap away. Holding B while DuoHome opens (for up to three seconds) starts it on the Default theme, with a toast saying so.
-- **Saved:** your themes, newest first: tap to switch; touch and hold to edit, rename, duplicate, share or delete. Themes are shared as `.duotheme` files (with the wallpaper picture inside); opening one from Files or Messages adds it, and Add a theme from a file does the same from Settings. Phase 15's backups will include them.
+- **Saved:** your themes, newest first: tap to switch; touch and hold to edit, rename, duplicate, share or delete. Themes are shared as `.duotheme` files (with the wallpaper picture inside); opening one from Files or Messages adds it, and Add a theme from a file does the same from Settings. Phase 16's backups will include them.
 
 **When the model can't:** if the iPhone doesn't support Apple Intelligence, it's turned off, or its model is still downloading, Themes says which and how to fix it, and Make one by hand still works. If the model refuses a description, or is busy, DuoHome says so and suggests describing it another way. A cloud model with your own API key could come later: iOS 27's Foundation Models framework accepts cloud models such as Claude and Gemini, but that needs Xcode 27 and the build uses Xcode 26.6 today. Apple's bigger Private Cloud Compute model is only for App Store apps (the Small Business Program), so not for a sideloaded DuoHome.
 
@@ -843,36 +843,99 @@ Asked for on Dec 12, 2026: describe the theme you want in Settings, and DuoHome 
 
 </details>
 
-## Phase 15: Backup, your Steam library and friends, play time, voice search (planned, next)
+## Phase 15: Console UI overhaul ✅ Done (tested and merged, Dec 12, 2026)
 
-Asked for on Dec 12, 2026, as one phase, from the ideas after Phase 13: backup and restore, your Steam library added to Cloud in one go with Steam friends in the Guide, play time, and voice search. It was planned as Phase 14, then moved after the AI themes (now Phase 14) the same day. It uses the SteamID and Web API key from Settings › Store, so it starts from `main` once Phases 13 and 14 are merged.
+Asked for on Dec 12, 2026: a full UI overhaul before the backup phase, as if Apple made a video game console, "clean and minimalistic". The mockups are on the design canvas (https://claude.ai/artifact/Si1hYo4Ldh1WBrTaiZXEkB, the Console style page): Home (from the user's reference picture), Games, a game page, Watch, Music, Store and the Guide, approved the same day. The backup, Steam library, play time and voice search phase moves to Phase 16. Steam friends come forward into this phase, since the new Home and Guide show them.
 
-**Build order:** 15a backup first (it protects everything else), then 15b Steam library and friends, 15c play time and 15d voice search.
+**The look:**
 
-**15a: Backup and restore** (Settings › Backup)
+- **The Default theme becomes the console look:** deep navy, frosted glass cards, a white focus ring with a soft halo, and full-color art. Light gets a matching light version. The old monochrome look stays as a built-in theme, **Classic**, in Settings › Appearance › Themes. AI themes keep working: they set the same colors, fonts, corners and glass.
+- **One header row:** the DuoHome mark, the tabs in one glass pill (L2/R2), then the controller, battery, time and your profile chip. Tapping the chip opens the Guide. The + and ≡ buttons go; Add is in the Guide.
+- **Behind everything:** the theme's background with a soft glow of what's selected, instead of full-screen art. The art itself sits in cards.
+- **Tiles:** art with the name and a short line on it (bottom shade), and progress bars for movies and shows.
+- **Hints:** a plain line at the bottom, with outlined button glyphs.
 
-- **What a backup holds:** your tiles, their art and order (`library.json` and `Art/` in Documents); every setting (DuoHome's UserDefaults: shelves, appearance, sounds, Watch, Live TV, Cloud and Store); wallpapers and your background music track; Watch's library and its TMDB matches (`media-library.json`, so nothing has to be matched again), watch progress and the Letterboxd import; Live TV favorites; the Store's Wishlist and New on GeForce NOW dates; the Browser's bookmarks, home page and tabs; your themes (Phase 14); and play time (15c).
+**Screens:**
+
+- **15a Shell:** the theme colors and Classic, the header, the background, the hints, and the shared parts (hero card, side panel, tile, shortcut tile).
+- **15b Home:** a hero card for the focused item (chips, title or logo, A and X buttons) beside a side panel: **Friends Online** from Steam when it's set up, otherwise Now Playing and what's downloading. Under them, one **Continue** row with everything recent (shows, movies, games, cloud games and music, newest first), then a **shortcut** row (your last music, Live TV, Downloads, Discord, Settings, Store).
+- **15c Games:** the shelves in one pill bar (L1/R1), a box art grid (four across in landscape), and the selected game's panel (art, name, console, last played, Play, Game page). **A new game page** for library games: a big art card with Play and Manage (the editor), facts (last played, how it opens, its shelf) and more from its shelf. X opens the game page; Manage moves inside it.
+- **15d Watch:** a hero card with a **Live Now** panel (your favorite channels' current programs and the TV Guide), the rows as console tiles, and a shortcut row (Movies, Shows, Live TV, Downloads, Your ratings, Search).
+- **15e Music:** a Now Playing card with an **Up Next** panel, Recently Played, and shortcuts.
+- **15f Store:** the featured game card (Get, Wishlist, and the App Store / Steam on GeForce NOW switch), a **Price Drops** panel, the rows as console tiles, and category shortcuts.
+- **15g Guide:** one tall glass panel: your profile, Now Playing, what's downloading, friends, a Go to grid, then Discord and Settings.
+
+**Steam friends** (from Phase 16's plan): `ISteamUser/GetFriendList`, then `GetPlayerSummaries`, with the SteamID and key from Settings › Store, every minute while they're on screen. Online friends first, with what they're playing. Steam only answers if your profile lets your friends list be seen.
+
+**Not in this phase:** play time (Phase 16; until then, last played shows instead), achievements, Discord voice status, and Join buttons (Steam's join links open Steam, which DuoHome keeps links out of). Full-screen pages (search, Show all grids, movie pages, the player, Live TV's guide, Settings) keep their layouts, with the new colors.
+
+**Build order:** 15a and 15b, then 15c and 15g, then 15d, 15e and 15f, building on Actions after each step.
+
+**How it went:** all of 15a to 15g were built on the `phase-15` branch the same day, in that order, and each step built on GitHub Actions on its first try.
+
+**First Duo test (Dec 12, 2026):** everything else looked right. Two fixes went onto the branch:
+
+- **Tab names in the header got cut off sometimes:** the selected tab was drawn bolder and wider, so on some tabs the row ran out of room and squeezed the names. Now every tab has the same font and padding, names never shrink, and when the row is tight the header first drops the controller and battery icons and the profile's name, then puts the tabs on a line of their own.
+- **Watch's and the Store's pills were hidden behind the hero card** (For You · Live TV · TV Guide, All Movies · All Shows · Search, App Store · Steam on GeForce NOW…): the Duo's landscape screen is about 1148 × 808 points, a little shorter than the mockups, so the hero card's text and the side panel's rows needed more height than they had. The cards grew and spilled up over the pills and down over the first row's title. Now hero cards and side panels are always exactly the size they're given: the hero shows the longest version of its text that fits (everything; then a smaller title without the extra line; then just the title and buttons), and side panels show as many rows as fit (one to three). The pills also sit in a full-width scroller with room for the focus ring, and their labels never shrink. Watch's hero art falls back to a smaller copy if the big one doesn't load.
+
+**Second Duo test (Dec 12, 2026):** with both fixes (commit 6d4c398), everything worked: the tab names are whole, the hero cards and side panels stay clear of the pills and rows, and the rest of the checklist passed.
+
+**What changed while building:**
+
+- **Home has two rows,** Continue and the shortcuts, as in the mockup, instead of the four rows before (Continue Watching, Recently Played, Cloud and Music are all in Continue now, newest first).
+- **Home's side panel without Steam** shows Now Playing and what's downloading, with a line about adding your Steam account. With Steam set up but nobody online, it says so.
+- **Buttons don't carry controller glyphs any more;** the hint line at the bottom has them, and glyphs everywhere are outlined, like a console's.
+- **Games is a grid now,** so ↑/↓ move through it and only L1/R1 switch shelves (↑/↓ used to switch shelves too). X opens the new game page instead of the editor; Manage is on the game page (and press and hold still has it).
+- **The game page's facts** are last played, times played (DuoHome already counted launches), how it opens and its shelf. Play time comes in Phase 16. It has "More on this shelf" instead of screenshots, since library games have no screenshots.
+- **Watch's side panel** shows your favorite channels (or the first three) with what's on now, and opens Live TV or the TV Guide. Without a Live TV login it says how to add one.
+- **Music's side panel** is Recently Played (Apple Music doesn't give apps its Up Next queue). Search moved onto the Now Playing card.
+- **The Store's side panel** is your Wishlist, with price drops first ("Price Drops" when there are any).
+- **The Store's main button says Details,** not Get: A opens the game's page, where Get is.
+- **No + and ≡ buttons in the header:** Add is in Games (Y) and the Guide; the Guide opens from your profile chip or Menu.
+- **Full-screen pages** (Watch's and the Store's grids and searches, movie pages, the player, Live TV, the Browser, Smart Home and Settings) keep their layouts, with the new colors, glyphs and focus. They could get the card treatment in a later phase.
+
+**What to check on the Duo:**
+
+- **The look:** the navy background with a soft glow of what's selected; the header (mark, tab pill, controller, battery, time, profile), with every tab's name whole whichever tab is selected; L2/R2 through every tab; tapping the profile opens the Guide.
+- **Watch's and the Store's pills:** whole and unclipped, in landscape and portrait, with the focus ring on them (↑ from the first row).
+- **Home:** the hero follows the Continue row; A, X and Y on a show, a movie, a game, a cloud game and music; the side panel with and without Steam (friends online, or Now Playing and downloads); each shortcut.
+- **Games:** the grid on every shelf (box art, and icons on Native), ↑/↓/←/→, L1/R1, the selected game's panel, A to play, X for the game page, Y to add, press and hold.
+- **Game page:** Play, Manage (the editor opens, B closes it), the facts, ↓ to More on this shelf and A on one, B back to Games.
+- **Watch:** the hero card and Live Now (tap a channel, TV Guide), the rows' focus ring, Show all.
+- **Music:** the Now Playing card's controls and Search, Recently Played, the shelves and the song window.
+- **Store:** the hero card, the Wishlist panel (a game on it, a price drop if there is one), rows, the App Store / Steam switch.
+- **Guide:** the panel, icon squares and focus ring, friends online, Now Playing and downloads.
+- **Themes:** Classic brings the old colors back (on the new layout); an AI theme still restyles everything; hold B at launch still starts on Default.
+- **Portrait:** each tab turned (the side panels hide, the tabs go on a second line).
+
+## Phase 16: Backup, your Steam library, play time, voice search (planned, next)
+
+Asked for on Dec 12, 2026, as one phase, from the ideas after Phase 13: backup and restore, your Steam library added to Cloud in one go with Steam friends in the Guide, play time, and voice search. It was planned as Phase 14, then moved after the AI themes (Phase 14) the same day, and again after the UI overhaul (Phase 15). Steam friends moved into Phase 15, since the new Home and Guide show them. It uses the SteamID and Web API key from Settings › Store, so it starts from `main` once Phases 13 and 14 are merged.
+
+**Build order:** 16a backup first (it protects everything else), then 16b Steam library, 16c play time and 16d voice search.
+
+**16a: Backup and restore** (Settings › Backup)
+
+- **What a backup holds:** your tiles, their art and order (`library.json` and `Art/` in Documents); every setting (DuoHome's UserDefaults: shelves, appearance, sounds, Watch, Live TV, Cloud and Store); wallpapers and your background music track; Watch's library and its TMDB matches (`media-library.json`, so nothing has to be matched again), watch progress and the Letterboxd import; Live TV favorites; the Store's Wishlist and New on GeForce NOW dates; the Browser's bookmarks, home page and tabs; your themes (Phase 14); and play time (16c).
 - **Keys and passwords** (TorBox, TMDB, SteamGridDB, Xtream, Steam) go in only if you turn on "Include keys and passwords". The backup is then locked with a passcode you choose (AES-GCM, with the key made from the passcode by PBKDF2), since a backup file can end up anywhere.
 - **Left out:** downloaded movies and shows (too big; the backup lists them so they can be downloaded again), caches (TMDB images, the Store's caches, GeForce NOW's list), the Discord sign-in and Apple Music (both are your accounts, not DuoHome's).
 - **One file:** `DuoHome 2026-12-12.duohome`, an Apple Archive (Apple's `AppleArchive`, built into iOS) of those files with a small manifest (date, app version, what's inside). You save it where you choose in Files (iCloud Drive or On My iPhone).
 - **Automatic backups:** pick a folder in Files once, and DuoHome writes a backup there when it opens, at most once a day, keeping the last 5. This is the one that saves you when a re-sign or a reinstall wipes the app.
 - **Restore:** pick a backup, and DuoHome shows what's in it (its date, how many tiles, games with art, Watch titles and Wishlist games, and whether it has keys), then replaces its data with it and asks you to close and reopen DuoHome. Permissions on this phone (Apple Music, the microphone, HomeKit) aren't touched.
 
-**15b: Your Steam library in Cloud, and Steam friends in the Guide**
+**16b: Your Steam library in Cloud** (Steam friends are built in Phase 15)
 
 - **Add your Steam library:** in Settings › Cloud, and on the Cloud shelf (Y › Add › Your Steam library), a list of every game you own that's on GeForce NOW (your owned games matched to NVIDIA's list by Steam app ID, as the Store does), all ticked, with the ones already in Cloud marked. One press adds the rest as Cloud tiles on their Steam copy, so they start in one press, with art from SteamGridDB filling in afterwards.
 - **Keep it in sync** (a setting, off to start): games you buy later that are on GeForce NOW are added when DuoHome looks at your library (once a day), with a toast.
-- **Steam hours:** Cloud tiles show your Steam play time too (`playtime_forever`, which counts PC play), next to DuoHome's own (15c).
-- **Friends in the Guide:** a Friends section under Now Playing: online friends first, with their picture, name and status ("Playing Elden Ring", "Online", "Away"), then "N offline", folded. A on a friend playing a game that's on GeForce NOW opens that game's Store page (with Play in CloudGear); otherwise their Steam profile opens in the Browser. It refreshes every minute while the Guide is open and every 5 minutes otherwise (`ISteamUser/GetFriendList`, then `GetPlayerSummaries` for up to 100 friends a request).
-- Steam only shows your friends and what they're playing if your profile lets it (Steam › Privacy settings); the Guide says so if Steam won't answer.
+- **Steam hours:** Cloud tiles show your Steam play time too (`playtime_forever`, which counts PC play), next to DuoHome's own (16c).
 
-**15c: Play time**
+**16c: Play time**
 
 - **How it's counted:** DuoHome notes when it opens a tile (any game or app, CloudGear included) and when you come back to DuoHome; the time between is that tile's session. A session over 6 hours counts as 6 (the phone was probably locked mid-game), and one under a minute doesn't count.
 - **Where it shows:** the highlighted tile's info ("12 h played · last played yesterday", with Steam's hours for Cloud games), a **Most played** sort on Games, a **This week** card on Home (hours played and your top three), and each tile's editor (its total, with Reset play time).
-- It's kept with the tiles, so backups (15a) keep it.
+- It's kept with the tiles, so backups (16a) keep it.
 
-**15d: Voice search**
+**16d: Voice search**
 
 - **A mic key on the controller keyboard, and L3** (click the left stick) on any keyboard: Watch, Music, Store and Add search, the Browser's address bar and its text boxes.
 - While it listens, a mic glows and the words appear in the box as you say them. It stops after a short pause (or press L3 again), then search runs as usual; B cancels.
@@ -882,7 +945,6 @@ Asked for on Dec 12, 2026, as one phase, from the ideas after Phase 13: backup a
 **To check when building:**
 
 - That Apple Archive can write into a folder picked in Files (otherwise the archive is made inside DuoHome first, then copied there).
-- Whether Steam gives your own friends list to your own key when the list isn't public.
 - That on-device speech recognition works in a sideloaded copy. It should: unlike HomeKit, speech recognition needs no entitlement, only the permission.
 
 ## Work in progress

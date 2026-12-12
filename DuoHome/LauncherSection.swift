@@ -1,8 +1,9 @@
 import SwiftUI
 import UIKit
 
-/// The Games section (the launcher): shelves (All Games, Native, Cloud, Switch, PS2, Wii,
-/// GameCube; L1/R1 move between them), the selected game's details and the row of tiles.
+/// The Games section (Phase 15): the shelves in one pill bar (All Games, Native, Cloud, Switch,
+/// PS2, Wii, GameCube; L1/R1 move between them), a grid of box art, and the selected game's panel.
+/// A plays, X opens the game's page (Manage is there), Y adds.
 struct LauncherSection: View {
     @EnvironmentObject private var store: LibraryStore
     @EnvironmentObject private var controller: ControllerInput
@@ -14,6 +15,8 @@ struct LauncherSection: View {
     @State private var shelfMemory: [Int: UUID] = [:]
     @State private var launchingID: UUID?
     @State private var scrollTick = 0
+    /// How many cards a grid row has (for ↑/↓).
+    @State private var gridColumns = 4
 
     private let shelves = Shelf.allShelves
     private var shelf: Shelf { shelves[shelfIndex] }
@@ -35,42 +38,34 @@ struct LauncherSection: View {
 
     var body: some View {
         GeometryReader { geo in
-            let size = geo.size
-            let portrait = size.height > size.width
-            let short = !portrait && size.height < 460
-            let tile = portrait
-                ? size.width * 0.34
-                : min(size.height * (short ? 0.30 : 0.36), size.width * 0.17)
+            let layout = ConsoleLayout(size: geo.size)
+            let columns = layout.portrait ? 3 : (usesBoxArt ? 4 : 5)
+            let gridWidth = layout.portrait ? geo.size.width - layout.margin * 2 : layout.heroWidth
 
             VStack(alignment: .leading, spacing: 0) {
-                ShelfPills(
-                    shelves: shelves,
-                    selected: shelfIndex,
-                    showShoulderHints: controller.controllerName != nil,
-                    onSelect: { switchShelf(to: $0) }
-                )
-                Spacer(minLength: 8)
-                HeroDetails(
-                    item: selectedItem,
-                    logo: selectedItem.flatMap { store.art(for: $0, kind: .logo) },
-                    compact: short || usesBoxArt,
-                    onPlay: { if let item = selectedItem { launch(item) } },
-                    onManage: { if let item = selectedItem { manage(item) } }
-                )
-                .padding(.horizontal, 28)
-                Group {
-                    if usesBoxArt {
-                        gamesRow(height: min(tile * 1.3, size.height * 0.5))
-                    } else {
-                        tileRow(tile: tile)
+                shelfBar
+                    .padding(.horizontal, layout.margin)
+                HStack(alignment: .top, spacing: layout.gap) {
+                    grid(columns: columns, width: gridWidth)
+                        .frame(width: gridWidth)
+                    if !layout.portrait {
+                        selectedPanel
+                            .frame(width: layout.panelWidth)
+                            .padding(.top, 8)
+                            .padding(.bottom, 4)
                     }
                 }
-                .padding(.top, 10)
-                HintBar(controllerConnected: controller.controllerName != nil)
-                    .padding(.horizontal, 28)
-                    .padding(.top, 6)
+                .padding(.horizontal, layout.margin)
+                .padding(.top, 12)
+                .frame(maxHeight: .infinity, alignment: .top)
+                HintLine(hints: [("A", selectedItem?.category.isPlayable == false ? "Open" : "Play"), ("X", "Game Page"),
+                                 ("Y", "Add"), ("L1 R1", "Shelf"), ("≡", "Guide")],
+                         touchText: "Tap to select · tap again to play · touch and hold to manage",
+                         controllerConnected: controller.controllerName != nil)
+                    .frame(height: layout.hintHeight)
             }
-            .frame(width: size.width, height: size.height, alignment: .topLeading)
+            .frame(width: geo.size.width, height: geo.size.height, alignment: .topLeading)
+            .task(id: columns) { gridColumns = columns }
         }
         .onReceive(nav.sectionEvents) { handle($0) }
         .onAppear {
@@ -89,6 +84,207 @@ struct LauncherSection: View {
         .onChange(of: store.items) { _, _ in updateBackdrop() }
         .onChange(of: scenePhase) { _, phase in
             if phase == .active { scrollTick += 1 }
+        }
+    }
+
+    // MARK: Shelves
+
+    /// The shelves in one glass pill, with the count on the selected one.
+    private var shelfBar: some View {
+        HStack(spacing: 12) {
+            ScrollViewReader { proxy in
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: 2) {
+                        ForEach(shelves.indices, id: \.self) { i in
+                            let active = i == shelfIndex
+                            Button { switchShelf(to: i) } label: {
+                                Text(active ? "\(shelves[i].title) · \(visible.count)" : shelves[i].title)
+                                    .font(.themed(size: 14, weight: active ? .semibold : .medium))
+                                    .foregroundStyle(active ? Theme.text : Theme.text.opacity(0.7))
+                                    .padding(.horizontal, active ? 14 : 12)
+                                    .padding(.vertical, 7)
+                                    .background {
+                                        if active { Capsule().fill(Theme.text.opacity(0.18)) }
+                                    }
+                                    .contentShape(Capsule())
+                            }
+                            .buttonStyle(.plain)
+                            .id(i)
+                        }
+                    }
+                    .padding(4)
+                    .glassEffect(Theme.glass, in: .capsule)
+                }
+                .scrollClipDisabled()
+                .fixedSize(horizontal: false, vertical: true)
+                .onChange(of: shelfIndex) { _, index in
+                    withAnimation(.easeInOut(duration: 0.25)) { proxy.scrollTo(index, anchor: .center) }
+                }
+            }
+            if controller.controllerName != nil {
+                Text("L1 / R1")
+                    .font(.themed(size: 13, weight: .medium))
+                    .foregroundStyle(Theme.text.opacity(0.6))
+                    .fixedSize()
+            }
+        }
+        .foregroundStyle(Theme.text)
+        .animation(.easeInOut(duration: 0.2), value: shelfIndex)
+    }
+
+    // MARK: Grid
+
+    private func grid(columns: Int, width: CGFloat) -> some View {
+        let list = visible
+        let currentID = selectedItem?.id
+        let spacing: CGFloat = 16
+        let cardWidth = (width - spacing * CGFloat(columns - 1)) / CGFloat(columns)
+        let cardHeight = usesBoxArt ? cardWidth * 4 / 3 : cardWidth
+        return ScrollViewReader { proxy in
+            ScrollView(.vertical, showsIndicators: false) {
+                LazyVGrid(columns: Array(repeating: GridItem(.fixed(cardWidth), spacing: spacing), count: columns),
+                          alignment: .leading, spacing: spacing) {
+                    ForEach(list) { item in
+                        gameCard(item, width: cardWidth, height: cardHeight,
+                                 selected: item.id == currentID, launching: item.id == launchingID)
+                            .id(item.id)
+                            .onTapGesture { tap(item) }
+                            .contextMenu {
+                                Button { nav.openGamePage(item.id) } label: { Label("Game Page", systemImage: "info.circle") }
+                                Button { manage(item) } label: { Label("Manage", systemImage: "slider.horizontal.3") }
+                                Button(role: .destructive) { store.delete(item.id) } label: {
+                                    Label("Remove", systemImage: "trash")
+                                }
+                            }
+                    }
+                }
+                .padding(.vertical, 8)
+            }
+            .scrollClipDisabled()
+            .overlay(alignment: .topLeading) {
+                if list.isEmpty { EmptyShelfView(message: emptyMessage).padding(.top, 8) }
+            }
+            .onAppear { scroll(proxy, animated: false) }
+            .onChange(of: selectedID) { _, _ in scroll(proxy, animated: true) }
+            .onChange(of: shelfIndex) { _, _ in scroll(proxy, animated: false) }
+            .onChange(of: scrollTick) { _, _ in scroll(proxy, animated: true) }
+        }
+    }
+
+    /// A grid card: box art (or an app's icon on a blurred copy of itself) with the name on it.
+    private func gameCard(_ item: LauncherItem, width: CGFloat, height: CGFloat, selected: Bool, launching: Bool) -> some View {
+        let box = store.art(for: item, kind: .box)
+        let art = usesBoxArt ? (box ?? store.art(for: item, kind: .tile)) : store.tileImage(for: item)
+        let isIcon = usesBoxArt ? box == nil : true
+        return ConsoleTile(title: item.name, subtitle: cardLine(item), focused: selected, launching: launching,
+                           width: width, height: height) {
+            if let art, isIcon {
+                ZStack {
+                    Color.clear.overlay {
+                        Image(uiImage: art).resizable().scaledToFill().blur(radius: 18).opacity(0.55)
+                    }
+                    Image(uiImage: art)
+                        .resizable()
+                        .scaledToFit()
+                        .frame(width: width * 0.5, height: width * 0.5)
+                        .clipShape(RoundedRectangle(cornerRadius: width * 0.11, style: .continuous))
+                        .shadow(color: Theme.shadow.opacity(0.3), radius: 6, y: 3)
+                        .offset(y: -height * 0.08)
+                }
+            } else {
+                TileArt(image: art, symbol: item.category.symbol)
+            }
+        }
+    }
+
+    private func cardLine(_ item: LauncherItem) -> String {
+        let kind = item.category == .cloud ? "Cloud" : (item.console?.title ?? item.category.singular)
+        guard let last = item.lastLaunched else { return kind }
+        return "\(kind) · \(last.formatted(.relative(presentation: .named)))"
+    }
+
+    // MARK: Selected game
+
+    @ViewBuilder
+    private var selectedPanel: some View {
+        if let item = selectedItem {
+            VStack(alignment: .leading, spacing: 14) {
+                TileArt(image: store.backdropImage(for: item) ?? store.art(for: item, kind: .box), symbol: item.category.symbol)
+                    .frame(maxWidth: .infinity)
+                    .frame(height: 132)
+                    .background(Theme.tile)
+                    .clipShape(RoundedRectangle(cornerRadius: Theme.radius(18), style: .continuous))
+                    .overlay {
+                        RoundedRectangle(cornerRadius: Theme.radius(18), style: .continuous)
+                            .strokeBorder(Theme.text.opacity(0.12), lineWidth: 1)
+                    }
+                    .id(item.id)
+                VStack(alignment: .leading, spacing: 5) {
+                    Text(item.name.uppercased())
+                        .font(.themed(size: 22, weight: .heavy))
+                        .lineLimit(2)
+                        .minimumScaleFactor(0.7)
+                    Text(panelLine(item))
+                        .font(.themed(size: 14, weight: .medium))
+                        .foregroundStyle(Theme.text.opacity(0.7))
+                        .lineLimit(2)
+                }
+                HStack(spacing: 8) {
+                    panelFact("Last played", item.lastLaunched.map { $0.formatted(.relative(presentation: .named)) } ?? "Not yet")
+                    panelFact("Played", item.launchCount == 1 ? "Once" : "\(item.launchCount) times")
+                }
+                Spacer(minLength: 0)
+                Button { launch(item) } label: {
+                    Label(item.category.isPlayable ? "Play" : "Open", systemImage: "play.fill")
+                        .font(.themed(size: 16, weight: .semibold))
+                        .foregroundStyle(Theme.onProminent)
+                        .frame(maxWidth: .infinity)
+                        .frame(height: 46)
+                        .background(Capsule().fill(Theme.prominent))
+                }
+                .buttonStyle(.plain)
+                Button { nav.openGamePage(item.id) } label: {
+                    Text("Game Page")
+                        .font(.themed(size: 16, weight: .semibold))
+                        .foregroundStyle(Theme.text)
+                        .frame(maxWidth: .infinity)
+                        .frame(height: 46)
+                        .glassEffect(Theme.glass.interactive(), in: .capsule)
+                }
+                .buttonStyle(.plain)
+            }
+            .padding(16)
+            .frame(maxHeight: .infinity, alignment: .top)
+            .foregroundStyle(Theme.text)
+            .glassEffect(Theme.glass, in: .rect(cornerRadius: Theme.radius(26)))
+        } else {
+            Color.clear
+        }
+    }
+
+    private func panelLine(_ item: LauncherItem) -> String {
+        if item.method == .cloudGear { return CloudGear.routeDescription(for: item) }
+        if item.category == .cloud { return "GeForce NOW" }
+        if let console = item.console { return console.title }
+        return item.category.singular
+    }
+
+    private func panelFact(_ label: String, _ value: String) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(label)
+                .font(.themed(size: 12, weight: .medium))
+                .foregroundStyle(Theme.text.opacity(0.66))
+            Text(value)
+                .font(.themed(size: 16, weight: .bold))
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
+        }
+        .padding(.horizontal, 12)
+        .padding(.vertical, 10)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background {
+            RoundedRectangle(cornerRadius: Theme.radius(14), style: .continuous)
+                .fill(Theme.text.opacity(0.06))
         }
     }
 
@@ -113,47 +309,6 @@ struct LauncherSection: View {
         )
     }
 
-    // MARK: Tile row
-
-    private func tileRow(tile: CGFloat) -> some View {
-        let list = visible
-        let currentID = selectedItem?.id
-        return ScrollViewReader { proxy in
-            ScrollView(.horizontal, showsIndicators: false) {
-                LazyHStack(spacing: tile * 0.12) {
-                    ForEach(list) { item in
-                        TileView(
-                            item: item,
-                            art: store.tileImage(for: item),
-                            size: tile,
-                            selected: item.id == currentID,
-                            launching: item.id == launchingID
-                        )
-                        .id(item.id)
-                        .onTapGesture { tap(item) }
-                        .contextMenu {
-                            Button { manage(item) } label: { Label("Manage", systemImage: "slider.horizontal.3") }
-                            Button(role: .destructive) { store.delete(item.id) } label: {
-                                Label("Remove", systemImage: "trash")
-                            }
-                        }
-                    }
-                }
-                .padding(.horizontal, 28)
-                .padding(.vertical, tile * 0.1)
-            }
-            .scrollClipDisabled()
-            .frame(height: tile * 1.2)
-            .overlay(alignment: .leading) {
-                if list.isEmpty { EmptyShelfView(message: emptyMessage).padding(.leading, 28) }
-            }
-            .onAppear { scroll(proxy, animated: false) }
-            .onChange(of: selectedID) { _, _ in scroll(proxy, animated: true) }
-            .onChange(of: shelfIndex) { _, _ in scroll(proxy, animated: false) }
-            .onChange(of: scrollTick) { _, _ in scroll(proxy, animated: true) }
-        }
-    }
-
     /// What an empty shelf says.
     private var emptyMessage: String {
         switch shelf {
@@ -163,55 +318,9 @@ struct LauncherSection: View {
         }
     }
 
-    // MARK: Games shelf
-
-    /// Box art cards with the console and last-played date underneath.
-    private func gamesRow(height: CGFloat) -> some View {
-        let list = visible
-        let currentID = selectedItem?.id
-        let cardHeight = max(height - 40, 120)
-        let cardWidth = cardHeight * 2 / 3
-        return ScrollViewReader { proxy in
-            ScrollView(.horizontal, showsIndicators: false) {
-                LazyHStack(alignment: .top, spacing: cardWidth * 0.14) {
-                    ForEach(list) { item in
-                        let box = store.art(for: item, kind: .box)
-                        GameBoxCard(
-                            item: item,
-                            art: box ?? store.art(for: item, kind: .tile),
-                            artIsIcon: box == nil,
-                            width: cardWidth,
-                            selected: item.id == currentID,
-                            launching: item.id == launchingID
-                        )
-                        .id(item.id)
-                        .onTapGesture { tap(item) }
-                        .contextMenu {
-                            Button { manage(item) } label: { Label("Manage", systemImage: "slider.horizontal.3") }
-                            Button(role: .destructive) { store.delete(item.id) } label: {
-                                Label("Remove", systemImage: "trash")
-                            }
-                        }
-                    }
-                }
-                .padding(.horizontal, 28)
-                .padding(.vertical, cardHeight * 0.06)
-            }
-            .scrollClipDisabled()
-            .frame(height: height)
-            .overlay(alignment: .leading) {
-                if list.isEmpty { EmptyShelfView(message: emptyMessage).padding(.leading, 28) }
-            }
-            .onAppear { scroll(proxy, animated: false) }
-            .onChange(of: selectedID) { _, _ in scroll(proxy, animated: true) }
-            .onChange(of: shelfIndex) { _, _ in scroll(proxy, animated: false) }
-            .onChange(of: scrollTick) { _, _ in scroll(proxy, animated: true) }
-        }
-    }
-
     private func scroll(_ proxy: ScrollViewProxy, animated: Bool) {
         guard let id = selectedItem?.id else { return }
-        let anchor = UnitPoint(x: 0.04, y: 0.5)
+        let anchor = UnitPoint(x: 0.5, y: 0.3)
         if animated {
             withAnimation(.spring(response: 0.32, dampingFraction: 0.86)) {
                 proxy.scrollTo(id, anchor: anchor)
@@ -227,10 +336,12 @@ struct LauncherSection: View {
         switch button {
         case .left: move(by: -1)
         case .right: move(by: 1)
-        case .up, .l1: switchShelf(by: -1)
-        case .down, .r1: switchShelf(by: 1)
+        case .up: move(by: -gridColumns)
+        case .down: move(by: gridColumns)
+        case .l1: switchShelf(by: -1)
+        case .r1: switchShelf(by: 1)
         case .a: if let item = selectedItem { launch(item) }
-        case .x: if let item = selectedItem { manage(item) }
+        case .x: if let item = selectedItem { nav.openGamePage(item.id) }
         case .y: startAdding()
         default: break
         }
@@ -248,6 +359,16 @@ struct LauncherSection: View {
     private func move(by delta: Int) {
         let list = visible
         guard let i = selectedIndex, !list.isEmpty else { return }
+        // Up and down move a row; past the first or last row they stay put.
+        if abs(delta) > 1, !list.indices.contains(i + delta) {
+            if delta > 0, i / max(gridColumns, 1) < (list.count - 1) / max(gridColumns, 1) {
+                selectedID = list[list.count - 1].id
+                Haptics.tick()
+            } else {
+                Haptics.bump()
+            }
+            return
+        }
         let next = min(max(i + delta, 0), list.count - 1)
         if next != i {
             selectedID = list[next].id
@@ -299,7 +420,7 @@ struct LauncherSection: View {
                 selectedID = item.id
                 scrollTick += 1
             } else {
-                nav.showToast("Couldn't open \(item.name). Press X to check how it opens.")
+                nav.showToast("Couldn't open \(item.name). Check how it opens in its Game Page (X › Manage).")
             }
         }
     }

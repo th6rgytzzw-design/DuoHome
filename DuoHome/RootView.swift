@@ -53,22 +53,16 @@ struct RootView: View {
             ZStack(alignment: .topLeading) {
                 VStack(alignment: .leading, spacing: 0) {
                     if !chromeHidden {
-                        VStack(alignment: .leading, spacing: 0) {
-                            HeaderBar(
-                                profileName: profileName,
-                                controllerName: controller.controllerName,
-                                showMiniPlayer: size.width > 680,
-                                onAdd: { addTile() },
-                                onGuide: { openGuide() }
-                            )
-                            SectionTabs(
-                                selected: nav.section,
-                                showTriggerHints: controller.controllerName != nil,
-                                onSelect: { switchSection(to: $0) }
-                            )
-                            .padding(.top, 10)
-                        }
-                        .padding(.bottom, 10)
+                        ConsoleHeader(
+                            selected: nav.section,
+                            profileName: profileName,
+                            controllerName: controller.controllerName,
+                            wide: size.width >= 900,
+                            onSelect: { switchSection(to: $0) },
+                            onProfile: { openGuide() }
+                        )
+                        .padding(.top, 4)
+                        .padding(.bottom, 14)
                         .transition(.move(edge: .top).combined(with: .opacity))
                     }
                     Group {
@@ -97,7 +91,7 @@ struct RootView: View {
                 }
 
                 if nav.showGuide {
-                    Theme.veil.opacity(0.35)
+                    Theme.veil.opacity(0.5)
                         .ignoresSafeArea()
                         .onTapGesture { closeGuide() }
                         .transition(.opacity)
@@ -113,8 +107,8 @@ struct RootView: View {
                             }
                         }
                     )
-                    .frame(width: portrait ? size.width * 0.84 : min(400, size.width * 0.42))
-                    .padding(14)
+                    .frame(width: portrait ? size.width * 0.84 : min(430, size.width * 0.42))
+                    .padding(18)
                     .transition(.move(edge: .leading).combined(with: .opacity))
                 }
 
@@ -171,6 +165,14 @@ struct RootView: View {
                         .frame(width: size.width, height: size.height)
                         .transition(.opacity)
                         .zIndex(2)
+                }
+
+                if let gameID = nav.gamePage {
+                    GamePageView(itemID: gameID)
+                        .id(gameID)
+                        .frame(width: size.width, height: size.height)
+                        .transition(.opacity)
+                        .zIndex(2.5)
                 }
 
                 if let route = nav.storeGame {
@@ -235,6 +237,7 @@ struct RootView: View {
             nav.storeGame = nil
             nav.storeGrid = nil
             nav.showStoreSearch = false
+            nav.gamePage = nil
             browser.newTab(url: url)
             switchSection(to: .browser)
         }
@@ -345,6 +348,11 @@ struct RootView: View {
         }
 
         // A Store game page takes every press.
+        if nav.gamePage != nil {
+            nav.gamePageEvents.send(button)
+            return
+        }
+
         if nav.storeGame != nil {
             nav.storeGameEvents.send(button)
             return

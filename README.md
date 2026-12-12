@@ -35,7 +35,7 @@ Sideload `DuoHome.ipa` the same way you install your other apps (Sideloadly, Sid
 
 ## 3. Add your apps and games
 
-Your tiles live in the **Games** tab, on shelves you move between with **L1/R1** (or ↑/↓):
+Your tiles live in the **Games** tab: a grid of box art (↑/↓/←/→), on shelves you move between with **L1/R1**. The selected game's panel shows its art, when you last played it and how many times, with **Play** and **Game Page**. **X** opens its **Game Page**: big art, Play, **Manage** (edit the tile), a few facts and more from its shelf.
 
 | Shelf | What's on it |
 |---|---|
@@ -46,9 +46,9 @@ Your tiles live in the **Games** tab, on shelves you move between with **L1/R1**
 | **PS2** | PS2 games (RewindBox) |
 | **Wii** / **GameCube** | Wii and GameCube games (RewindBox) |
 
-A tile's shelf comes from its console: a RewindBox game goes on the shelf for the console you picked when you added it, and any other game moves to a console's shelf once you set its **Console** (press **X** on it). RewindBox games for other consoles (DS, 3DS, PSP, PS3) show in All Games.
+A tile's shelf comes from its console: a RewindBox game goes on the shelf for the console you picked when you added it, and any other game moves to a console's shelf once you set its **Console** (Game Page › Manage). RewindBox games for other consoles (DS, 3DS, PSP, PS3) show in All Games.
 
-Press **Y** on a shelf (or tap **+**, or Guide › Add to library) to open the **Add** screen, aimed at that shelf. Type with the controller keyboard or tap the search field for the iOS keyboard, and switch tabs with **L2/R2**:
+Press **Y** on a shelf (or Guide › Add to library) to open the **Add** screen, aimed at that shelf. Type with the controller keyboard or tap the search field for the iOS keyboard, and switch tabs with **L2/R2**:
 
 - **App Store:** search the store and press **A** to add an app. It's added with its real icon and its bundle ID, so it opens instantly with no shortcut. Games get box art automatically (see Artwork).
 - **Installed:** every app on your iPhone, sideloaded ones included. Opened from the **Switch** shelf, apps you add here (your nx2apple games) go on Switch. If iOS won't let DuoHome list your apps, this tab says so; use App Store search or add a tile by hand.
@@ -57,7 +57,7 @@ Press **Y** on a shelf (or tap **+**, or Guide › Add to library) to open the *
 
 Press **Y** on a result to change which shelf it goes on (or press and hold it), and **View (⧉)** or the pencil button to add a tile by hand.
 
-Each tile opens its app one of four ways. Change it by editing the tile (X button, or press and hold the tile).
+Each tile opens its app one of four ways. Change it by editing the tile (Game Page › Manage, or press and hold the tile).
 
 | Method | How it works | Use it for |
 |---|---|---|
@@ -105,14 +105,14 @@ Then switch the tile to **URL scheme** with `kodiduo://`. The app opens instantl
 
 ## Home
 
-**Home** is a summary of what you've been up to, in up to four rows:
+**Home** is a summary of what you've been up to, laid out like a console's home screen:
 
-- **Continue Watching & Recently Added:** half-watched movies and shows' next episodes first, then the newest titles in Watch.
-- **Recently Played:** your games and emulators, most recent first (or all your games A–Z until you've played one).
-- **Recent Cloud Games:** your GeForce NOW games, most recent first.
-- **Recently Played Music:** albums and playlists you've played lately in Apple Music.
+- **The hero card:** the selected item, big, with its art, what it is ("Continue Playing · Cloud", "Continue Watching · TV Show"), and its buttons: Resume or Play, and More Info (or All Games, Cloud Games, Music).
+- **Beside it:** **Friends Online** from Steam (who's online and what they're playing), once your SteamID and Web API key are in Settings › Store and your friends list is public on Steam. Without that, the panel shows what's playing in Apple Music and what's downloading.
+- **Continue:** one row of everything recent, newest first: shows and movies you're partway through (with progress bars), a few new titles, games and cloud games you've played, and music you've played. Each tile has its name and a short line on the art.
+- **Shortcuts:** your last playlist or album (A plays it), Live TV, Downloads, Discord, Settings and the Store.
 
-↑/↓ move between rows. **A** plays or opens the selected item right there: it resumes a show, opens a new movie's page, launches a game or starts an album. **Y** plays a movie or show straight away. **X** opens a movie's or show's page (**Details**); on a game it jumps to Games (on the Cloud shelf for a cloud game), on an album to Music. The hint bar at the bottom always says what A, Y and X do for the selected item.
+↑/↓ move between the two rows. **A** plays or opens the selected item: it resumes a show, opens a new movie's page, launches a game or starts an album. **Y** plays a movie or show straight away. **X** opens a movie's or show's page (**More Info**); on a game it jumps to Games (on the Cloud shelf for a cloud game), on music to Music. The hint line at the bottom always says what A, X and Y do.
 
 ## Cloud (GeForce NOW in CloudGear)
 
@@ -124,7 +124,7 @@ The **Cloud** shelf in Games holds your GeForce NOW games. They play in **CloudG
 
 How it works: CloudGear opens web addresses given as `cloudgear://open?url=…`, and GeForce NOW starts a game from an address with the ID of the **store copy** you play (Steam, Epic…) and the game's **game-id**.
 
-- **Store:** the copy you own has to be the one DuoHome launches. It's filled in from NVIDIA's list when you add a game; for a game on several stores, **Settings › Cloud › Store to pick first** decides (Steam by default). To change one game, press **X** on it and pick its **Store**. The hero shows which store a game uses ("GeForce NOW · Steam").
+- **Store:** the copy you own has to be the one DuoHome launches. It's filled in from NVIDIA's list when you add a game; for a game on several stores, **Settings › Cloud › Store to pick first** decides (Steam by default). To change one game, open its Game Page (**X**) › **Manage** and pick its **Store**. The game's panel and page show which store it uses ("Cloud · Steam").
 - **That's enough for most games:** the store copy alone starts the game (tested with a Steam game). A game with its GeForce NOW link pasted in (**X** › "GeForce NOW game link", from the game's page; it has `game-id=` in it) uses the full link instead.
 - **Other stores are a work in progress.** Steam games start in one press. EA app games (Apex Legends) and Xbox / PC Game Pass games (Hollow Knight; NVIDIA's list has no Xbox copies) don't start yet. For those, set the game's Quick Launch link (**X**) to `cloudgear://` so it just opens CloudGear, and pick its Quick Launch bookmark there. The roadmap's Work in progress lists what's still to try.
 - **Quick Launch link** (in **X**): a `cloudgear://` link or any web address, opened in CloudGear. It wins over the rest.
@@ -132,7 +132,7 @@ How it works: CloudGear opens web addresses given as `cloudgear://open?url=…`,
 
 **Settings › Cloud** has the link every game uses (with a button to put the direct-launch link back if you change it), where the game IDs came from, a **link tester** with the forms tried while finding it, **Find CloudGear's URL schemes**, **Try a link**, and CloudGear's **bundle ID** (`com.bitwise.CloudGear`).
 
-Cloud games also show in All Games. Press and hold one, or press **X**, to edit or remove it.
+Cloud games also show in All Games. Press and hold one, or open its Game Page (**X**) › Manage, to edit or remove it.
 
 ## Store
 
@@ -320,11 +320,11 @@ The first time you open it, iOS asks to let DuoHome use your Home data.
 
 ## Look and feel
 
-Out of the box DuoHome is monochrome: graphite and white in Dark, paper and ink in Light, with neutral Liquid Glass and plain tiles. Cover art, posters and album art keep their color; the big backdrop art behind each tab is toned down so it doesn't compete with the interface. Themes can change all of that.
+DuoHome looks like a game console's home screen (Phase 15): deep navy, frosted glass cards, full-color art inside them, and a white focus ring with a soft halo. One header row has the DuoHome mark, the tabs in one glass pill (L2/R2), the controller, battery and time, and your profile (tap it for the Guide). Each tab has a big hero card for what's selected, with a side panel beside it (friends, Live Now, Recently Played, the Wishlist), and tiles with their names on the art. Behind everything is a soft glow of what's selected, and a plain hint line sits at the bottom. The first look (monochrome, with muted art) is the **Classic** theme. Themes can change all of it.
 
 **Settings › Appearance, themes and wallpaper:**
 
-- **Themes:** describe a look ("rainy neon city", "Game Boy green") and Apple Intelligence makes it on the iPhone, or tap **Surprise me**. A theme sets the colors, how colorful artwork is, the font, weight and text size, how round corners are, the glass (frosted, clear or tinted), how much the focused card grows, and the wallpaper (yours, a built-in pattern in the theme's colors, or a picture made in Image Playground). Preview it, **Try again**, change one thing with another line, or edit every setting by hand. **Try it on** shows it on the real screens for 15 seconds: **A** keeps it, **B** goes back. Text is always kept readable (colors are moved until they pass the WCAG contrast levels). Your themes are saved in a list, and can be shared as `.duotheme` files. **If a theme ever gets in the way, hold B while DuoHome opens** and it starts on the Default theme. Without Apple Intelligence, Make one by hand still works.
+- **Themes:** Default (the console look) and Classic come with DuoHome. Or describe a look ("rainy neon city", "Game Boy green") and Apple Intelligence makes it on the iPhone, or tap **Surprise me**. A theme sets the colors, how colorful artwork is, the font, weight and text size, how round corners are, the glass (frosted, clear or tinted), how much the focused card grows, and the wallpaper (yours, a built-in pattern in the theme's colors, or a picture made in Image Playground). Preview it, **Try again**, change one thing with another line, or edit every setting by hand. **Try it on** shows it on the real screens for 15 seconds: **A** keeps it, **B** goes back. Text is always kept readable (colors are moved until they pass the WCAG contrast levels). Your themes are saved in a list, and can be shared as `.duotheme` files. **If a theme ever gets in the way, hold B while DuoHome opens** and it starts on the Default theme. Without Apple Intelligence, Make one by hand still works.
 - **Light and Dark:** Light, Dark or Match System. Themes made for only Dark or only Light keep DuoHome in that appearance while they're on. Videos always play on black.
 - **Wallpaper:** pick one of six built-in abstract wallpapers (Graphite, Silk, Contours, Dunes, Dots, Rays) or a photo from Photos, then set **Blur** and **Dim**. Use one wallpaper for everything, or one per tab. It shows behind Home and Games when there's no cover art, behind Music when nothing is playing, behind Watch until a title's art loads, and around the Browser.
 
@@ -388,19 +388,19 @@ Press **Menu** to open the Guide, then choose **Discord**. It opens Discord's ow
 | D-pad / left stick | Move (hold to scroll) |
 | A | Open |
 | B | Close menus (in the Browser: back a page, or hold it to go Home) |
-| X | Manage the selected tile (Games); on Home, a movie's page (Details) or the game's or album's tab; on a movie or show page, download |
+| X | A game's page (Games; Manage is there); on Home, a movie's page (More Info) or the game's or album's tab; on a movie or show page, download |
 | Y | Add, in Games, aimed at the shelf (App Store, installed apps, emulator games, GeForce NOW games); play, on a movie or show in Home; favorite, on a live channel; Wishlist, in the Store |
-| L1 / R1 (or up / down) | Switch shelf in Games: All Games · Native · Cloud · Switch · PS2 · Wii · GameCube; in the Store, App Store · Steam on GeForce NOW; in Smart Home, Scenes · rooms · Cameras |
+| L1 / R1 | Switch shelf in Games: All Games · Native · Cloud · Switch · PS2 · Wii · GameCube (↑/↓ move through the grid); in the Store, App Store · Steam on GeForce NOW; in Smart Home, Scenes · rooms · Cameras |
 | L2 / R2 | Switch tabs: Home · Games · Store · Watch · Music · Smart Home (when HomeKit works) · Browser (in the Browser, L2/R2 click; use Menu) |
 | ← / → | In Smart Home, dim the highlighted light; on a movie page, → from Play reaches Open on Letterboxd |
 | Right stick | Scroll a movie's, show's or Store game's page (and the Browser) |
 | Right stick click | Search Watch, Music or the Store; change the layout in the quad box |
 | ↑ from the top (Store) | The Store pills: App Store · Steam on GeForce NOW · Search · Wishlist |
 | ↑ from the top (Watch) | The Watch pills: For You · Live TV · TV Guide · All Movies · All Shows · Search |
-| Menu (≡) | Guide: downloads in progress, Now Playing, tabs, Discord, recently played, add, settings |
+| Menu (≡) | Guide: downloads in progress, Now Playing, Steam friends online, tabs, Discord, recently played, add, settings (or tap your profile at the top right) |
 | View (⧉) | Settings |
 
-Touch works too: tap to select, tap again to open, and press and hold to manage.
+Touch works too: tap to select, tap again to open, and press and hold for Game Page, Manage and Remove.
 
 In Games, the **All** shelf sorts by recently played, so whatever you played last is first when you come back. Settings has library backup export and import. Sideloaded apps can get wiped when you reinstall, so export now and then.
 
@@ -423,6 +423,7 @@ DuoHome/
   Browser/                   The Browser tab: tabs, controller cursor, page script, menus, address bar
   Components.swift           Liquid Glass header, shelves, hero details, tiles, hints, backdrop
   Theme.swift                Every color, font, corner, glass and focus zoom (from the active theme), Light / Dark / Match System, pill and button styles
+  Console/                   The console look's shared parts (header, hero card, side panel, tiles, shortcuts, hint line, focus), Steam friends, and library game pages
   Themes/                    Themes: the theme model and readability check (ThemeSpec), saved themes, trying one out and the hold-B safe start (ThemeStore), the Apple Intelligence theme maker (ThemeMaker), .duotheme files, the Keep banner and previews, Settings › Themes and the editor
   Wallpaper.swift            Wallpaper settings, built-in abstract wallpapers, blur and dim
   AppearanceSettingsView.swift  Settings › Appearance, themes and wallpaper

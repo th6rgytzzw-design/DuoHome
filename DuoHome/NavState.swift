@@ -83,6 +83,8 @@ final class NavState: ObservableObject {
     @Published var showStoreSearch = false
     /// A Store game page, on top of everything else.
     @Published var storeGame: StoreGameRoute?
+    /// A library game's page (Phase 15), by tile ID.
+    @Published var gamePage: UUID?
 
     /// Controller presses meant for the visible section (the root keeps L2/R2, Menu and View).
     let sectionEvents = PassthroughSubject<PadButton, Never>()
@@ -92,6 +94,8 @@ final class NavState: ObservableObject {
     let liveEvents = PassthroughSubject<PadButton, Never>()
     /// Every controller press while a Store game page is open.
     let storeGameEvents = PassthroughSubject<PadButton, Never>()
+    /// Every controller press while a library game's page is open.
+    let gamePageEvents = PassthroughSubject<PadButton, Never>()
 
     private var toastTask: Task<Void, Never>?
 
@@ -101,6 +105,12 @@ final class NavState: ObservableObject {
     var isOverlayOpen: Bool {
         showMediaSearch || showMusicSearch || showAddApps || mediaGrid != nil || cameraViewer != nil
             || showStoreSearch || storeGrid != nil
+    }
+
+    /// A library game's page.
+    func openGamePage(_ id: UUID) {
+        Haptics.select()
+        withAnimation(.easeInOut(duration: 0.2)) { gamePage = id }
     }
 
     /// A Store game's page.

@@ -2,11 +2,13 @@ import MediaPlayer
 import SwiftUI
 import UIKit
 
-/// Home: a summary of what you've been up to, in up to four rows: recent movies and TV
-/// (Continue Watching, then recently added), recently played games, recent cloud games and
-/// recently played music.
-/// A plays or opens the focused item right here. X opens a movie's or show's page (Details);
-/// on a game it jumps to Games (on the Cloud shelf for a cloud game), on an album to Music.
+/// Home (Phase 15, the console look): a hero card for the focused item beside a side panel
+/// (Steam friends online, or what's playing and downloading), then one Continue row with
+/// everything recent (shows, movies, games, cloud games and music, newest first) and a row of
+/// shortcuts.
+/// A plays or opens the focused item. X opens a movie's or show's page (Details); on a game it
+/// jumps to Games (on the Cloud shelf for a cloud game), on music to Music. Y plays a movie or
+/// show straight away.
 struct HomeSummaryView: View {
     @EnvironmentObject private var store: LibraryStore
     @EnvironmentObject private var media: MediaLibrary
@@ -14,138 +16,125 @@ struct HomeSummaryView: View {
     @EnvironmentObject private var nav: NavState
     @EnvironmentObject private var controller: ControllerInput
     @Environment(\.scenePhase) private var scenePhase
+    @ObservedObject private var friends = SteamFriends.shared
+    @ObservedObject private var downloads = Downloads.shared
 
-    @State private var focusedRowID: HomeRowID = .watch
-    @State private var columns: [HomeRowID: Int] = [:]
+    /// 0: the Continue row, 1: the shortcuts.
+    @State private var focusedRow = 0
+    @State private var continueIndex = 0
+    @State private var shortcutIndex = 0
     @State private var launchingID: UUID?
+    /// The side panel's height, for how many friends fit.
+    @State private var panelHeight: CGFloat = 300
 
     var body: some View {
-        let rows = homeRows
-        let current = rowIndex(in: rows)
-        let focused = focusedEntry(in: rows)
+        let entries = continueEntries
+        let shortcuts = HomeShortcut.all
+        let focused = entries.indices.contains(clampedContinue(entries)) ? entries[clampedContinue(entries)] : nil
 
         GeometryReader { geo in
-            let size = geo.size
-            let portrait = size.height > size.width
-            let compact = !portrait && size.height < 460
-            let heroHeight = size.height * (portrait ? 0.3 : (compact ? 0.3 : 0.36))
-            let hintsHeight: CGFloat = 44
-            let listHeight = max(size.height - heroHeight - hintsHeight, 120)
-            let metrics = HomeRowMetrics(listHeight: listHeight, width: size.width, portrait: portrait)
+            let layout = ConsoleLayout(size: geo.size)
 
-            if rows.isEmpty {
+            if entries.isEmpty {
                 WelcomeCard(onGo: { go(to: $0) })
-                    .padding(.horizontal, 28)
+                    .padding(.horizontal, layout.margin)
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             } else {
                 VStack(alignment: .leading, spacing: 0) {
-                    HomeHero(entry: focused, store: store, compact: compact,
-                             primaryLabel: focused.map { primaryLabel(for: $0) } ?? "Open",
-                             secondaryLabel: focused.map { secondaryLabel(for: $0) } ?? "See all",
-                             onPrimary: { if let focused { activate(focused) } },
-                             onSecondary: { if let focused { secondary(for: focused) } })
-                        .frame(height: heroHeight, alignment: .bottomLeading)
-                        .padding(.horizontal, 28)
-
-                    ScrollViewReader { proxy in
-                        ScrollView(.vertical, showsIndicators: false) {
-                            VStack(alignment: .leading, spacing: 0) {
-                                ForEach(Array(rows.enumerated()), id: \.element.id) { index, row in
-                                    HomeRowView(
-                                        row: row,
-                                        focusedIndex: index == current ? column(for: row) : nil,
-                                        rememberedIndex: column(for: row),
-                                        metrics: metrics,
-                                        store: store,
-                                        progress: media.progress,
-                                        launchingID: launchingID,
-                                        onTap: { tap(row: row, index: $0, rows: rows) }
-                                    )
-                                    .frame(height: metrics.rowHeight, alignment: .top)
-                                    .id(row.id)
-                                }
-                            }
-                        }
-                        .frame(height: listHeight)
-                        .onChange(of: focusedRowID) { _, id in
-                            withAnimation(.spring(response: 0.36, dampingFraction: 0.9)) {
-                                proxy.scrollTo(id, anchor: .top)
-                            }
+                    HStack(alignment: .top, spacing: layout.gap) {
+                        hero(for: focused, layout: layout)
+                            .frame(width: layout.heroWidth, height: layout.heroHeight)
+                        if !layout.portrait {
+                            sidePanel
+                                .frame(width: layout.panelWidth, height: layout.heroHeight)
+                                .task(id: layout.heroHeight) { panelHeight = layout.heroHeight }
                         }
                     }
+                    .padding(.horizontal, layout.margin)
 
-                    HomeHints(controllerConnected: controller.controllerName != nil,
-                              primaryLabel: focused.map { hintPrimaryLabel(for: $0) } ?? "Open",
-                              secondaryLabel: focused.map { secondaryLabel(for: $0) } ?? "See all",
-                              playsWithY: focused.map(isWatch) ?? false)
-                        .frame(height: hintsHeight, alignment: .center)
-                        .padding(.horizontal, 28)
+                    Spacer(minLength: 10)
+
+                    rowTitle("Continue", trailing: "\(entries.count) recent")
+                        .padding(.horizontal, layout.margin)
+                    continueRow(entries, layout: layout)
+
+                    Spacer(minLength: 8)
+
+                    shortcutRow(shortcuts, layout: layout)
+
+                    Spacer(minLength: 6)
+
+                    HintLine(hints: hints(for: focused),
+                             touchText: "Tap to select · tap again to play or open",
+                             controllerConnected: controller.controllerName != nil)
+                        .frame(height: layout.hintHeight)
                 }
-                .frame(width: size.width, height: size.height, alignment: .topLeading)
+                .frame(width: geo.size.width, height: geo.size.height, alignment: .topLeading)
             }
         }
-        .onReceive(nav.sectionEvents) { handle($0, rows: rows) }
+        .onReceive(nav.sectionEvents) { handle($0, entries: entries, shortcuts: shortcuts) }
         .onAppear {
             music.loadRecent()
+            friends.refresh()
             updateBackdrop(focused)
         }
         .onChange(of: focused?.id) { _, _ in updateBackdrop(focused) }
         .onChange(of: music.nowPlaying?.id) { _, _ in music.loadRecent() }
         .onChange(of: scenePhase) { _, phase in
-            if phase == .active { music.loadRecent() }
+            if phase == .active {
+                music.loadRecent()
+                friends.refresh()
+            }
+        }
+        .task {
+            // Friends refresh every minute while Home is on screen.
+            while !Task.isCancelled {
+                try? await Task.sleep(for: .seconds(60))
+                friends.refresh()
+            }
         }
     }
 
-    // MARK: Rows
+    // MARK: Entries
 
-    private var homeRows: [HomeRow] {
-        var rows: [HomeRow] = []
+    /// Everything recent, newest first: shows and movies you're partway through, a few new
+    /// titles, games and cloud games you've played, and music you've played.
+    private var continueEntries: [HomeEntry] {
+        var dated: [(Date, HomeEntry)] = []
 
         let watch = media.recentForHome()
-        if !watch.isEmpty {
-            let continuing = watch.contains { $0.resume != nil }
-            rows.append(HomeRow(id: .watch,
-                                title: continuing ? "Continue Watching & Recently Added" : "Recently Added",
-                                entries: watch.map { .watch($0) }))
+        var newTitles = 0
+        for item in watch {
+            if let resume = item.resume {
+                let date = media.progress[resume.file.href]?.updatedAt ?? item.title.addedAt
+                dated.append((date, .watch(item)))
+            } else if newTitles < 3 {
+                newTitles += 1
+                dated.append((item.title.addedAt, .watch(item)))
+            }
         }
 
-        let games = store.items.filter { $0.category == .game || $0.category == .emulator }
+        let games = store.items.filter { $0.category == .game || $0.category == .emulator || $0.category == .cloud }
         let played = games.filter { $0.lastLaunched != nil }
-            .sorted { ($0.lastLaunched ?? .distantPast) > ($1.lastLaunched ?? .distantPast) }
-        if !played.isEmpty {
-            rows.append(HomeRow(id: .games, title: "Recently Played", entries: played.prefix(16).map { .game($0) }))
-        } else if !games.isEmpty {
+        for game in played {
+            dated.append((game.lastLaunched ?? .distantPast, .game(game)))
+        }
+
+        for item in music.recent {
+            if let last = item.lastPlayed { dated.append((last, .music(item))) }
+        }
+
+        var entries = dated.sorted { $0.0 > $1.0 }.prefix(20).map(\.1)
+        // Nothing played yet: your games A–Z, so Home isn't empty.
+        if played.isEmpty && entries.count < 8 {
             let sorted = games.sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
-            rows.append(HomeRow(id: .games, title: "Your Games", entries: sorted.prefix(16).map { .game($0) }))
+            entries += sorted.prefix(8 - entries.count).map { .game($0) }
         }
-
-        let cloud = store.items(in: .category(.cloud))
-        if cloud.contains(where: { $0.lastLaunched != nil }) {
-            let played = cloud.filter { $0.lastLaunched != nil }
-            rows.append(HomeRow(id: .cloud, title: "Recent Cloud Games", entries: played.prefix(16).map { .game($0) }))
-        } else if !cloud.isEmpty {
-            rows.append(HomeRow(id: .cloud, title: "Cloud Games", entries: cloud.prefix(16).map { .game($0) }))
-        }
-
-        if !music.recent.isEmpty {
-            rows.append(HomeRow(id: .music, title: "Recently Played Music", entries: music.recent.map { .music($0) }))
-        }
-        return rows
+        return Array(entries)
     }
 
-    private func rowIndex(in rows: [HomeRow]) -> Int {
-        rows.firstIndex { $0.id == focusedRowID } ?? 0
-    }
-
-    private func column(for row: HomeRow) -> Int {
-        min(columns[row.id] ?? 0, max(row.entries.count - 1, 0))
-    }
-
-    private func focusedEntry(in rows: [HomeRow]) -> HomeEntry? {
-        guard !rows.isEmpty else { return nil }
-        let row = rows[rowIndex(in: rows)]
-        let col = column(for: row)
-        return row.entries.indices.contains(col) ? row.entries[col] : nil
+    private func clampedContinue(_ entries: [HomeEntry]) -> Int {
+        min(continueIndex, max(entries.count - 1, 0))
     }
 
     private func updateBackdrop(_ entry: HomeEntry?) {
@@ -153,7 +142,7 @@ struct HomeSummaryView: View {
         case .watch(let item):
             let still = item.resume?.episode?.stillPath
             nav.backdrop = Backdrop(id: "home-watch-\(item.title.id)", image: nil,
-                                    url: TMDBImage.url(item.title.backdropPath ?? still, size: "w1280"))
+                                    url: TMDBImage.url(item.title.backdropPath ?? still, size: "w780"))
         case .game(let game):
             nav.backdrop = Backdrop(id: "home-game-\(game.id.uuidString)-\(game.hasArt)-\(game.hasHero)",
                                     image: store.backdropImage(for: game), url: nil)
@@ -164,88 +153,466 @@ struct HomeSummaryView: View {
         }
     }
 
-    // MARK: Labels
+    // MARK: Hero
+
+    @ViewBuilder
+    private func hero(for entry: HomeEntry?, layout: ConsoleLayout) -> some View {
+        HeroCard {
+            heroArt(for: entry)
+        } content: {
+            if let entry {
+                ZStack(alignment: .bottomLeading) {
+                    if let badge = heroBadge(for: entry) {
+                        ConsoleChip(text: badge.text, symbol: badge.symbol)
+                            .padding(16)
+                            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
+                    }
+                    heroText(for: entry, layout: layout)
+                        .padding(.horizontal, 28)
+                        .padding(.top, 18)
+                        .padding(.bottom, 22)
+                }
+            }
+        }
+        .animation(.easeInOut(duration: 0.2), value: entry?.id)
+    }
+
+    @ViewBuilder
+    private func heroArt(for entry: HomeEntry?) -> some View {
+        switch entry {
+        case .watch(let item):
+            let still = item.resume?.episode?.stillPath
+            TileArt(url: TMDBImage.url(item.title.backdropPath ?? still, size: "w1280"), symbol: "film")
+                .id(item.id)
+        case .game(let game):
+            TileArt(image: store.backdropImage(for: game) ?? store.art(for: game, kind: .box), symbol: game.category.symbol)
+                .id(game.id)
+        case .music(let item):
+            TileArt(image: item.artwork, symbol: "music.note")
+                .id(item.id)
+        case nil:
+            Color.clear
+        }
+    }
+
+    /// The hero's words and buttons, in the longest version that fits the card: everything, then
+    /// without the extra line and with a smaller title, then just the title and buttons.
+    private func heroText(for entry: HomeEntry, layout: ConsoleLayout) -> some View {
+        ViewThatFits(in: .vertical) {
+            heroBlock(for: entry, layout: layout, level: 0)
+            heroBlock(for: entry, layout: layout, level: 1)
+            heroBlock(for: entry, layout: layout, level: 2)
+        }
+        .frame(maxWidth: max(layout.heroWidth * 0.62, 320), alignment: .leading)
+    }
+
+    private func heroBlock(for entry: HomeEntry, layout: ConsoleLayout, level: Int) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            if level < 2 {
+                ConsoleChip(text: eyebrow(for: entry), symbol: eyebrowSymbol(for: entry), caps: true)
+                    .padding(.bottom, 12)
+            }
+            Text(title(for: entry).uppercased())
+                .font(.themed(size: level == 0 ? 46 : (level == 1 ? 34 : 28), weight: .heavy))
+                .lineLimit(1)
+                .minimumScaleFactor(0.55)
+            if level < 2, let detail = detail(for: entry) {
+                Text(detail)
+                    .font(.themed(size: 16, weight: .medium))
+                    .opacity(0.8)
+                    .lineLimit(1)
+                    .padding(.top, 6)
+            }
+            if level == 0, let extra = extraLine(for: entry) {
+                Text(extra)
+                    .font(.themed(size: 14, weight: .regular))
+                    .opacity(0.72)
+                    .lineLimit(2)
+                    .frame(maxWidth: 460, alignment: .leading)
+                    .padding(.top, 8)
+            }
+            HStack(spacing: 12) {
+                Button { activate(entry) } label: {
+                    HStack(spacing: 9) {
+                        Image(systemName: primarySymbol(for: entry))
+                        Text(primaryLabel(for: entry))
+                    }
+                    .font(.themed(size: 16, weight: .semibold))
+                    .foregroundStyle(Theme.onProminent)
+                    .padding(.horizontal, 22)
+                    .frame(height: 46)
+                    .background(Capsule().fill(Theme.prominent))
+                    .overlay(Capsule().strokeBorder(Theme.focus.opacity(0.22), lineWidth: 4).padding(-5))
+                }
+                .buttonStyle(.plain)
+                Button { secondary(for: entry) } label: {
+                    Text(secondaryLabel(for: entry))
+                        .font(.themed(size: 16, weight: .semibold))
+                        .foregroundStyle(Theme.text)
+                        .padding(.horizontal, 20)
+                        .frame(height: 46)
+                        .glassEffect(Theme.glass.interactive(), in: .capsule)
+                }
+                .buttonStyle(.plain)
+                if case .watch(let item) = entry, item.resume == nil {
+                    Button { play(item) } label: {
+                        Label("Play", systemImage: "play.circle")
+                            .font(.themed(size: 16, weight: .medium))
+                            .foregroundStyle(Theme.text.opacity(0.85))
+                    }
+                    .buttonStyle(.plain)
+                    .padding(.leading, 4)
+                }
+            }
+            .fixedSize()
+            .padding(.top, level == 2 ? 12 : 20)
+        }
+    }
+
+    // MARK: Side panel
+
+    @ViewBuilder
+    private var sidePanel: some View {
+        let online = friends.online
+        if !online.isEmpty {
+            SidePanel(title: "Friends Online") {
+                VStack(spacing: 10) {
+                    ForEach(online.prefix(SidePanel<EmptyView>.rows(forHeight: panelHeight))) { friend in
+                        PanelRow(title: friend.name, subtitle: friend.status) {
+                            FriendAvatar(friend: friend)
+                        }
+                    }
+                }
+                Spacer(minLength: 0)
+                Divider().overlay(Theme.text.opacity(0.1))
+                Text(online.count > 1 ? "\(online.count) friends online · Steam" : "Steam")
+                    .font(.themed(size: 13, weight: .medium))
+                    .foregroundStyle(Theme.text.opacity(0.7))
+                    .padding(.horizontal, 4)
+            }
+        } else {
+            SidePanel(title: "Now") {
+                VStack(alignment: .leading, spacing: 10) {
+                    if music.nowPlaying != nil {
+                        GuideNowPlayingCard(highlighted: false, onTap: { music.togglePlayPause() })
+                    }
+                    // Both cards only when the panel is tall enough for them.
+                    if !downloads.activeGroups.isEmpty && (music.nowPlaying == nil || panelHeight >= 330) {
+                        GuideDownloadsCard(highlighted: false, onTap: { openFirstDownload() })
+                    }
+                    if music.nowPlaying == nil && downloads.activeGroups.isEmpty {
+                        Text("What's playing and downloading shows here.")
+                            .font(.themed(size: 14, weight: .medium))
+                            .foregroundStyle(Theme.text.opacity(0.72))
+                            .padding(.horizontal, 4)
+                    }
+                }
+                Spacer(minLength: 0)
+                Text(friendsNote)
+                    .font(.themed(size: 12, weight: .medium))
+                    .foregroundStyle(Theme.text.opacity(0.6))
+                    .padding(.horizontal, 4)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+    }
+
+    private var friendsNote: String {
+        switch friends.status {
+        case .notSetUp: return "Add your Steam account in Settings › Store to see friends here."
+        case .unavailable: return "Steam didn't share your friends list. Set it to public in Steam's privacy settings."
+        case .loading: return "Looking for your Steam friends…"
+        case .ready: return "No Steam friends online right now."
+        }
+    }
+
+    // MARK: Rows
+
+    private func rowTitle(_ title: String, trailing: String) -> some View {
+        HStack(alignment: .firstTextBaseline) {
+            Text(title)
+                .font(.themed(size: 20, weight: .semibold))
+            Spacer()
+            Text(trailing)
+                .font(.themed(size: 14, weight: .medium))
+                .foregroundStyle(Theme.text.opacity(0.6))
+        }
+        .foregroundStyle(Theme.text)
+        .padding(.bottom, 8)
+    }
+
+    private func continueRow(_ entries: [HomeEntry], layout: ConsoleLayout) -> some View {
+        let current = clampedContinue(entries)
+        return ScrollViewReader { proxy in
+            ScrollView(.horizontal, showsIndicators: false) {
+                LazyHStack(spacing: layout.gap) {
+                    ForEach(Array(entries.enumerated()), id: \.element.id) { index, entry in
+                        ConsoleTile(title: tileTitle(for: entry), subtitle: tileSubtitle(for: entry),
+                                    progress: tileProgress(for: entry),
+                                    focused: focusedRow == 0 && index == current,
+                                    launching: entry.isGame(launchingID),
+                                    width: layout.tileWidth, height: layout.tileHeight) {
+                            tileArt(for: entry)
+                        }
+                        .id(entry.id)
+                        .onTapGesture { tapContinue(index, entries: entries) }
+                    }
+                }
+                .padding(.horizontal, layout.margin)
+                .padding(.vertical, 8)
+            }
+            .scrollClipDisabled()
+            .frame(height: layout.tileHeight + 16)
+            .onChange(of: continueIndex) { _, index in
+                guard entries.indices.contains(index) else { return }
+                withAnimation(.spring(response: 0.3, dampingFraction: 0.88)) {
+                    proxy.scrollTo(entries[index].id, anchor: UnitPoint(x: 0.05, y: 0.5))
+                }
+            }
+        }
+    }
+
+    private func shortcutRow(_ shortcuts: [HomeShortcut], layout: ConsoleLayout) -> some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: layout.gap) {
+                ForEach(Array(shortcuts.enumerated()), id: \.element) { index, shortcut in
+                    ShortcutTile(title: shortcutTitle(shortcut), symbol: shortcut.symbol, tint: shortcut.tint,
+                                 focused: focusedRow == 1 && index == shortcutIndex,
+                                 width: layout.tileWidth)
+                        .onTapGesture {
+                            focusedRow = 1
+                            shortcutIndex = index
+                            open(shortcut)
+                        }
+                }
+            }
+            .padding(.horizontal, layout.margin)
+            .padding(.vertical, 6)
+        }
+        .scrollClipDisabled()
+    }
+
+    @ViewBuilder
+    private func tileArt(for entry: HomeEntry) -> some View {
+        switch entry {
+        case .watch(let item):
+            let still = item.resume?.episode?.stillPath
+            TileArt(url: TMDBImage.url(still ?? item.title.backdropPath ?? item.title.posterPath, size: "w780"), symbol: "film")
+        case .game(let game):
+            TileArt(image: store.art(for: game, kind: .hero) ?? store.art(for: game, kind: .tile) ?? store.art(for: game, kind: .box),
+                    symbol: game.category.symbol)
+        case .music(let item):
+            TileArt(image: item.artwork, symbol: "music.note.list")
+        }
+    }
+
+    // MARK: Words
+
+    private func title(for entry: HomeEntry) -> String {
+        switch entry {
+        case .watch(let item): return item.title.title
+        case .game(let game): return game.name
+        case .music(let item): return item.name
+        }
+    }
+
+    private func tileTitle(for entry: HomeEntry) -> String { title(for: entry) }
+
+    private func tileSubtitle(for entry: HomeEntry) -> String {
+        switch entry {
+        case .watch(let item):
+            if let episode = item.resume?.episode { return "\(episode.code) · \(episode.displayName)" }
+            if item.resume != nil { return "Resume" }
+            var parts = ["New"]
+            if let year = item.title.year { parts.append(String(year)) }
+            parts.append(item.title.kind == .show ? "Show" : "Movie")
+            return parts.joined(separator: " · ")
+        case .game(let game):
+            var parts: [String] = [game.category == .cloud ? "Cloud" : (game.console?.title ?? game.category.singular)]
+            parts.append(game.lastLaunched.map { $0.formatted(.relative(presentation: .named)) } ?? "Not played yet")
+            return parts.joined(separator: " · ")
+        case .music(let item):
+            return item.subtitle
+        }
+    }
+
+    private func tileProgress(for entry: HomeEntry) -> Double? {
+        if case .watch(let item) = entry { return item.resume?.fraction }
+        return nil
+    }
+
+    private func eyebrow(for entry: HomeEntry) -> String {
+        switch entry {
+        case .watch(let item):
+            let kind = item.title.kind == .show ? "TV Show" : "Movie"
+            return item.resume != nil ? "Continue Watching · \(kind)" : "Recently Added · \(kind)"
+        case .game(let game):
+            if game.category == .cloud { return "Continue Playing · Cloud" }
+            return game.lastLaunched == nil ? (game.console?.title ?? "Game") : "Continue Playing · \(game.console?.title ?? game.category.singular)"
+        case .music(let item):
+            return item.kind == .album ? "Music · Album" : "Music · Playlist"
+        }
+    }
+
+    private func eyebrowSymbol(for entry: HomeEntry) -> String? {
+        switch entry {
+        case .watch: return "play.tv"
+        case .game(let game): return game.category == .cloud ? "cloud.fill" : nil
+        case .music: return "music.note"
+        }
+    }
+
+    private func detail(for entry: HomeEntry) -> String? {
+        switch entry {
+        case .watch(let item):
+            if let episode = item.resume?.episode { return "\(episode.code) · \(episode.displayName)" }
+            let meta = item.title.metaLine
+            return meta.isEmpty ? nil : meta
+        case .game(let game):
+            if game.method == .cloudGear { return CloudGear.routeDescription(for: game) }
+            if let last = game.lastLaunched { return "Played \(last.formatted(.relative(presentation: .named)))" }
+            return "Not played yet"
+        case .music(let item):
+            var parts = [item.subtitle]
+            if let last = item.lastPlayed { parts.append("Played \(last.formatted(.relative(presentation: .named)))") }
+            return parts.filter { !$0.isEmpty }.joined(separator: " · ")
+        }
+    }
+
+    private func extraLine(for entry: HomeEntry) -> String? {
+        switch entry {
+        case .watch(let item):
+            let overview = item.title.overview ?? ""
+            return overview.isEmpty ? nil : overview
+        case .game(let game):
+            guard game.category == .cloud, let last = game.lastLaunched else { return nil }
+            return "Played \(last.formatted(.relative(presentation: .named)))"
+        case .music:
+            return nil
+        }
+    }
+
+    /// The chip in the hero's corner: friends playing this game, or what kind of thing it is.
+    private func heroBadge(for entry: HomeEntry) -> (text: String, symbol: String?)? {
+        switch entry {
+        case .watch(let item):
+            if let year = item.title.year { return ("\(year)", nil) }
+            return nil
+        case .game(let game):
+            let playing = friends.online.filter { $0.game?.localizedCaseInsensitiveCompare(game.name) == .orderedSame }
+            if !playing.isEmpty {
+                return (playing.count == 1 ? "\(playing[0].name) is playing" : "\(playing.count) friends playing", "person.2.fill")
+            }
+            return nil
+        case .music:
+            return ("Apple Music", "music.note")
+        }
+    }
 
     private func primaryLabel(for entry: HomeEntry) -> String {
         switch entry {
         case .watch(let item):
             if let resume = item.resume { return resume.buttonLabel }
             return "Details"
-        case .game: return "Play"
+        case .game(let game): return game.lastLaunched == nil ? "Play" : "Resume Game"
         case .music: return "Play"
         }
+    }
+
+    private func primarySymbol(for entry: HomeEntry) -> String {
+        if case .watch(let item) = entry, item.resume == nil { return "info.circle" }
+        return "play.fill"
     }
 
     /// X: a movie's or show's page; for games and music, their tab.
     private func secondaryLabel(for entry: HomeEntry) -> String {
         switch entry {
-        case .watch: return "Details"
-        case .game(let game): return game.category == .cloud ? "Cloud games" : "All games"
+        case .watch: return "More Info"
+        case .game(let game): return game.category == .cloud ? "Cloud Games" : "All Games"
         case .music: return "Music"
         }
     }
 
-    private func isWatch(_ entry: HomeEntry) -> Bool {
-        if case .watch = entry { return true }
-        return false
+    private func hints(for entry: HomeEntry?) -> [(glyph: String, text: String)] {
+        var list: [(glyph: String, text: String)] = [("A", "Select")]
+        if focusedRow == 0, let entry {
+            list = [("A", hintPrimary(for: entry)), ("X", secondaryLabel(for: entry))]
+            if case .watch = entry { list.append(("Y", "Play")) }
+        }
+        list.append(("L2 R2", "Tabs"))
+        list.append(("≡", "Guide"))
+        return list
     }
 
-    /// The hint bar's word for A: short, since the hero's button already says Resume S2:E3.
-    private func hintPrimaryLabel(for entry: HomeEntry) -> String {
+    private func hintPrimary(for entry: HomeEntry) -> String {
         switch entry {
         case .watch(let item): return item.resume != nil ? "Resume" : "Details"
         case .game, .music: return "Play"
         }
     }
 
+    private func shortcutTitle(_ shortcut: HomeShortcut) -> String {
+        switch shortcut {
+        case .music: return music.recent.first?.name ?? "Music"
+        case .downloads:
+            let count = downloads.activeGroups.count
+            return count > 0 ? "Downloads · \(count)" : "Downloads"
+        default: return shortcut.title
+        }
+    }
+
     // MARK: Input
 
-    private func handle(_ button: PadButton, rows: [HomeRow]) {
-        guard !rows.isEmpty else {
-            switch button {
-            case .a: go(to: .games)
-            default: break
-            }
+    private func handle(_ button: PadButton, entries: [HomeEntry], shortcuts: [HomeShortcut]) {
+        guard !entries.isEmpty else {
+            if button == .a { go(to: .games) }
             return
         }
-        let current = rowIndex(in: rows)
-        let row = rows[current]
-        let col = column(for: row)
-
+        let current = clampedContinue(entries)
         switch button {
         case .up, .down:
-            let next = current + (button == .up ? -1 : 1)
-            if rows.indices.contains(next) {
-                focusedRowID = rows[next].id
+            let next = focusedRow + (button == .up ? -1 : 1)
+            if (0...1).contains(next) {
+                focusedRow = next
                 Haptics.tick()
             } else {
                 Haptics.bump()
             }
         case .left, .right:
-            let next = min(max(col + (button == .left ? -1 : 1), 0), row.entries.count - 1)
-            if next != col { columns[row.id] = next; Haptics.tick() } else { Haptics.bump() }
+            let step = button == .left ? -1 : 1
+            if focusedRow == 0 {
+                let next = min(max(current + step, 0), entries.count - 1)
+                if next != current { continueIndex = next; Haptics.tick() } else { Haptics.bump() }
+            } else {
+                let next = min(max(shortcutIndex + step, 0), shortcuts.count - 1)
+                if next != shortcutIndex { shortcutIndex = next; Haptics.tick() } else { Haptics.bump() }
+            }
         case .l1, .r1:
-            let next = min(max(col + (button == .l1 ? -5 : 5), 0), row.entries.count - 1)
-            if next != col { columns[row.id] = next; Haptics.tick() } else { Haptics.bump() }
+            guard focusedRow == 0 else { return }
+            let next = min(max(current + (button == .l1 ? -5 : 5), 0), entries.count - 1)
+            if next != current { continueIndex = next; Haptics.tick() } else { Haptics.bump() }
         case .a:
-            if row.entries.indices.contains(col) { activate(row.entries[col]) }
+            if focusedRow == 0 {
+                activate(entries[current])
+            } else if shortcuts.indices.contains(shortcutIndex) {
+                open(shortcuts[shortcutIndex])
+            }
         case .y:
-            // Y plays straight away, like in Watch (A on a new title opens its page).
-            if row.entries.indices.contains(col), case .watch(let item) = row.entries[col] { play(item) }
+            if focusedRow == 0, case .watch(let item) = entries[current] { play(item) }
         case .x:
-            if row.entries.indices.contains(col) { secondary(for: row.entries[col]) }
+            if focusedRow == 0 { secondary(for: entries[current]) }
         default:
             break
         }
     }
 
-    private func tap(row: HomeRow, index: Int, rows: [HomeRow]) {
-        guard row.entries.indices.contains(index) else { return }
-        if row.id == rows[rowIndex(in: rows)].id, column(for: row) == index {
-            activate(row.entries[index])
+    private func tapContinue(_ index: Int, entries: [HomeEntry]) {
+        guard entries.indices.contains(index) else { return }
+        if focusedRow == 0 && clampedContinue(entries) == index {
+            activate(entries[index])
         } else {
-            focusedRowID = row.id
-            columns[row.id] = index
+            focusedRow = 0
+            continueIndex = index
             Haptics.tick()
         }
     }
@@ -289,24 +656,61 @@ struct HomeSummaryView: View {
             launchingID = nil
             if opened {
                 store.markLaunched(game.id)
-                // It moves to the front of its row; keep it selected.
-                columns[game.category == .cloud ? .cloud : .games] = 0
+                // It moves to the front of the row; keep it selected.
+                continueIndex = 0
             } else {
                 nav.showToast("Couldn't open \(game.name). Check how it opens in Games (X).")
             }
         }
     }
 
-    /// X: a movie or show opens its page (the same page A opens for a new title); a game or an
-    /// album jumps to its tab.
+    /// X: a movie or show opens its page; a game jumps to its shelf in Games, music to Music.
     private func secondary(for entry: HomeEntry) {
         switch entry {
         case .watch(let item): openDetail(item)
         case .game(let game):
-            // Games opens on the shelf the game is on: Cloud for cloud games, otherwise All Games.
             nav.gamesShelfRequest = game.category == .cloud ? .cloud : .all
             go(to: .games)
         case .music: go(to: .music)
+        }
+    }
+
+    private func open(_ shortcut: HomeShortcut) {
+        Haptics.select()
+        switch shortcut {
+        case .music:
+            if let item = music.recent.first {
+                music.play(item)
+                nav.showToast("Playing \(item.name)")
+            } else {
+                go(to: .music)
+            }
+        case .liveTV:
+            UserDefaults.standard.set(WatchMode.liveTV.rawValue, forKey: "watch.mode")
+            go(to: .watch)
+        case .downloads:
+            openFirstDownload()
+        case .discord:
+            nav.showDiscord = true
+        case .settings:
+            nav.showSettings = true
+        case .store:
+            go(to: .store)
+        }
+    }
+
+    /// The first download's page, or a grid of everything downloaded.
+    private func openFirstDownload() {
+        if let group = downloads.activeGroups.first {
+            nav.mediaRoute = MediaRoute(titleID: group.titleID, autoplay: nil)
+            return
+        }
+        let items = downloads.titleIDs.compactMap { media.title(withID: $0) }
+            .map { MediaRowItem(id: "home-downloaded|\($0.id)", title: $0, resume: nil) }
+        if items.isEmpty {
+            nav.showToast("Nothing downloaded yet. Download movies and shows from their pages in Watch.")
+        } else {
+            nav.mediaGrid = MediaGridRequest(source: .row("home-downloads"), title: "Downloads", items: items)
         }
     }
 
@@ -317,16 +721,6 @@ struct HomeSummaryView: View {
 }
 
 // MARK: - Model
-
-enum HomeRowID: String, Hashable {
-    case watch, games, cloud, music
-}
-
-struct HomeRow: Identifiable {
-    let id: HomeRowID
-    let title: String
-    let entries: [HomeEntry]
-}
 
 enum HomeEntry: Identifiable {
     case watch(MediaRowItem)
@@ -346,398 +740,49 @@ enum HomeEntry: Identifiable {
         if case .game(let game) = self, let id { return game.id == id }
         return false
     }
+}
 
-    /// Width / height of the card.
-    var aspect: CGFloat {
+/// Home's shortcut row.
+enum HomeShortcut: CaseIterable, Hashable {
+    case music, liveTV, downloads, discord, settings, store
+
+    static var all: [HomeShortcut] { allCases }
+
+    var title: String {
         switch self {
-        case .watch: return 16.0 / 9.0
-        case .game: return 2.0 / 3.0
-        case .music: return 1
+        case .music: return "Music"
+        case .liveTV: return "Live TV"
+        case .downloads: return "Downloads"
+        case .discord: return "Discord"
+        case .settings: return "Settings"
+        case .store: return "Store"
+        }
+    }
+
+    var symbol: String {
+        switch self {
+        case .music: return "music.note"
+        case .liveTV: return "dot.radiowaves.left.and.right"
+        case .downloads: return "arrow.down"
+        case .discord: return "bubble.left.and.bubble.right.fill"
+        case .settings: return "gearshape.fill"
+        case .store: return "bag.fill"
+        }
+    }
+
+    var tint: Color {
+        switch self {
+        case .music: return Color(red: 0.91, green: 0.23, blue: 0.32)
+        case .liveTV: return Color(red: 0.2, green: 0.42, blue: 0.87)
+        case .downloads: return Color(red: 0.16, green: 0.66, blue: 0.36)
+        case .discord: return Color(red: 0.36, green: 0.37, blue: 0.86)
+        case .settings: return Color(red: 0.45, green: 0.47, blue: 0.52)
+        case .store: return Color(red: 0.95, green: 0.5, blue: 0.15)
         }
     }
 }
 
-/// Every row is the same height, whatever its cards' shape, so moving between rows never
-/// makes the page jump.
-struct HomeRowMetrics {
-    let titleHeight: CGFloat = 26
-    let titleGap: CGFloat = 4
-    let captionHeight: CGFloat = 38
-    let cardPadding: CGFloat
-    let cardHeight: CGFloat
-
-    init(listHeight: CGFloat, width: CGFloat, portrait: Bool) {
-        let padding: CGFloat = 10
-        cardPadding = padding
-        if portrait {
-            // Tall screens fit all three rows.
-            let fromHeight = listHeight / 3 - 26 - 4 - 38 - padding * 2
-            cardHeight = min(max(fromHeight, 84), width * 0.42)
-        } else {
-            // Like Watch: about a row and a half shows, and the focused row scrolls up under
-            // the hero, so the cards stay big enough to read.
-            cardHeight = min(max(listHeight * 0.42, 96), 240)
-        }
-    }
-
-    var rowHeight: CGFloat { titleHeight + titleGap + cardPadding * 2 + cardHeight + captionHeight }
-}
-
-// MARK: - Hero
-
-private struct HomeHero: View {
-    let entry: HomeEntry?
-    let store: LibraryStore
-    let compact: Bool
-    let primaryLabel: String
-    let secondaryLabel: String
-    let onPrimary: () -> Void
-    let onSecondary: () -> Void
-
-    @Environment(\.colorScheme) private var colorScheme
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: compact ? 6 : 10) {
-            Spacer(minLength: 0)
-            if let entry {
-                chip(for: entry)
-                title(for: entry)
-                if let detail = detail(for: entry) {
-                    Text(detail)
-                        .font(.themed(size: 14, weight: .semibold, design: .rounded))
-                        .foregroundStyle(Theme.text.opacity(0.8))
-                        .lineLimit(1)
-                }
-                if !compact, case .watch(let item) = entry, let overview = item.title.overview, !overview.isEmpty {
-                    Text(overview)
-                        .font(.themed(size: 14, weight: .regular, design: .rounded))
-                        .foregroundStyle(Theme.text.opacity(0.85))
-                        .lineLimit(2)
-                        .frame(maxWidth: 520, alignment: .leading)
-                }
-                GlassEffectContainer(spacing: 10) {
-                    HStack(spacing: 10) {
-                        Button(action: onPrimary) {
-                            HStack(spacing: 8) {
-                                ButtonGlyph("A")
-                                Text(primaryLabel)
-                            }
-                            .font(.themed(size: 15, weight: .bold, design: .rounded))
-                            .foregroundStyle(Theme.onProminent)
-                        }
-                        .prominentGlassButton()
-                        Button(action: onSecondary) {
-                            HStack(spacing: 8) {
-                                ButtonGlyph("X")
-                                Text(secondaryLabel)
-                            }
-                            .font(.themed(size: 15, weight: .semibold, design: .rounded))
-                            .foregroundStyle(Theme.text)
-                        }
-                        .buttonStyle(.glass)
-                    }
-                }
-                .padding(.top, 2)
-            }
-        }
-        .foregroundStyle(Theme.text)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .animation(.easeInOut(duration: 0.2), value: entry?.id)
-    }
-
-    private func chip(for entry: HomeEntry) -> some View {
-        let label: (String, String)
-        switch entry {
-        case .watch(let item):
-            label = item.resume != nil ? ("Continue Watching", "play.circle.fill") : ("Recently Added", "sparkles")
-        case .game(let game):
-            let name = game.category == .cloud ? "GeForce NOW" : (game.console?.title ?? game.category.singular)
-            label = (name, game.category.symbol)
-        case .music(let item):
-            label = (item.kind == .album ? "Album" : "Playlist", item.kind == .album ? "square.stack.fill" : "music.note.list")
-        }
-        return Label(label.0, systemImage: label.1)
-            .font(.themed(size: 13, weight: .semibold, design: .rounded))
-            .padding(.horizontal, 11)
-            .padding(.vertical, 6)
-            .glassEffect(Theme.glass, in: .capsule)
-    }
-
-    @ViewBuilder
-    private func title(for entry: HomeEntry) -> some View {
-        switch entry {
-        case .watch(let item):
-            TitleLogo(title: item.title, maxHeight: compact ? 50 : 80, fontSize: compact ? 28 : 40)
-        case .game(let game):
-            if let logo = store.art(for: game, kind: .logo) {
-                logoImage(logo)
-                    .frame(maxWidth: 360, maxHeight: compact ? 50 : 80, alignment: .leading)
-                    .accessibilityLabel(game.name)
-            } else {
-                bigText(game.name)
-            }
-        case .music(let item):
-            bigText(item.name)
-        }
-    }
-
-    private func bigText(_ text: String) -> some View {
-        Text(text)
-            .font(.themed(size: compact ? 28 : 40, weight: .heavy, design: .rounded))
-            .lineLimit(1)
-            .minimumScaleFactor(0.5)
-    }
-
-    private func detail(for entry: HomeEntry) -> String? {
-        switch entry {
-        case .watch(let item):
-            if let episode = item.resume?.episode { return "\(episode.code) · \(episode.displayName)" }
-            let meta = item.title.metaLine
-            return meta.isEmpty ? nil : meta
-        case .game(let game):
-            if let last = game.lastLaunched {
-                return "Played \(last.formatted(.relative(presentation: .named)))"
-            }
-            return "Not played yet"
-        case .music(let item):
-            var parts = [item.subtitle]
-            if let last = item.lastPlayed { parts.append("Played \(last.formatted(.relative(presentation: .named)))") }
-            return parts.filter { !$0.isEmpty }.joined(separator: " · ")
-        }
-    }
-
-    /// Same treatment as movie logos: grayscale in Dark, an ink silhouette in Light.
-    @ViewBuilder
-    private func logoImage(_ image: UIImage) -> some View {
-        if colorScheme == .dark {
-            Image(uiImage: image).resizable().scaledToFit().saturation(0)
-        } else {
-            Image(uiImage: image).renderingMode(.template).resizable().scaledToFit().foregroundStyle(Theme.text)
-        }
-    }
-}
-
-// MARK: - Rows
-
-private struct HomeRowView: View {
-    let row: HomeRow
-    let focusedIndex: Int?
-    let rememberedIndex: Int
-    let metrics: HomeRowMetrics
-    let store: LibraryStore
-    let progress: [String: WatchProgress]
-    let launchingID: UUID?
-    let onTap: (Int) -> Void
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: metrics.titleGap) {
-            Text(row.title)
-                .font(.themed(size: 18, weight: .bold, design: .rounded))
-                .foregroundStyle(focusedIndex != nil ? Theme.text : Theme.text.opacity(0.75))
-                .lineLimit(1)
-                .frame(height: metrics.titleHeight, alignment: .bottomLeading)
-                .padding(.horizontal, 28)
-            ScrollViewReader { proxy in
-                ScrollView(.horizontal, showsIndicators: false) {
-                    LazyHStack(alignment: .top, spacing: 14) {
-                        ForEach(Array(row.entries.enumerated()), id: \.element.id) { index, entry in
-                            HomeCard(entry: entry, height: metrics.cardHeight, captionHeight: metrics.captionHeight,
-                                     focused: index == focusedIndex, store: store, progress: progress,
-                                     launching: entry.isGame(launchingID))
-                                .zIndex(index == focusedIndex ? 1 : 0)
-                                .id(entry.id)
-                                .onTapGesture { onTap(index) }
-                        }
-                    }
-                    .padding(.horizontal, 28)
-                    .padding(.vertical, metrics.cardPadding)
-                }
-                .frame(height: metrics.cardHeight + metrics.cardPadding * 2 + metrics.captionHeight)
-                .scrollClipDisabled()
-                .onAppear {
-                    if rememberedIndex > 0 { scroll(proxy, to: rememberedIndex, animated: false) }
-                }
-                .onChange(of: rememberedIndex) { _, newValue in
-                    scroll(proxy, to: newValue, animated: true)
-                }
-            }
-        }
-    }
-
-    private func scroll(_ proxy: ScrollViewProxy, to index: Int, animated: Bool) {
-        guard row.entries.indices.contains(index) else { return }
-        let id = row.entries[index].id
-        let anchor = UnitPoint(x: 0.05, y: 0.5)
-        if animated {
-            withAnimation(.spring(response: 0.3, dampingFraction: 0.88)) { proxy.scrollTo(id, anchor: anchor) }
-        } else {
-            proxy.scrollTo(id, anchor: anchor)
-        }
-    }
-}
-
-/// One card: 16:9 for movies and TV, box art for games, square for music, with two lines of
-/// caption underneath. Focus adds a ring and a zoom that never change the layout.
-private struct HomeCard: View {
-    let entry: HomeEntry
-    let height: CGFloat
-    let captionHeight: CGFloat
-    let focused: Bool
-    let store: LibraryStore
-    let progress: [String: WatchProgress]
-    let launching: Bool
-
-    private var width: CGFloat { height * entry.aspect }
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            ZStack(alignment: .bottomLeading) {
-                Theme.tile
-                art
-                if case .watch(let item) = entry, let fraction = item.resume?.fraction, fraction > 0 {
-                    progressBar(fraction)
-                }
-            }
-            .frame(width: width, height: height)
-            .clipShape(RoundedRectangle(cornerRadius: Theme.radius(12), style: .continuous))
-            .overlay {
-                RoundedRectangle(cornerRadius: Theme.radius(12), style: .continuous)
-                    .strokeBorder(Theme.text.opacity(0.08), lineWidth: 1)
-            }
-            .overlay {
-                RoundedRectangle(cornerRadius: Theme.radius(12), style: .continuous)
-                    .strokeBorder(Theme.focus, lineWidth: focused ? 3 : 0)
-            }
-            .shadow(color: Theme.shadow.opacity(focused ? 0.45 : 0.22), radius: focused ? 16 : 6, y: 4)
-            .scaleEffect(launching ? Theme.zoom(1.12) : (focused ? Theme.zoom(1.06) : 1))
-            .brightness(launching ? 0.1 : 0)
-            .animation(.spring(response: 0.25, dampingFraction: 0.75), value: focused)
-            .animation(.easeOut(duration: 0.2), value: launching)
-
-            VStack(alignment: .leading, spacing: 1) {
-                Text(caption.title)
-                    .font(.themed(size: 13, weight: .bold, design: .rounded))
-                    .lineLimit(1)
-                Text(caption.subtitle)
-                    .font(.themed(size: 12, weight: .medium, design: .rounded))
-                    .foregroundStyle(Theme.text.opacity(0.65))
-                    .lineLimit(1)
-            }
-            .foregroundStyle(Theme.text)
-            .frame(width: width, height: captionHeight - 6, alignment: .topLeading)
-        }
-    }
-
-    @ViewBuilder
-    private var art: some View {
-        switch entry {
-        case .watch(let item):
-            let still = item.resume?.episode?.stillPath
-            if let url = TMDBImage.url(still ?? item.title.backdropPath ?? item.title.posterPath, size: "w780") {
-                AsyncImage(url: url) { phase in
-                    if let image = phase.image {
-                        image.resizable().scaledToFill()
-                    } else {
-                        placeholder(item.title.title, symbol: "film")
-                    }
-                }
-            } else {
-                placeholder(item.title.title, symbol: "film")
-            }
-        case .game(let game):
-            if let image = store.art(for: game, kind: .box) ?? store.art(for: game, kind: .tile) {
-                Color.clear.overlay { Image(uiImage: image).resizable().scaledToFill() }
-            } else {
-                placeholder(game.name, symbol: game.category.symbol)
-            }
-        case .music(let item):
-            if let image = item.artwork {
-                Image(uiImage: image).resizable().scaledToFill()
-            } else {
-                placeholder(item.name, symbol: "music.note.list")
-            }
-        }
-    }
-
-    private func placeholder(_ name: String, symbol: String) -> some View {
-        VStack(spacing: 6) {
-            Image(systemName: symbol)
-                .font(.themed(size: min(height, width) * 0.22, weight: .regular))
-                .foregroundStyle(Theme.text.opacity(0.5))
-            Text(name)
-                .font(.themed(size: 12, weight: .semibold, design: .rounded))
-                .foregroundStyle(Theme.text.opacity(0.85))
-                .multilineTextAlignment(.center)
-                .lineLimit(2)
-                .padding(.horizontal, 8)
-        }
-    }
-
-    private func progressBar(_ fraction: Double) -> some View {
-        GeometryReader { g in
-            ZStack(alignment: .leading) {
-                Capsule().fill(Theme.onImage.opacity(0.35))
-                Capsule().fill(Theme.onImage).frame(width: g.size.width * fraction)
-            }
-        }
-        .frame(height: 4)
-        .padding(.horizontal, 8)
-        .padding(.bottom, 7)
-    }
-
-    private var caption: (title: String, subtitle: String) {
-        switch entry {
-        case .watch(let item):
-            if let episode = item.resume?.episode {
-                return (item.title.title, "\(episode.code) · \(episode.displayName)")
-            }
-            if item.resume != nil {
-                return (item.title.title, "Resume")
-            }
-            var parts: [String] = ["New"]
-            if let year = item.title.year { parts.append(String(year)) }
-            parts.append(item.title.kind == .show ? "Show" : "Movie")
-            return (item.title.title, parts.joined(separator: " · "))
-        case .game(let game):
-            var parts: [String] = []
-            if let console = game.console { parts.append(console.title) }
-            parts.append(game.lastLaunched.map { $0.formatted(.relative(presentation: .named)) } ?? "Not played yet")
-            return (game.name, parts.joined(separator: " · "))
-        case .music(let item):
-            return (item.name, item.subtitle)
-        }
-    }
-}
-
-// MARK: - Hints and empty state
-
-private struct HomeHints: View {
-    let controllerConnected: Bool
-    /// What A and X do for the focused item (Resume / Details for a show, Play / All games…).
-    let primaryLabel: String
-    let secondaryLabel: String
-    /// Movies and shows also play straight away with Y.
-    let playsWithY: Bool
-
-    var body: some View {
-        HStack(spacing: 18) {
-            if controllerConnected {
-                Hint(glyph: "A", text: primaryLabel)
-                if playsWithY { Hint(glyph: "Y", text: "Play") }
-                Hint(glyph: "X", text: secondaryLabel)
-                Hint(glyph: "L2 R2", text: "Tabs")
-                Hint(glyph: "≡", text: "Guide")
-            } else {
-                Text("Tap to select · tap again to play or open")
-            }
-        }
-        .font(.themed(size: 13, weight: .semibold, design: .rounded))
-        .foregroundStyle(Theme.text.opacity(0.8))
-        .padding(.horizontal, 16)
-        .padding(.vertical, 9)
-        .glassEffect(Theme.glass, in: .capsule)
-    }
-}
+// MARK: - Empty state
 
 private struct WelcomeCard: View {
     let onGo: (AppSection) -> Void
@@ -745,12 +790,11 @@ private struct WelcomeCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             Spacer(minLength: 0)
-            Image(systemName: "house.fill")
-                .font(.themed(size: 40, weight: .semibold))
+            DuoMark(size: 44)
             Text("Welcome home")
-                .font(.themed(size: 28, weight: .heavy, design: .rounded))
+                .font(.themed(size: 30, weight: .heavy))
             Text("What you watch, play and listen to shows up here. Add games in Games, connect your TorBox library in Watch, and allow Apple Music in Music.")
-                .font(.themed(size: 15, weight: .medium, design: .rounded))
+                .font(.themed(size: 15, weight: .medium))
                 .foregroundStyle(Theme.text.opacity(0.8))
                 .frame(maxWidth: 560, alignment: .leading)
             GlassEffectContainer(spacing: 10) {
@@ -758,7 +802,7 @@ private struct WelcomeCard: View {
                     ForEach([AppSection.games, .watch, .music], id: \.self) { section in
                         Button { onGo(section) } label: {
                             Label(section.title, systemImage: section.symbol)
-                                .font(.themed(size: 15, weight: .semibold, design: .rounded))
+                                .font(.themed(size: 15, weight: .semibold))
                                 .foregroundStyle(Theme.text)
                         }
                         .buttonStyle(.glass)

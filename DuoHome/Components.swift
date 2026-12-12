@@ -8,65 +8,53 @@ import UIKit
 
 struct HeroBackdrop: View {
     let backdrop: Backdrop
-    /// Which tab's wallpaper shows when there's no art.
+    /// Which tab's wallpaper shows behind the glow.
     var section: AppSection = .home
 
     private var hasArt: Bool { backdrop.image != nil || backdrop.url != nil }
     /// Tiles without art all share the wallpaper, so moving between them doesn't re-fade it.
     private var layerID: String { hasArt ? backdrop.id : "wallpaper" }
 
+    // Phase 15: the art lives in cards now. Behind everything is the wallpaper (the theme's
+    // colors, or yours) with a soft, blurred glow of what's selected.
     var body: some View {
         ZStack {
             Theme.background
+            WallpaperView(section: section)
             Group {
                 if let image = backdrop.image {
-                    art(Image(uiImage: image))
+                    glow(Image(uiImage: image))
                 } else if let url = backdrop.url {
                     AsyncImage(url: url) { phase in
-                        switch phase {
-                        case .success(let image):
-                            art(image)
-                        case .failure:
-                            WallpaperView(section: section)
-                        default:
-                            Theme.background
-                        }
+                        if let image = phase.image { glow(image) } else { Color.clear }
                     }
                 } else {
-                    WallpaperView(section: section)
+                    Color.clear
                 }
             }
             .id(layerID)
             .transition(.opacity)
-
-            if hasArt {
-                // Scrims keep text readable on any artwork: dark in Dark, light in Light.
-                LinearGradient(colors: [Theme.scrim.opacity(0.92), Theme.scrim.opacity(0.4), Theme.scrim.opacity(0)],
-                               startPoint: .bottom, endPoint: .center)
-                LinearGradient(colors: [Theme.scrim.opacity(0.65), Theme.scrim.opacity(0)],
-                               startPoint: .leading, endPoint: .trailing)
-                LinearGradient(colors: [Theme.scrim.opacity(0.55), Theme.scrim.opacity(0)],
-                               startPoint: .top, endPoint: UnitPoint(x: 0.5, y: 0.25))
-            } else {
-                // Wallpapers have their own dim slider; just a touch at the bottom for the hints.
-                LinearGradient(colors: [Theme.scrim.opacity(0.35), Theme.scrim.opacity(0)],
-                               startPoint: .bottom, endPoint: UnitPoint(x: 0.5, y: 0.7))
-            }
+            // Keeps the bottom calm for the rows and the hint line.
+            LinearGradient(colors: [Theme.background.opacity(0), Theme.background.opacity(0.75)],
+                           startPoint: UnitPoint(x: 0.5, y: 0.35), endPoint: .bottom)
         }
         .ignoresSafeArea()
-        .animation(.easeInOut(duration: 0.45), value: layerID)
+        .animation(.easeInOut(duration: 0.5), value: layerID)
     }
 
-    /// Backdrop art, toned down so it sits behind the interface.
-    private func art(_ image: Image) -> some View {
-        Color.clear
-            .overlay {
-                image
-                    .resizable()
-                    .scaledToFill()
-                    .saturation(Theme.artSaturation)
-            }
-            .clipped()
+    /// The selected item's art as a soft color glow near the top.
+    private func glow(_ image: Image) -> some View {
+        GeometryReader { geo in
+            image
+                .resizable()
+                .scaledToFill()
+                .frame(width: geo.size.width * 0.8, height: geo.size.height * 0.6)
+                .saturation(Theme.artSaturation)
+                .blur(radius: 70, opaque: false)
+                .opacity(0.45)
+                .position(x: geo.size.width * 0.45, y: geo.size.height * 0.3)
+        }
+        .allowsHitTesting(false)
     }
 }
 

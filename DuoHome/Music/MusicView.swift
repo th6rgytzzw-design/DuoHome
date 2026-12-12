@@ -13,6 +13,7 @@ struct MusicView: View {
     @State private var openItem: MusicShelfItem?
     @State private var windowTracks: [MPMediaItem] = []
     @State private var trackFocus = 0
+    @State private var isPortrait = false
 
     private var shelves: [(title: String, items: [MusicShelfItem])] {
         var result: [(title: String, items: [MusicShelfItem])] = []
@@ -38,29 +39,38 @@ struct MusicView: View {
                         shelfStack(cardSize: size.width * 0.3)
                     }
                 } else {
-                    HStack(alignment: .top, spacing: 26) {
-                        NowPlayingCard(artSize: min(size.height * 0.48, size.width * 0.26), compact: false)
-                            .frame(width: min(size.height * 0.48, size.width * 0.26) + 40)
-                        shelfStack(cardSize: min(size.height * 0.26, size.width * 0.13))
+                    // Phase 15: a Now Playing card with Recently Played beside it, then the shelves.
+                    let layout = ConsoleLayout(size: size)
+                    VStack(alignment: .leading, spacing: 0) {
+                        HStack(alignment: .top, spacing: layout.gap) {
+                            MusicHeroCard(onSearch: { openSearch() })
+                                .frame(width: layout.heroWidth, height: layout.heroHeight)
+                            recentPanel
+                                .frame(width: layout.panelWidth, height: layout.heroHeight)
+                        }
+                        .padding(.horizontal, layout.margin)
+                        .padding(.bottom, 12)
+                        shelfStack(cardSize: min(size.height * 0.2, 150))
+                            .padding(.leading, layout.margin - 4)
+                            .frame(maxHeight: .infinity)
+                        HintLine(hints: [("A", "Songs"), ("Y", "Play / Pause"), ("L1 R1", "Skip"), ("R3", "Search")],
+                                 controllerConnected: controller.controllerName != nil)
+                            .frame(height: layout.hintHeight)
                     }
-                    .padding(.leading, 28)
                 }
             }
             .frame(width: size.width, height: size.height, alignment: .topLeading)
+            .task(id: portrait) { isPortrait = portrait }
         }
         .overlay(alignment: .topTrailing) {
-            if music.isAuthorized {
+            if music.isAuthorized, let size = portraitSearchSpot {
                 Button { openSearch() } label: {
-                    HStack(spacing: 8) {
-                        Image(systemName: "magnifyingglass")
-                        Text("Search")
-                        if controller.controllerName != nil { ButtonGlyph("R3") }
-                    }
-                    .font(.themed(size: 15, weight: .bold, design: .rounded))
-                    .foregroundStyle(Theme.text)
+                    Label("Search", systemImage: "magnifyingglass")
+                        .font(.themed(size: 15, weight: .semibold))
+                        .foregroundStyle(Theme.text)
                 }
                 .buttonStyle(.glass)
-                .padding(.trailing, 28)
+                .padding(.trailing, size)
             }
         }
         .overlay {
@@ -86,6 +96,60 @@ struct MusicView: View {
             updateBackdrop()
         }
         .onChange(of: music.nowPlaying) { _, _ in updateBackdrop() }
+    }
+
+    /// In portrait the Search button sits top right (in landscape it's on the Now Playing card).
+    private var portraitSearchSpot: CGFloat? { isPortrait ? 28 : nil }
+
+    /// Recently played playlists and albums, beside the Now Playing card.
+    private var recentPanel: some View {
+        SidePanel(title: "Recently Played") {
+            if music.recent.isEmpty {
+                Text("Playlists and albums you play show up here.")
+                    .font(.themed(size: 14, weight: .medium))
+                    .foregroundStyle(Theme.text.opacity(0.72))
+                    .padding(.horizontal, 4)
+            } else {
+                ScrollView(.vertical, showsIndicators: false) {
+                    VStack(spacing: 8) {
+                        ForEach(music.recent.prefix(6)) { item in
+                            Button {
+                                music.play(item)
+                                nav.showToast("Playing \(item.name)")
+                                Haptics.select()
+                            } label: {
+                                HStack(spacing: 10) {
+                                    ZStack {
+                                        Theme.tileDeep
+                                        if let art = item.artwork {
+                                            Image(uiImage: art).resizable().scaledToFill()
+                                        } else {
+                                            Image(systemName: "music.note.list").foregroundStyle(Theme.text.opacity(0.5))
+                                        }
+                                    }
+                                    .frame(width: 40, height: 40)
+                                    .clipShape(RoundedRectangle(cornerRadius: Theme.radius(8), style: .continuous))
+                                    VStack(alignment: .leading, spacing: 1) {
+                                        Text(item.name)
+                                            .font(.themed(size: 14, weight: .semibold))
+                                            .lineLimit(1)
+                                        Text(item.subtitle)
+                                            .font(.themed(size: 12, weight: .medium))
+                                            .foregroundStyle(Theme.text.opacity(0.66))
+                                            .lineLimit(1)
+                                    }
+                                    Spacer(minLength: 0)
+                                }
+                                .padding(6)
+                                .contentShape(Rectangle())
+                            }
+                            .buttonStyle(.plain)
+                        }
+                    }
+                }
+            }
+        }
+        .onAppear { music.loadRecent() }
     }
 
     private func updateBackdrop() {
@@ -146,7 +210,7 @@ struct MusicView: View {
                 ForEach(Array(shelves.enumerated()), id: \.offset) { index, shelf in
                     VStack(alignment: .leading, spacing: 8) {
                         Text(shelf.title)
-                            .font(.themed(size: 18, weight: .bold, design: .rounded))
+                            .font(.themed(size: 20, weight: .semibold))
                             .foregroundStyle(index == rowIndex ? Theme.text : Theme.text.opacity(0.75))
                             .padding(.horizontal, 4)
                         ScrollViewReader { proxy in
@@ -177,7 +241,7 @@ struct MusicView: View {
                         }
                     }
                 }
-                if controller.controllerName != nil {
+                if controller.controllerName != nil && portraitSearchSpot != nil {
                     HStack(spacing: 16) {
                         Hint(glyph: "A", text: "Songs")
                         Hint(glyph: "Y", text: "Pause")
@@ -412,14 +476,13 @@ private struct MusicCard: View {
                 }
             }
             .frame(width: size, height: size)
-            .clipShape(RoundedRectangle(cornerRadius: Theme.radius(14), style: .continuous))
+            .clipShape(RoundedRectangle(cornerRadius: Theme.radius(18), style: .continuous))
             .overlay {
-                RoundedRectangle(cornerRadius: Theme.radius(14), style: .continuous)
-                    .strokeBorder(Theme.focus, lineWidth: focused ? 3 : 0)
+                RoundedRectangle(cornerRadius: Theme.radius(18), style: .continuous)
+                    .strokeBorder(Theme.text.opacity(0.12), lineWidth: 1)
             }
-            .shadow(color: Theme.shadow.opacity(focused ? 0.45 : 0.22), radius: focused ? 14 : 5, y: 4)
-            .scaleEffect(focused ? Theme.zoom(1.06) : 1)
-            .animation(.spring(response: 0.25, dampingFraction: 0.75), value: focused)
+            .shadow(color: Theme.shadow.opacity(focused ? 0.45 : 0.22), radius: focused ? 16 : 6, y: 6)
+            .consoleFocus(focused, radius: 18, zoom: 1.05)
 
             Text(item.name)
                 .font(.themed(size: 14, weight: .bold, design: .rounded))
@@ -431,6 +494,129 @@ private struct MusicCard: View {
         }
         .foregroundStyle(Theme.text)
         .frame(width: size, alignment: .leading)
+    }
+}
+
+/// Music's hero (Phase 15): the album art on a glow of itself, the song, a progress bar and big
+/// transport controls.
+struct MusicHeroCard: View {
+    @EnvironmentObject private var music: MusicController
+    let onSearch: () -> Void
+
+    var body: some View {
+        let info = music.nowPlaying
+        GeometryReader { geo in
+            let art = max(geo.size.height - 64, 120)
+            ZStack(alignment: .topLeading) {
+                Theme.tile
+                if let artwork = info?.artwork {
+                    Image(uiImage: artwork)
+                        .resizable()
+                        .scaledToFill()
+                        .frame(width: geo.size.width, height: geo.size.height)
+                        .blur(radius: 50)
+                        .opacity(0.55)
+                }
+                Theme.scrim.opacity(0.35)
+                HStack(alignment: .center, spacing: 32) {
+                    ZStack {
+                        Theme.tileDeep
+                        if let artwork = info?.artwork {
+                            Image(uiImage: artwork).resizable().scaledToFill()
+                        } else {
+                            Image(systemName: "music.note")
+                                .font(.themed(size: art * 0.28, weight: .semibold))
+                                .foregroundStyle(Theme.text.opacity(0.5))
+                        }
+                    }
+                    .frame(width: art, height: art)
+                    .clipShape(RoundedRectangle(cornerRadius: Theme.radius(22), style: .continuous))
+                    .shadow(color: Theme.shadow.opacity(0.5), radius: 24, y: 12)
+
+                    VStack(alignment: .leading, spacing: 0) {
+                        ConsoleChip(text: info == nil ? "Apple Music" : "Now Playing · Apple Music",
+                                    symbol: "music.note", caps: true)
+                        Text((info?.title ?? "Nothing playing").uppercased())
+                            .font(.themed(size: 38, weight: .heavy))
+                            .lineLimit(2)
+                            .minimumScaleFactor(0.5)
+                            .padding(.top, 14)
+                        Text(info.map { [$0.artist, $0.album].filter { !$0.isEmpty }.joined(separator: " · ") }
+                             ?? "Pick a playlist or album to start")
+                            .font(.themed(size: 17, weight: .medium))
+                            .opacity(0.8)
+                            .lineLimit(1)
+                            .padding(.top, 6)
+                        if let info, info.duration > 0 {
+                            VStack(spacing: 5) {
+                                GeometryReader { g in
+                                    ZStack(alignment: .leading) {
+                                        Capsule().fill(Theme.text.opacity(0.22))
+                                        Capsule().fill(Theme.text)
+                                            .frame(width: g.size.width * min(max(music.elapsed / info.duration, 0), 1))
+                                    }
+                                }
+                                .frame(height: 5)
+                                HStack {
+                                    Text(PlayerView.format(ms: Int(music.elapsed * 1000)))
+                                    Spacer()
+                                    Text("-" + PlayerView.format(ms: Int(max(0, info.duration - music.elapsed) * 1000)))
+                                }
+                                .font(.themed(size: 12, weight: .semibold).monospacedDigit())
+                                .opacity(0.66)
+                            }
+                            .padding(.top, 20)
+                        }
+                        Spacer(minLength: 12)
+                        HStack(spacing: 26) {
+                            transport("backward.fill", label: "Previous") { music.previous() }
+                            Button { music.togglePlayPause() } label: {
+                                Image(systemName: music.isPlaying ? "pause.fill" : "play.fill")
+                                    .font(.themed(size: 26, weight: .bold))
+                                    .foregroundStyle(Theme.onProminent)
+                                    .frame(width: 66, height: 66)
+                                    .background(Circle().fill(Theme.prominent))
+                                    .overlay(Circle().strokeBorder(Theme.focus.opacity(0.22), lineWidth: 4).padding(-6))
+                            }
+                            .buttonStyle(.plain)
+                            .accessibilityLabel(music.isPlaying ? "Pause" : "Play")
+                            transport("forward.fill", label: "Next") { music.next() }
+                        }
+                    }
+                    .frame(maxHeight: .infinity, alignment: .top)
+                }
+                .padding(32)
+                Button(action: onSearch) {
+                    Label("Search", systemImage: "magnifyingglass")
+                        .font(.themed(size: 14, weight: .semibold))
+                        .foregroundStyle(Theme.text)
+                        .padding(.horizontal, 14)
+                        .padding(.vertical, 8)
+                        .glassEffect(Theme.glass.interactive(), in: .capsule)
+                }
+                .buttonStyle(.plain)
+                .padding(16)
+                .frame(maxWidth: .infinity, alignment: .topTrailing)
+            }
+            .frame(width: geo.size.width, height: geo.size.height)
+            .clipShape(RoundedRectangle(cornerRadius: Theme.radius(26), style: .continuous))
+            .overlay {
+                RoundedRectangle(cornerRadius: Theme.radius(26), style: .continuous)
+                    .strokeBorder(Theme.text.opacity(0.12), lineWidth: 1)
+            }
+            .shadow(color: Theme.shadow.opacity(0.35), radius: 24, y: 12)
+            .foregroundStyle(Theme.text)
+        }
+    }
+
+    private func transport(_ symbol: String, label: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Image(systemName: symbol)
+                .font(.themed(size: 22, weight: .bold))
+                .frame(width: 44, height: 44)
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(label)
     }
 }
 

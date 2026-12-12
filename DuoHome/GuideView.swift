@@ -52,6 +52,28 @@ enum GuideRow: Identifiable, Equatable {
         }
     }
 
+    /// The colored square behind the row's icon (Phase 15).
+    var tint: Color {
+        switch self {
+        case .downloads: return Color(red: 0.16, green: 0.66, blue: 0.36)
+        case .nowPlaying: return Color(red: 0.91, green: 0.23, blue: 0.32)
+        case .section(let section):
+            switch section {
+            case .home: return Color(red: 0.45, green: 0.47, blue: 0.52)
+            case .games: return Color(red: 0.9, green: 0.24, blue: 0.3)
+            case .store: return Color(red: 0.58, green: 0.32, blue: 0.86)
+            case .watch: return Color(red: 0.2, green: 0.42, blue: 0.87)
+            case .music: return Color(red: 0.92, green: 0.3, blue: 0.52)
+            case .smartHome: return Color(red: 0.95, green: 0.6, blue: 0.15)
+            case .browser: return Color(red: 0.14, green: 0.6, blue: 0.68)
+            }
+        case .discord, .discordApp: return Color(red: 0.36, green: 0.37, blue: 0.86)
+        case .recent: return Color(red: 0.3, green: 0.34, blue: 0.42)
+        case .add: return Color(red: 0.16, green: 0.66, blue: 0.36)
+        case .settings: return Color(red: 0.45, green: 0.47, blue: 0.52)
+        }
+    }
+
     var group: String {
         switch self {
         case .downloads: return "Downloading"
@@ -81,32 +103,51 @@ struct GuideView: View {
         rows.indices.contains(highlighted) && rows[highlighted] == .downloads
     }
 
+    @ObservedObject private var friends = SteamFriends.shared
+
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
             HStack(spacing: 12) {
-                AvatarView(name: profileName, size: 46)
+                AvatarView(name: profileName, size: 50)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(profileName)
-                        .font(.themed(size: 20, weight: .heavy, design: .rounded))
+                        .font(.themed(size: 20, weight: .bold))
                     TimelineView(.everyMinute) { context in
                         Text(context.date, style: .time)
                     }
-                    .font(.themed(size: 14, weight: .medium, design: .rounded))
-                    .foregroundStyle(Theme.text.opacity(0.7))
+                    .font(.themed(size: 14, weight: .medium))
+                    .foregroundStyle(Theme.text.opacity(0.66))
+                }
+                Spacer(minLength: 0)
+                if !friends.online.isEmpty {
+                    HStack(spacing: 6) {
+                        Circle().fill(Color.green).frame(width: 8, height: 8)
+                        Text("\(friends.online.count) online")
+                    }
+                    .font(.themed(size: 13, weight: .semibold))
+                    .padding(.horizontal, 12)
+                    .padding(.vertical, 7)
+                    .background(Capsule().fill(Theme.text.opacity(0.08)))
+                    .overlay(Capsule().strokeBorder(Theme.text.opacity(0.12), lineWidth: 1))
                 }
             }
-            .padding(.bottom, 10)
+            .padding(.bottom, 12)
 
             ScrollViewReader { proxy in
                 ScrollView(showsIndicators: false) {
                     VStack(alignment: .leading, spacing: 4) {
                         ForEach(Array(rows.enumerated()), id: \.element.id) { index, row in
+                            if case .section = row, index == 0 || rows[index - 1].group != row.group {
+                                friendsSection
+                            }
                             if index == 0 || rows[index - 1].group != row.group {
                                 Text(row.group.uppercased())
-                                    .font(.themed(size: 12, weight: .bold, design: .rounded))
+                                    .font(.themed(size: 12, weight: .bold))
+                                    .tracking(0.6)
                                     .foregroundStyle(Theme.text.opacity(0.55))
                                     .padding(.top, index == 0 ? 0 : 12)
-                                    .padding(.leading, 12)
+                                    .padding(.leading, 8)
+                                    .padding(.bottom, 2)
                             }
                             if row == .downloads {
                                 // Tapping it opens the title, like A.
@@ -123,24 +164,27 @@ struct GuideView: View {
                             Button { onSelect(index) } label: {
                                 HStack(spacing: 12) {
                                     Image(systemName: row.symbol)
-                                        .font(.themed(size: 17, weight: .semibold))
-                                        .frame(width: 28)
+                                        .font(.themed(size: 14, weight: .semibold))
+                                        .foregroundStyle(.white)
+                                        .frame(width: 30, height: 30)
+                                        .background {
+                                            RoundedRectangle(cornerRadius: Theme.radius(8), style: .continuous)
+                                                .fill(LinearGradient(colors: [row.tint.opacity(0.85), row.tint],
+                                                                     startPoint: .top, endPoint: .bottom))
+                                        }
                                     Text(row.title)
-                                        .font(.themed(size: 17, weight: .semibold, design: .rounded))
+                                        .font(.themed(size: 16, weight: .medium))
                                         .lineLimit(1)
                                     Spacer(minLength: 0)
                                 }
-                                .padding(.horizontal, 12)
-                                .padding(.vertical, 11)
+                                .padding(.horizontal, 10)
+                                .padding(.vertical, 8)
                                 .background(
                                     RoundedRectangle(cornerRadius: Theme.radius(14), style: .continuous)
-                                        .fill(Theme.text.opacity(index == highlighted ? 0.2 : 0))
-                                )
-                                .overlay(
-                                    RoundedRectangle(cornerRadius: Theme.radius(14), style: .continuous)
-                                        .strokeBorder(Theme.text.opacity(index == highlighted ? 0.6 : 0), lineWidth: 1.5)
+                                        .fill(Theme.text.opacity(index == highlighted ? 0.12 : 0.05))
                                 )
                                 .contentShape(Rectangle())
+                                .consoleFocus(index == highlighted, radius: 14, zoom: 1.02)
                             }
                             .buttonStyle(.plain)
                             .id(row.id)
@@ -157,7 +201,7 @@ struct GuideView: View {
 
             Spacer(minLength: 8)
 
-            HStack(spacing: 14) {
+            HStack(spacing: 18) {
                 if nowPlayingHighlighted {
                     Hint(glyph: "A", text: "Play / Pause")
                     Hint(glyph: "← →", text: "Skip")
@@ -168,15 +212,47 @@ struct GuideView: View {
                 }
                 Hint(glyph: "B", text: "Close")
             }
-            .font(.themed(size: 13, weight: .semibold, design: .rounded))
-            .foregroundStyle(Theme.text.opacity(0.8))
+            .font(.themed(size: 14, weight: .medium))
+            .foregroundStyle(Theme.text.opacity(0.72))
             .padding(.leading, 6)
         }
-        .padding(20)
+        .padding(22)
         .frame(maxHeight: .infinity, alignment: .top)
         .foregroundStyle(Theme.text)
-        .glassEffect(Theme.glass, in: .rect(cornerRadius: Theme.radius(32)))
+        .glassEffect(Theme.glass, in: .rect(cornerRadius: Theme.radius(34)))
         .animation(.easeInOut(duration: 0.15), value: highlighted)
+        .onAppear { friends.refresh() }
+    }
+
+    /// Steam friends online (Phase 15), above "Go to". To look at; Home has them too.
+    @ViewBuilder
+    private var friendsSection: some View {
+        let online = friends.online
+        if !online.isEmpty {
+            Text("FRIENDS · \(online.count) ONLINE")
+                .font(.themed(size: 12, weight: .bold))
+                .tracking(0.6)
+                .foregroundStyle(Theme.text.opacity(0.55))
+                .padding(.top, 12)
+                .padding(.leading, 8)
+                .padding(.bottom, 2)
+            ForEach(online.prefix(3)) { friend in
+                HStack(spacing: 10) {
+                    FriendAvatar(friend: friend, size: 32)
+                    VStack(alignment: .leading, spacing: 1) {
+                        Text(friend.name)
+                            .font(.themed(size: 14, weight: .semibold))
+                            .lineLimit(1)
+                        Text(friend.status)
+                            .font(.themed(size: 12, weight: .medium))
+                            .foregroundStyle(Theme.text.opacity(0.66))
+                            .lineLimit(1)
+                    }
+                }
+                .padding(.horizontal, 8)
+                .padding(.vertical, 4)
+            }
+        }
     }
 }
 
