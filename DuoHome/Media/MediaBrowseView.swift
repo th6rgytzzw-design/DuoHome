@@ -1,7 +1,8 @@
 import Combine
 import SwiftUI
 
-/// Watch › For You. Netflix-style browse: the focused title fills the top, rows of posters underneath.
+/// Watch › For You. The focused title in a hero card (with Live Now beside it, Phase 15), rows of
+/// posters underneath.
 ///
 /// Every row is exactly the same height and snaps into one spot just under the hero, so moving
 /// between rows never makes the list jump. The focused card's zoom is drawn on top of its
@@ -79,19 +80,33 @@ struct MediaBrowseView: View {
                         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
                 } else {
                     VStack(alignment: .leading, spacing: 0) {
-                        Group {
-                            if let showAllRow {
-                                ShowAllHero(row: showAllRow, compact: !portrait && size.height < 460,
-                                            onOpen: { openGrid(for: showAllRow) })
-                            } else {
-                                BrowseHero(item: focused, resumeLabel: focused.flatMap { resumeLabel(for: $0) },
-                                           compact: !portrait && size.height < 460,
-                                           onPlay: { if let focused { play(focused) } },
-                                           onInfo: { if let focused { openDetail(focused) } })
+                        // Phase 15: the hero is a card, with Live Now beside it in landscape.
+                        HStack(alignment: .top, spacing: 16) {
+                            Group {
+                                if let showAllRow {
+                                    HeroCard {
+                                        LinearGradient(colors: [Theme.raised, Theme.tileDeep], startPoint: .topTrailing, endPoint: .bottomLeading)
+                                    } content: {
+                                        ShowAllHero(row: showAllRow, compact: !portrait && size.height < 460,
+                                                    onOpen: { openGrid(for: showAllRow) })
+                                            .padding(28)
+                                    }
+                                } else {
+                                    BrowseHero(item: focused, resumeLabel: focused.flatMap { resumeLabel(for: $0) },
+                                               compact: !portrait && size.height < 460,
+                                               onPlay: { if let focused { play(focused) } },
+                                               onInfo: { if let focused { openDetail(focused) } })
+                                }
+                            }
+                            .frame(maxWidth: .infinity, maxHeight: .infinity)
+                            if !portrait {
+                                LiveNowPanel()
+                                    .frame(width: min(300, max(240, size.width * 0.24)))
                             }
                         }
-                        .frame(height: heroHeight, alignment: .bottomLeading)
+                        .frame(height: heroHeight - 10)
                         .padding(.horizontal, 28)
+                        .padding(.bottom, 10)
 
                         ScrollView(.vertical, showsIndicators: false) {
                             LazyVStack(alignment: .leading, spacing: 0) {
@@ -298,55 +313,178 @@ private struct BrowseHero: View {
     let onInfo: () -> Void
 
     var body: some View {
-        VStack(alignment: .leading, spacing: compact ? 6 : 10) {
-            Spacer(minLength: 0)
+        HeroCard {
             if let title = item?.title {
-                TitleLogo(title: title, maxHeight: compact ? 54 : 84, fontSize: compact ? 28 : 40)
-                Text(title.metaLine)
-                    .font(.themed(size: 14, weight: .semibold, design: .rounded))
-                    .foregroundStyle(Theme.text.opacity(0.85))
-                if !title.genres.isEmpty {
-                    Text(title.genres.prefix(3).joined(separator: " · "))
-                        .font(.themed(size: 13, weight: .medium, design: .rounded))
-                        .foregroundStyle(Theme.text.opacity(0.7))
-                }
-                if let overview = title.overview, !overview.isEmpty, !compact {
-                    Text(overview)
-                        .font(.themed(size: 14, weight: .regular, design: .rounded))
-                        .foregroundStyle(Theme.text.opacity(0.85))
-                        .lineLimit(3)
-                        .frame(maxWidth: 520, alignment: .leading)
-                }
-                GlassEffectContainer(spacing: 10) {
-                    HStack(spacing: 10) {
-                        Button(action: onPlay) {
-                            HStack(spacing: 8) {
-                                Image(systemName: "play.fill")
-                                Text(resumeLabel ?? "Play")
-                                ButtonGlyph("Y")
-                            }
-                            .font(.themed(size: 15, weight: .bold, design: .rounded))
-                            .foregroundStyle(Theme.onProminent)
-                        }
-                        .prominentGlassButton()
-                        Button(action: onInfo) {
-                            HStack(spacing: 8) {
-                                Image(systemName: "info.circle")
-                                Text("Details")
-                                ButtonGlyph("A")
-                            }
-                            .font(.themed(size: 15, weight: .semibold, design: .rounded))
-                            .foregroundStyle(Theme.text)
-                        }
-                        .buttonStyle(.glass)
+                let still = item?.resume?.episode?.stillPath
+                TileArt(url: TMDBImage.url(title.backdropPath ?? still, size: "w1280"), symbol: "film")
+                    .id(title.id)
+            }
+        } content: {
+            if let item {
+                let title = item.title
+                ZStack(alignment: .bottomLeading) {
+                    if !title.genres.isEmpty {
+                        ConsoleChip(text: title.genres.prefix(2).joined(separator: " · "))
+                            .padding(16)
+                            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
                     }
+                    VStack(alignment: .leading, spacing: 0) {
+                        ConsoleChip(text: eyebrow(item), symbol: "play.tv", caps: true)
+                        Text(title.title.uppercased())
+                            .font(.themed(size: compact ? 32 : 46, weight: .heavy))
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.5)
+                            .padding(.top, 12)
+                        Text(detail(item))
+                            .font(.themed(size: 16, weight: .medium))
+                            .opacity(0.8)
+                            .lineLimit(1)
+                            .padding(.top, 6)
+                        if let fraction = item.resume?.fraction, fraction > 0 {
+                            GeometryReader { g in
+                                ZStack(alignment: .leading) {
+                                    Capsule().fill(Theme.text.opacity(0.25))
+                                    Capsule().fill(Theme.text).frame(width: g.size.width * fraction)
+                                }
+                            }
+                            .frame(width: 260, height: 5)
+                            .padding(.top, 12)
+                        } else if !compact, let overview = title.overview, !overview.isEmpty {
+                            Text(overview)
+                                .font(.themed(size: 14, weight: .regular))
+                                .opacity(0.72)
+                                .lineLimit(2)
+                                .frame(maxWidth: 460, alignment: .leading)
+                                .padding(.top, 8)
+                        }
+                        HStack(spacing: 12) {
+                            Button(action: onPlay) {
+                                HStack(spacing: 9) {
+                                    Image(systemName: "play.fill")
+                                    Text(resumeLabel ?? "Play")
+                                }
+                                .font(.themed(size: 16, weight: .semibold))
+                                .foregroundStyle(Theme.onProminent)
+                                .padding(.horizontal, 22)
+                                .frame(height: 46)
+                                .background(Capsule().fill(Theme.prominent))
+                                .overlay(Capsule().strokeBorder(Theme.focus.opacity(0.22), lineWidth: 4).padding(-5))
+                            }
+                            .buttonStyle(.plain)
+                            Button(action: onInfo) {
+                                Text("More Info")
+                                    .font(.themed(size: 16, weight: .semibold))
+                                    .foregroundStyle(Theme.text)
+                                    .padding(.horizontal, 20)
+                                    .frame(height: 46)
+                                    .glassEffect(Theme.glass.interactive(), in: .capsule)
+                            }
+                            .buttonStyle(.plain)
+                        }
+                        .padding(.top, compact ? 14 : 20)
+                    }
+                    .frame(maxWidth: 560, alignment: .leading)
+                    .padding(.horizontal, 30)
+                    .padding(.bottom, 26)
                 }
-                .padding(.top, 2)
             }
         }
-        .foregroundStyle(Theme.text)
-        .frame(maxWidth: .infinity, alignment: .leading)
         .animation(.easeInOut(duration: 0.2), value: item?.id)
+    }
+
+    private func eyebrow(_ item: MediaRowItem) -> String {
+        let kind = item.title.kind == .show ? "TV Show" : "Movie"
+        return item.resume != nil ? "Continue Watching · \(kind)" : kind
+    }
+
+    private func detail(_ item: MediaRowItem) -> String {
+        if let episode = item.resume?.episode { return "\(episode.code) · \(episode.displayName)" }
+        return item.title.metaLine
+    }
+}
+
+/// Watch's side panel: what's on your favorite channels now (or the first channels), and the
+/// way into the TV Guide.
+struct LiveNowPanel: View {
+    @EnvironmentObject private var live: LiveTVStore
+
+    private var channels: [LiveChannel] {
+        let favorites = live.channels.filter { live.isFavorite($0) }
+        return Array((favorites.isEmpty ? live.channels : favorites).prefix(3))
+    }
+
+    var body: some View {
+        SidePanel(title: "Live Now") {
+            if !live.isConfigured {
+                Text("Add your Xtream login in Settings › Live TV to see what's on.")
+                    .font(.themed(size: 14, weight: .medium))
+                    .foregroundStyle(Theme.text.opacity(0.72))
+                    .padding(.horizontal, 4)
+                Spacer(minLength: 0)
+            } else {
+                TimelineView(.everyMinute) { context in
+                    VStack(spacing: 10) {
+                        ForEach(channels) { channel in
+                            PanelRow(title: channel.name, subtitle: nowLine(channel, at: context.date)) {
+                                logo(channel)
+                            }
+                            .onTapGesture { openLiveTV() }
+                        }
+                    }
+                }
+                Spacer(minLength: 0)
+                Button { openLiveTV(guide: true) } label: {
+                    HStack {
+                        Text("TV Guide · \(live.channels.count) channels")
+                        Spacer()
+                        Image(systemName: "chevron.right")
+                    }
+                    .font(.themed(size: 14, weight: .semibold))
+                    .foregroundStyle(Theme.text)
+                    .padding(.horizontal, 4)
+                    .padding(.top, 8)
+                    .overlay(alignment: .top) { Divider().overlay(Theme.text.opacity(0.1)) }
+                }
+                .buttonStyle(.plain)
+            }
+        }
+        .onAppear { channels.forEach { live.requestEPG(for: $0) } }
+    }
+
+    private func nowLine(_ channel: LiveChannel, at date: Date) -> String {
+        if let now = live.nowAndNext(for: channel, at: date).now { return now.title }
+        return channel.number.map { "Ch \($0)" } ?? "Live"
+    }
+
+    private func logo(_ channel: LiveChannel) -> some View {
+        ZStack(alignment: .topLeading) {
+            RoundedRectangle(cornerRadius: Theme.radius(9), style: .continuous)
+                .fill(Theme.tileDeep)
+            AsyncImage(url: channel.logoURL) { phase in
+                if let image = phase.image {
+                    image.resizable().scaledToFit().padding(6)
+                } else {
+                    Text(channel.initials)
+                        .font(.themed(size: 13, weight: .bold))
+                        .foregroundStyle(Theme.text.opacity(0.8))
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                }
+            }
+            Text("LIVE")
+                .font(.themed(size: 8, weight: .heavy))
+                .foregroundStyle(.white)
+                .padding(.horizontal, 4)
+                .padding(.vertical, 1)
+                .background(RoundedRectangle(cornerRadius: 3).fill(Color.red))
+                .padding(4)
+        }
+        .frame(width: 64, height: 40)
+        .clipShape(RoundedRectangle(cornerRadius: Theme.radius(9), style: .continuous))
+    }
+
+    private func openLiveTV(guide: Bool = false) {
+        Haptics.select()
+        UserDefaults.standard.set((guide ? WatchMode.tvGuide : WatchMode.liveTV).rawValue, forKey: "watch.mode")
     }
 }
 
@@ -407,7 +545,7 @@ private struct MediaRowView: View {
         let cardWidth = metrics.cardWidth(for: row.style)
         VStack(alignment: .leading, spacing: metrics.titleGap) {
             Text(row.title)
-                .font(.themed(size: 18, weight: .bold, design: .rounded))
+                .font(.themed(size: 20, weight: .semibold))
                 .foregroundStyle(focusedIndex != nil ? Theme.text : Theme.text.opacity(0.75))
                 .lineLimit(1)
                 .frame(height: metrics.titleHeight, alignment: .bottomLeading)
@@ -507,8 +645,8 @@ private struct MediaCard: View {
             if style == .wide {
                 LinearGradient(colors: [Theme.imageShade.opacity(0), Theme.imageShade.opacity(0.75)], startPoint: .center, endPoint: .bottom)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(item.title.title)
-                        .font(.themed(size: 14, weight: .bold, design: .rounded))
+                    Text(item.title.title.uppercased())
+                        .font(.themed(size: 14, weight: .bold))
                         .lineLimit(1)
                     if let episode = item.resume?.episode {
                         Text("\(episode.code) · \(episode.displayName)")
@@ -534,20 +672,19 @@ private struct MediaCard: View {
             }
         }
         .frame(width: width, height: height)
-        .clipShape(RoundedRectangle(cornerRadius: Theme.radius(12), style: .continuous))
+        .clipShape(RoundedRectangle(cornerRadius: Theme.radius(18), style: .continuous))
         .overlay(alignment: .topTrailing) {
             // Saved on the phone (or on its way).
             TitleDownloadBadge(titleID: item.title.id)
                 .padding(6)
         }
         .overlay {
-            RoundedRectangle(cornerRadius: Theme.radius(12), style: .continuous)
-                .strokeBorder(Theme.focus, lineWidth: focused ? 3 : 0)
+            RoundedRectangle(cornerRadius: Theme.radius(18), style: .continuous)
+                .strokeBorder(Theme.text.opacity(0.12), lineWidth: 1)
         }
-        .shadow(color: Theme.shadow.opacity(focused ? 0.45 : 0.25), radius: focused ? 16 : 6, y: 4)
-        // Visual only: scaleEffect never changes the frame the row lays out.
-        .scaleEffect(focused ? Theme.zoom(1.06) : 1)
-        .animation(.spring(response: 0.25, dampingFraction: 0.75), value: focused)
+        .shadow(color: Theme.shadow.opacity(focused ? 0.45 : 0.25), radius: focused ? 18 : 8, y: 6)
+        // Visual only: the zoom never changes the frame the row lays out.
+        .consoleFocus(focused, radius: 18, zoom: 1.05)
     }
 
     private var placeholder: some View {
@@ -581,13 +718,8 @@ private struct ShowAllCard: View {
         }
         .foregroundStyle(Theme.text)
         .frame(width: width, height: height)
-        .glassEffect(Theme.glass.interactive(), in: .rect(cornerRadius: Theme.radius(12)))
-        .overlay {
-            RoundedRectangle(cornerRadius: Theme.radius(12), style: .continuous)
-                .strokeBorder(Theme.focus, lineWidth: focused ? 3 : 0)
-        }
-        .scaleEffect(focused ? Theme.zoom(1.06) : 1)
-        .animation(.spring(response: 0.25, dampingFraction: 0.75), value: focused)
+        .glassEffect(Theme.glass.interactive(), in: .rect(cornerRadius: Theme.radius(18)))
+        .consoleFocus(focused, radius: 18, zoom: 1.05)
         .contentShape(Rectangle())
     }
 }

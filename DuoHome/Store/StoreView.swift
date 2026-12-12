@@ -101,14 +101,68 @@ struct StoreView: View {
         nav.backdrop = Backdrop(id: "store-\(game.id)", image: nil, url: game.heroURL ?? game.headerURL)
     }
 
+    /// The Wishlist, price drops first, beside the hero.
+    private var wishlistPanel: some View {
+        let entries = model.wishlist.sorted {
+            ($0.droppedAt ?? .distantPast, $0.addedAt) > ($1.droppedAt ?? .distantPast, $1.addedAt)
+        }
+        let hasDrops = entries.contains { $0.dropFrom != nil }
+        return SidePanel(title: hasDrops ? "Price Drops" : "Wishlist") {
+            if entries.isEmpty {
+                Text("Press Y on a game to add it to your Wishlist. Its price drops show here.")
+                    .font(.themed(size: 14, weight: .medium))
+                    .foregroundStyle(Theme.text.opacity(0.72))
+                    .padding(.horizontal, 4)
+                Spacer(minLength: 0)
+            } else {
+                VStack(spacing: 10) {
+                    ForEach(entries.prefix(3)) { entry in
+                        PanelRow(title: entry.game.name, subtitle: entry.game.kind == .steam ? "Steam" : "App Store") {
+                            AsyncImage(url: entry.game.iconURL ?? entry.game.posterURL ?? entry.game.headerURL) { phase in
+                                if let image = phase.image { image.resizable().scaledToFill() } else { Theme.tileDeep }
+                            }
+                            .frame(width: 42, height: 42)
+                            .clipShape(RoundedRectangle(cornerRadius: Theme.radius(10), style: .continuous))
+                        } trailing: {
+                            VStack(alignment: .trailing, spacing: 1) {
+                                Text(entry.game.formattedPrice ?? "")
+                                    .font(.themed(size: 14, weight: .bold))
+                                    .foregroundStyle(entry.dropFrom != nil ? Color.green : Theme.text)
+                                if let from = entry.dropFrom {
+                                    Text(StoreFormat.money(from, currency: entry.game.currency))
+                                        .font(.themed(size: 11, weight: .medium))
+                                        .strikethrough()
+                                        .foregroundStyle(Theme.text.opacity(0.55))
+                                }
+                            }
+                        }
+                        .onTapGesture { nav.openStoreGame(entry.game) }
+                    }
+                }
+                Spacer(minLength: 0)
+                Button { openWishlist() } label: {
+                    HStack {
+                        Text("Wishlist · \(entries.count) game\(entries.count == 1 ? "" : "s")")
+                        Spacer()
+                        Image(systemName: "chevron.right")
+                    }
+                    .font(.themed(size: 14, weight: .semibold))
+                    .foregroundStyle(Theme.text)
+                    .padding(.horizontal, 4)
+                }
+                .buttonStyle(.plain)
+            }
+        }
+    }
+
     @ViewBuilder
     private func browse(rows: [StoreRow], rowIndex: Int) -> some View {
         GeometryReader { geo in
             let size = geo.size
             let portrait = size.height > size.width
             let compact = !portrait && size.height < 460
-            // A shorter hero than Watch's, so the bigger store art still leaves room for rows.
-            let heroHeight = size.height * (portrait ? 0.30 : 0.35)
+            // A little shorter than Watch's, so the bigger store art still leaves room for rows.
+            let heroHeight = size.height * (portrait ? 0.32 : 0.4)
             let metrics = StoreRowMetrics(size: size, portrait: portrait, kind: kind)
             let listHeight = max(size.height - heroHeight, metrics.rowHeight)
             let state = model.state(for: kind)
@@ -120,20 +174,41 @@ struct StoreView: View {
             } else {
                 let current = focus(in: rows)
                 VStack(alignment: .leading, spacing: 0) {
-                    Group {
-                        if let current, current.onShowAll {
-                            StoreShowAllHero(row: current.row, compact: compact,
-                                             onOpen: { openGrid(current.row) })
-                        } else {
-                            StoreHero(game: current?.game, compact: compact,
-                                      wishlisted: current?.game.map { model.isWishlisted($0.id) } ?? false,
-                                      owned: current?.game.map { model.owns($0) } ?? false,
-                                      onOpen: { if let game = current?.game { nav.openStoreGame(game) } },
-                                      onWishlist: { if let game = current?.game { toggleWishlist(game) } })
+                    // Phase 15: the hero is a card, with the Wishlist and price drops beside it.
+                    HStack(alignment: .top, spacing: 16) {
+                        HeroCard {
+                            if let game = current?.game {
+                                TileArt(url: game.heroURL ?? game.headerURL ?? game.posterURL ?? game.iconURL, symbol: "bag")
+                                    .id(game.id)
+                            } else {
+                                LinearGradient(colors: [Theme.raised, Theme.tileDeep], startPoint: .topTrailing, endPoint: .bottomLeading)
+                            }
+                        } content: {
+                            Group {
+                                if let current, current.onShowAll {
+                                    StoreShowAllHero(row: current.row, compact: compact,
+                                                     onOpen: { openGrid(current.row) })
+                                } else {
+                                    StoreHero(game: current?.game, compact: compact,
+                                              wishlisted: current?.game.map { model.isWishlisted($0.id) } ?? false,
+                                              owned: current?.game.map { model.owns($0) } ?? false,
+                                              onOpen: { if let game = current?.game { nav.openStoreGame(game) } },
+                                              onWishlist: { if let game = current?.game { toggleWishlist(game) } })
+                                }
+                            }
+                            .padding(.horizontal, 30)
+                            .padding(.bottom, 24)
+                            .padding(.top, 20)
+                        }
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                        if !portrait {
+                            wishlistPanel
+                                .frame(width: min(300, max(240, size.width * 0.24)))
                         }
                     }
-                    .frame(height: heroHeight, alignment: .bottomLeading)
+                    .frame(height: heroHeight - 10)
                     .padding(.horizontal, 28)
+                    .padding(.bottom, 10)
 
                     ScrollView(.vertical, showsIndicators: false) {
                         LazyVStack(alignment: .leading, spacing: 0) {
@@ -577,7 +652,7 @@ struct StoreGameCard: View {
     let focused: Bool
     var wishlisted = false
 
-    private var corner: CGFloat { game.kind == .appStore && aspect < 1.1 ? width * 0.22 : 12 }
+    private var corner: CGFloat { game.kind == .appStore && aspect < 1.1 ? width * 0.22 : Theme.radius(18) }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 5) {
@@ -600,8 +675,15 @@ struct StoreGameCard: View {
                     RoundedRectangle(cornerRadius: corner, style: .continuous)
                         .strokeBorder(Theme.focus, lineWidth: focused ? 3 : 0)
                 }
-                .shadow(color: Theme.shadow.opacity(focused ? 0.45 : 0.22), radius: focused ? 14 : 5, y: 4)
-                .scaleEffect(focused ? Theme.zoom(1.06) : 1)
+                .overlay {
+                    // Phase 15: the console focus halo.
+                    RoundedRectangle(cornerRadius: corner + 4, style: .continuous)
+                        .strokeBorder(Theme.focus.opacity(focused ? 0.18 : 0), lineWidth: 4)
+                        .padding(-4)
+                }
+                .shadow(color: Theme.shadow.opacity(focused ? 0.45 : 0.22), radius: focused ? 16 : 6, y: 6)
+                .scaleEffect(focused ? Theme.zoom(1.05) : 1)
+                .animation(.spring(response: 0.26, dampingFraction: 0.78), value: focused)
             Text(game.name)
                 .font(.themed(size: width > 150 ? 15 : 13, weight: .bold, design: .rounded))
                 .lineLimit(1)
@@ -736,10 +818,12 @@ private struct StoreHero: View {
         VStack(alignment: .leading, spacing: compact ? 6 : 9) {
             Spacer(minLength: 0)
             if let game {
-                Text(game.name)
-                    .font(.themed(size: compact ? 28 : 38, weight: .heavy, design: .rounded))
-                    .lineLimit(2)
-                    .minimumScaleFactor(0.6)
+                ConsoleChip(text: game.kind == .steam ? "Steam on GeForce NOW" : "App Store",
+                            symbol: game.kind == .steam ? "cloud.fill" : "bag.fill", caps: true)
+                Text(game.name.uppercased())
+                    .font(.themed(size: compact ? 28 : 40, weight: .heavy))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.5)
                 StorePriceLine(game: game, size: 15)
                 if !game.genres.isEmpty || !game.developer.isEmpty {
                     Text(([game.developer].filter { !$0.isEmpty } + game.genres.filter { $0 != "Games" }.prefix(3)).joined(separator: " · "))
@@ -755,31 +839,34 @@ private struct StoreHero: View {
                         .lineLimit(2)
                         .frame(maxWidth: 560, alignment: .leading)
                 }
-                GlassEffectContainer(spacing: 10) {
-                    HStack(spacing: 10) {
-                        Button(action: onOpen) {
-                            HStack(spacing: 8) {
-                                Image(systemName: "info.circle")
-                                Text("Details")
-                                ButtonGlyph("A")
-                            }
-                            .font(.themed(size: 15, weight: .bold, design: .rounded))
-                            .foregroundStyle(Theme.onProminent)
+                HStack(spacing: 12) {
+                    Button(action: onOpen) {
+                        HStack(spacing: 9) {
+                            Image(systemName: "info.circle")
+                            Text("Details")
                         }
-                        .prominentGlassButton()
-                        Button(action: onWishlist) {
-                            HStack(spacing: 8) {
-                                Image(systemName: wishlisted ? "heart.fill" : "heart")
-                                Text(wishlisted ? "On Wishlist" : "Wishlist")
-                                ButtonGlyph("Y")
-                            }
-                            .font(.themed(size: 15, weight: .semibold, design: .rounded))
-                            .foregroundStyle(Theme.text)
-                        }
-                        .buttonStyle(.glass)
+                        .font(.themed(size: 16, weight: .semibold))
+                        .foregroundStyle(Theme.onProminent)
+                        .padding(.horizontal, 22)
+                        .frame(height: 46)
+                        .background(Capsule().fill(Theme.prominent))
+                        .overlay(Capsule().strokeBorder(Theme.focus.opacity(0.22), lineWidth: 4).padding(-5))
                     }
+                    .buttonStyle(.plain)
+                    Button(action: onWishlist) {
+                        HStack(spacing: 8) {
+                            Image(systemName: wishlisted ? "heart.fill" : "heart")
+                            Text(wishlisted ? "On Wishlist" : "Wishlist")
+                        }
+                        .font(.themed(size: 16, weight: .semibold))
+                        .foregroundStyle(Theme.text)
+                        .padding(.horizontal, 20)
+                        .frame(height: 46)
+                        .glassEffect(Theme.glass.interactive(), in: .capsule)
+                    }
+                    .buttonStyle(.plain)
                 }
-                .padding(.top, 2)
+                .padding(.top, 6)
             }
         }
         .foregroundStyle(Theme.text)
