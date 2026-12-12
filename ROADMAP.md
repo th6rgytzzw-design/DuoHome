@@ -737,36 +737,80 @@ Asked for on Dec 11, 2026: a Store page for finding new games to play with a con
   - Only Steam copies show on the Steam side. GeForce NOW games from Epic, Ubisoft Connect and the EA app could come later.
   - Steam games you don't own can't be played. Buying happens on Steam.
 
-## Phase 14: Backup, your Steam library and friends, play time, voice search (planned, next)
+## Phase 14: AI themes (planned, next)
 
-Asked for on Dec 12, 2026, as one phase, from the ideas after Phase 13: backup and restore, your Steam library added to Cloud in one go with Steam friends in the Guide, play time, and voice search. It uses the SteamID and Web API key from Settings › Store, so it starts from `main` once Phase 13 is merged.
+Asked for on Dec 12, 2026: describe the theme you want in Settings, and DuoHome makes it. It can change how the whole app looks, and nothing can break. The Duo has Apple Intelligence, so it uses Apple's on-device model. This phase goes ahead of the backup, Steam library, play time and voice search phase, which is now Phase 15.
 
-**Build order:** 14a backup first (it protects everything else), then 14b Steam library and friends, 14c play time and 14d voice search.
+**How it works:** Settings › Appearance › Themes › Create a theme. You type what you want ("PS2-era deep blue, chunky rounded buttons, a starfield behind everything"; saying it comes with Phase 15's voice search). Apple's on-device model (the Foundation Models framework, with guided generation) fills in a theme, which is a fixed list of settings and never code. You see a preview, then Keep it, Try again, or Adjust it with another line ("warmer", "less glass"). **Surprise me** makes one from nothing, and every setting can be changed by hand afterwards.
 
-**14a: Backup and restore** (Settings › Backup)
+**What a theme sets:**
 
-- **What a backup holds:** your tiles, their art and order (`library.json` and `Art/` in Documents); every setting (DuoHome's UserDefaults: shelves, appearance, sounds, Watch, Live TV, Cloud and Store); wallpapers and your background music track; Watch's library and its TMDB matches (`media-library.json`, so nothing has to be matched again), watch progress and the Letterboxd import; Live TV favorites; the Store's Wishlist and New on GeForce NOW dates; the Browser's bookmarks, home page and tabs; and play time (14c).
+- **Colors:** background, raised surfaces, tiles, text, the focus ring, prominent buttons and the text on them, an accent, progress bars; for Light and Dark, or one of them only (setting Appearance to match).
+- **Artwork color:** how colorful posters, box art and backdrops are, from grayscale to full color (today's monochrome look is 35%).
+- **Fonts:** rounded, plain, serif or monospaced; lighter, normal or bolder; a size scale from 90% to 115%.
+- **Shapes:** how round corners are, from sharp to pill-shaped (a scale on every corner in the app), and a thin outline on cards or none.
+- **Glass:** clear, regular, or tinted with the accent, and how strongly the backdrop is shaded.
+- **Focus:** a ring, a glow or a zoom, and how much the focused card grows.
+- **Wallpapers:** one for every tab or one per tab, made with Image Playground (below), or the ones you have now.
+- **Sounds:** a UI sound set and background music from DuoHome's built-in ones, or the ones you have now.
+- A name and a line about it.
+
+**Wallpapers with Image Playground:** Apple has discontinued ImageCreator, its API for making images in code; it stops working in iOS 27. Apple's replacement is its Image Playground sheet. So DuoHome opens that sheet with the theme's idea filled in ("starfield, deep blue"). You pick an image there (by touch, in Apple's styles: animation, illustration and sketch, plus an outside provider if you've set one up in Settings), and it becomes the wallpaper. Image Playground has Apple's usage limits. This step can be skipped.
+
+**Nothing breaks:**
+
+- **Only the settings above:** the model's answer is a Swift type (guided generation), so it can't be anything else. Values outside their ranges are brought back into them, and anything missing stays as the default has it.
+- **Always readable:** DuoHome checks the contrast of every pair that matters (text on the background, on tiles and on prominent buttons, and the focus ring on both) and moves colors until they pass: 4.5:1 for text and 3:1 for the focus ring, as in the WCAG guidelines.
+- **Tried first:** a preview of Home, a row of cards, a button and the Guide; then, once it's applied, "Keep this theme? Going back in 15 seconds", like changing a PC's screen resolution.
+- **Always a way back:** Default theme is one press away in Settings › Appearance. Holding B while DuoHome opens starts it on the default theme, and a theme that can't be read is skipped.
+- **Saved:** a list of your themes to switch between, rename and delete; themes can be shared as small `.duotheme` files, and Phase 15's backups include them.
+
+**14a: the groundwork (no visible change).** Everything a theme sets has to go through one place first:
+
+- Colors: `Theme`'s colors (already all in `Theme.swift`) become the active theme's, and the app redraws when the theme changes.
+- Fonts: the ~460 `.font(.system(size:weight:design:))` calls in 31 files go through `Theme.font(size, weight)`; the ~126 corner radii through `Theme.radius(_)`; glass through one helper; the focus effect through one modifier.
+- With the Default theme, everything looks exactly as it does now. That's the first thing to check on the Duo.
+
+**14b: the theme maker,** as above, in Settings › Appearance › Themes.
+
+**When the model can't:** if Apple Intelligence is off, its model is still downloading, or it refuses a description (Apple's forums report more refusals in guided generation since iOS 26.4), DuoHome says so plainly, and the settings can still be set by hand. A cloud model with your own API key could come later: iOS 27's Foundation Models framework accepts cloud models such as Claude and Gemini, but using that needs Xcode 27 and the build uses Xcode 26.6 today. Apple's bigger Private Cloud Compute model is only for App Store apps (the Small Business Program), so not for a sideloaded DuoHome.
+
+**To check when building:**
+
+- That the on-device model works in the sideloaded copy (Apple documents no entitlement for it).
+- How long a theme takes on the Duo, and whether the whole theme fits the on-device model's small context in one answer (if not, colors and the rest are made in two steps).
+- That Image Playground's images are big enough for the Duo's screens as wallpapers.
+
+## Phase 15: Backup, your Steam library and friends, play time, voice search (planned, after Phase 14)
+
+Asked for on Dec 12, 2026, as one phase, from the ideas after Phase 13: backup and restore, your Steam library added to Cloud in one go with Steam friends in the Guide, play time, and voice search. It was planned as Phase 14, then moved after the AI themes (now Phase 14) the same day. It uses the SteamID and Web API key from Settings › Store, so it starts from `main` once Phases 13 and 14 are merged.
+
+**Build order:** 15a backup first (it protects everything else), then 15b Steam library and friends, 15c play time and 15d voice search.
+
+**15a: Backup and restore** (Settings › Backup)
+
+- **What a backup holds:** your tiles, their art and order (`library.json` and `Art/` in Documents); every setting (DuoHome's UserDefaults: shelves, appearance, sounds, Watch, Live TV, Cloud and Store); wallpapers and your background music track; Watch's library and its TMDB matches (`media-library.json`, so nothing has to be matched again), watch progress and the Letterboxd import; Live TV favorites; the Store's Wishlist and New on GeForce NOW dates; the Browser's bookmarks, home page and tabs; your themes (Phase 14); and play time (15c).
 - **Keys and passwords** (TorBox, TMDB, SteamGridDB, Xtream, Steam) go in only if you turn on "Include keys and passwords". The backup is then locked with a passcode you choose (AES-GCM, with the key made from the passcode by PBKDF2), since a backup file can end up anywhere.
 - **Left out:** downloaded movies and shows (too big; the backup lists them so they can be downloaded again), caches (TMDB images, the Store's caches, GeForce NOW's list), the Discord sign-in and Apple Music (both are your accounts, not DuoHome's).
 - **One file:** `DuoHome 2026-12-12.duohome`, an Apple Archive (Apple's `AppleArchive`, built into iOS) of those files with a small manifest (date, app version, what's inside). You save it where you choose in Files (iCloud Drive or On My iPhone).
 - **Automatic backups:** pick a folder in Files once, and DuoHome writes a backup there when it opens, at most once a day, keeping the last 5. This is the one that saves you when a re-sign or a reinstall wipes the app.
 - **Restore:** pick a backup, and DuoHome shows what's in it (its date, how many tiles, games with art, Watch titles and Wishlist games, and whether it has keys), then replaces its data with it and asks you to close and reopen DuoHome. Permissions on this phone (Apple Music, the microphone, HomeKit) aren't touched.
 
-**14b: Your Steam library in Cloud, and Steam friends in the Guide**
+**15b: Your Steam library in Cloud, and Steam friends in the Guide**
 
 - **Add your Steam library:** in Settings › Cloud, and on the Cloud shelf (Y › Add › Your Steam library), a list of every game you own that's on GeForce NOW (your owned games matched to NVIDIA's list by Steam app ID, as the Store does), all ticked, with the ones already in Cloud marked. One press adds the rest as Cloud tiles on their Steam copy, so they start in one press, with art from SteamGridDB filling in afterwards.
 - **Keep it in sync** (a setting, off to start): games you buy later that are on GeForce NOW are added when DuoHome looks at your library (once a day), with a toast.
-- **Steam hours:** Cloud tiles show your Steam play time too (`playtime_forever`, which counts PC play), next to DuoHome's own (14c).
+- **Steam hours:** Cloud tiles show your Steam play time too (`playtime_forever`, which counts PC play), next to DuoHome's own (15c).
 - **Friends in the Guide:** a Friends section under Now Playing: online friends first, with their picture, name and status ("Playing Elden Ring", "Online", "Away"), then "N offline", folded. A on a friend playing a game that's on GeForce NOW opens that game's Store page (with Play in CloudGear); otherwise their Steam profile opens in the Browser. It refreshes every minute while the Guide is open and every 5 minutes otherwise (`ISteamUser/GetFriendList`, then `GetPlayerSummaries` for up to 100 friends a request).
 - Steam only shows your friends and what they're playing if your profile lets it (Steam › Privacy settings); the Guide says so if Steam won't answer.
 
-**14c: Play time**
+**15c: Play time**
 
 - **How it's counted:** DuoHome notes when it opens a tile (any game or app, CloudGear included) and when you come back to DuoHome; the time between is that tile's session. A session over 6 hours counts as 6 (the phone was probably locked mid-game), and one under a minute doesn't count.
 - **Where it shows:** the highlighted tile's info ("12 h played · last played yesterday", with Steam's hours for Cloud games), a **Most played** sort on Games, a **This week** card on Home (hours played and your top three), and each tile's editor (its total, with Reset play time).
-- It's kept with the tiles, so backups (14a) keep it.
+- It's kept with the tiles, so backups (15a) keep it.
 
-**14d: Voice search**
+**15d: Voice search**
 
 - **A mic key on the controller keyboard, and L3** (click the left stick) on any keyboard: Watch, Music, Store and Add search, the Browser's address bar and its text boxes.
 - While it listens, a mic glows and the words appear in the box as you say them. It stops after a short pause (or press L3 again), then search runs as usual; B cancels.
