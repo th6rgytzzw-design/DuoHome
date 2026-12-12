@@ -16,16 +16,16 @@ struct ThemeDraft {
     @Guide(description: "True for a dark theme (dark background, light text), false for a light one")
     var isDark: Bool
 
-    @Guide(description: "The main background color, as a hex code", .pattern(ThemeHexPattern.regex))
+    @Guide(description: "The main background color, as a hex code like #1B2A41")
     var background: String
 
-    @Guide(description: "The color of cards and tiles that sit on the background, a little lighter or darker than it, as a hex code", .pattern(ThemeHexPattern.regex))
+    @Guide(description: "The color of cards and tiles that sit on the background, a little lighter or darker than it, as a hex code like #24344F")
     var surface: String
 
-    @Guide(description: "The text color. It must be easy to read on the background and on the cards, as a hex code", .pattern(ThemeHexPattern.regex))
+    @Guide(description: "The text color, easy to read on the background and on the cards, as a hex code like #F2F4F8")
     var text: String
 
-    @Guide(description: "The accent color for the selection ring, main buttons and progress bars. It should stand out from the background, as a hex code", .pattern(ThemeHexPattern.regex))
+    @Guide(description: "The accent color for the selection ring, main buttons and progress bars, standing out from the background, as a hex code like #FF7A59")
     var accent: String
 
     @Guide(description: "How colorful movie posters and game art look: 0 is black and white, 4 is muted, 10 is full color", .range(0...10))
@@ -53,9 +53,81 @@ struct ThemeDraft {
     var pictureIdea: String
 }
 
-enum ThemeHexPattern {
-    /// "#1B2A41". Built from a string so it doesn't depend on regex literal settings.
-    nonisolated(unsafe) static let regex = try! Regex("#[0-9A-Fa-f]{6}")
+/// The same form with no limits at all, only descriptions, for when the model won't take the
+/// limits above. DuoHome checks every answer itself either way.
+@Generable
+struct ThemeDraftPlain {
+    @Guide(description: "A short, catchy name for the theme, two or three words")
+    var name: String
+
+    @Guide(description: "One short sentence describing the look")
+    var summary: String
+
+    @Guide(description: "True for a dark theme (dark background, light text), false for a light one")
+    var isDark: Bool
+
+    @Guide(description: "The main background color, as a hex code like #1B2A41")
+    var background: String
+
+    @Guide(description: "The color of cards and tiles that sit on the background, a little lighter or darker than it, as a hex code like #24344F")
+    var surface: String
+
+    @Guide(description: "The text color, easy to read on the background and on the cards, as a hex code like #F2F4F8")
+    var text: String
+
+    @Guide(description: "The accent color for the selection ring, main buttons and progress bars, standing out from the background, as a hex code like #FF7A59")
+    var accent: String
+
+    @Guide(description: "A whole number from 0 to 10: how colorful movie posters and game art look, 0 black and white, 4 muted, 10 full color")
+    var artColor: Int
+
+    @Guide(description: "One word: rounded, plain, serif or typewriter")
+    var font: String
+
+    @Guide(description: "One word: normal, lighter or bolder")
+    var weight: String
+
+    @Guide(description: "A whole number from 0 to 10: how round the corners are, 0 almost square, 5 normal, 10 very round")
+    var roundness: Int
+
+    @Guide(description: "One word: frosted, clear or tinted")
+    var glass: String
+
+    @Guide(description: "A whole number from 0 to 10: how much the selected card grows, 0 not at all, 5 normal, 10 a lot")
+    var focusZoom: Int
+
+    @Guide(description: "One word: graphite, silk, contours, dunes, dots, rays or plain")
+    var pattern: String
+
+    @Guide(description: "A short description of a picture that would suit this theme as a wallpaper, like 'a misty pine forest at dawn'. Scenery or objects, no people, no text")
+    var pictureIdea: String
+}
+
+/// The model's answer from either form, before DuoHome checks it.
+struct ThemeDraftValues {
+    var name, summary: String
+    var isDark: Bool
+    var background, surface, text, accent: String
+    var artColor: Int
+    var font, weight: String
+    var roundness: Int
+    var glass: String
+    var focusZoom: Int
+    var pattern, pictureIdea: String
+
+    init(_ d: ThemeDraft) {
+        name = d.name; summary = d.summary; isDark = d.isDark
+        background = d.background; surface = d.surface; text = d.text; accent = d.accent
+        artColor = d.artColor; font = d.font; weight = d.weight; roundness = d.roundness
+        glass = d.glass; focusZoom = d.focusZoom; pattern = d.pattern; pictureIdea = d.pictureIdea
+    }
+
+    init(_ d: ThemeDraftPlain) {
+        name = d.name; summary = d.summary; isDark = d.isDark
+        background = d.background; surface = d.surface; text = d.text; accent = d.accent
+        artColor = d.artColor; font = d.font; weight = d.weight; roundness = d.roundness
+        glass = d.glass; focusZoom = d.focusZoom; pattern = d.pattern; pictureIdea = d.pictureIdea
+    }
 }
 
 enum ThemeMakerError: LocalizedError {
@@ -128,20 +200,25 @@ enum ThemeMaker {
         } else {
             prompt = "Make a theme for: \(wish)"
         }
-        let instructionsText = instructions
-        let session = LanguageModelSession {
-            instructionsText
+        let fullPrompt: String
+        if let earlier = base?.prompt, !earlier.isEmpty {
+            fullPrompt = "\(earlier); \(wish)"
+        } else {
+            fullPrompt = wish
         }
         let options = GenerationOptions(temperature: variety ? 1.0 : 0.6)
         do {
-            let response = try await session.respond(to: prompt, generating: ThemeDraft.self, options: options)
-            let fullPrompt: String
-            if let earlier = base?.prompt, !earlier.isEmpty {
-                fullPrompt = "\(earlier); \(wish)"
-            } else {
-                fullPrompt = wish
+            let values: ThemeDraftValues
+            do {
+                let response = try await newSession().respond(to: prompt, generating: ThemeDraft.self, options: options)
+                values = ThemeDraftValues(response.content)
+            } catch LanguageModelSession.GenerationError.unsupportedGuide {
+                // This iPhone's model won't take one of the form's limits: ask again with the
+                // plain form, and let DuoHome's own checks do the limiting.
+                let response = try await newSession().respond(to: prompt, generating: ThemeDraftPlain.self, options: options)
+                values = ThemeDraftValues(response.content)
             }
-            return spec(from: response.content, prompt: fullPrompt, replacing: base)
+            return spec(from: values, prompt: fullPrompt, replacing: base)
         } catch let error as LanguageModelSession.GenerationError {
             switch error {
             case .guardrailViolation, .refusal:
@@ -159,6 +236,13 @@ enum ThemeMaker {
             throw error
         } catch {
             throw ThemeMakerError.failed(error.localizedDescription)
+        }
+    }
+
+    private static func newSession() -> LanguageModelSession {
+        let instructionsText = instructions
+        return LanguageModelSession {
+            instructionsText
         }
     }
 
@@ -190,24 +274,35 @@ enum ThemeMaker {
         value <= 1 ? Int(((value - 0.15) / 0.85 * 5).rounded()) : Int((5 + (value - 1) / 1.2 * 5).rounded())
     }
 
-    /// The model's answer, turned into a full theme.
-    static func spec(from draft: ThemeDraft, prompt: String, replacing base: ThemeSpec?) -> ThemeSpec {
+    /// The model's answer, turned into a full theme. Words are matched loosely, since the plain
+    /// form can come back with anything.
+    static func spec(from draft: ThemeDraftValues, prompt: String, replacing base: ThemeSpec?) -> ThemeSpec {
         let main = ThemeColors.derived(background: draft.background, surface: draft.surface, text: draft.text,
                                        accent: draft.accent, dark: draft.isDark)
         let other = main.flipped(toDark: !draft.isDark)
-        let roundness: Double = draft.roundness <= 5
-            ? 0.15 + Double(max(draft.roundness, 0)) / 5 * 0.85
-            : 1 + Double(min(draft.roundness, 10) - 5) / 5 * 1.2
+        let round = min(max(draft.roundness, 0), 10)
+        let roundness: Double = round <= 5
+            ? 0.15 + Double(round) / 5 * 0.85
+            : 1 + Double(round - 5) / 5 * 1.2
+        let fontWord = draft.font.lowercased()
         let font: ThemeFont
-        switch draft.font {
-        case "plain": font = .plain
-        case "serif": font = .serif
-        case "typewriter": font = .monospaced
-        default: font = .rounded
+        if fontWord.contains("type") || fontWord.contains("mono") {
+            font = .monospaced
+        } else if fontWord.contains("plain") || fontWord.contains("sans") {
+            font = .plain
+        } else if fontWord.contains("serif") {
+            font = .serif
+        } else {
+            font = .rounded
         }
-        let weight: ThemeWeight = draft.weight == "lighter" ? .lighter : (draft.weight == "bolder" ? .bolder : .asDesigned)
-        let glass: ThemeGlass = draft.glass == "clear" ? .clear : (draft.glass == "tinted" ? .tinted : .regular)
-        let wallpaper = ThemeWallpaper(rawValue: draft.pattern) ?? .graphite
+        let weightWord = draft.weight.lowercased()
+        let weight: ThemeWeight = weightWord.contains("light") || weightWord.contains("thin")
+            ? .lighter
+            : (weightWord.contains("bold") || weightWord.contains("heavy") ? .bolder : .asDesigned)
+        let glassWord = draft.glass.lowercased()
+        let glass: ThemeGlass = glassWord.contains("clear") ? .clear : (glassWord.contains("tint") ? .tinted : .regular)
+        let patternWord = draft.pattern.lowercased()
+        let wallpaper = ThemeWallpaper.allCases.first { $0 != .yours && $0 != .picture && patternWord.contains($0.rawValue) } ?? .graphite
         let keepPicture = base?.hasPicture == true && base?.wallpaper == .picture
 
         let spec = ThemeSpec(
@@ -240,10 +335,10 @@ extension ThemeColors {
     /// A whole palette from a background, a card color, text and an accent.
     static func derived(background: String, surface: String, text: String, accent: String, dark: Bool) -> ThemeColors {
         let fallback = dark ? ThemeColors.defaultDark : ThemeColors.defaultLight
-        let bg = ThemeHex.parse(background) ?? ThemeHex.parse(fallback.background)!
-        let tile = ThemeHex.parse(surface) ?? ThemeHex.parse(fallback.tile)!
-        let ink = ThemeHex.parse(text) ?? ThemeHex.parse(fallback.text)!
-        let pop = ThemeHex.parse(accent) ?? ink
+        let bg = ThemeHex.lenient(background) ?? ThemeHex.parse(fallback.background)!
+        let tile = ThemeHex.lenient(surface) ?? ThemeHex.parse(fallback.tile)!
+        let ink = ThemeHex.lenient(text) ?? ThemeHex.parse(fallback.text)!
+        let pop = ThemeHex.lenient(accent) ?? ink
         let white = RGB(r: 1, g: 1, b: 1), black = RGB(r: 0, g: 0, b: 0)
 
         let raised = dark ? bg.mixed(with: tile, amount: 0.6) : bg.mixed(with: white, amount: 0.6)

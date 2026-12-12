@@ -392,6 +392,46 @@ enum ThemeHex {
         return RGB(r: Double((value >> 16) & 0xFF) / 255, g: Double((value >> 8) & 0xFF) / 255, b: Double(value & 0xFF) / 255)
     }
 
+    /// Reads a color however the model wrote it: "#1B2A41", "1b2a41", "Navy (#001F3F)", "#0BA",
+    /// or a common color name.
+    static func lenient(_ text: String) -> RGB? {
+        if let exact = parse(text) { return exact }
+        let chars = Array(text.uppercased())
+        func isHex(_ c: Character) -> Bool { c.isHexDigit && c.isASCII }
+        // The first run of exactly six hex digits.
+        var index = 0
+        while index < chars.count {
+            if isHex(chars[index]) {
+                var end = index
+                while end < chars.count && isHex(chars[end]) { end += 1 }
+                if end - index == 6, let rgb = parse(String(chars[index..<end])) { return rgb }
+                index = end
+            } else {
+                index += 1
+            }
+        }
+        // "#ABC" written inside other words.
+        if let hash = chars.firstIndex(of: "#") {
+            let run = chars[(hash + 1)...].prefix { isHex($0) }
+            if run.count == 3, let rgb = parse(String(run)) { return rgb }
+        }
+        let lower = text.lowercased()
+        let names: [(String, String)] = [
+            ("navy", "#1B2A4A"), ("midnight", "#141B2D"), ("black", "#0E0E10"), ("charcoal", "#26282C"),
+            ("white", "#F5F5F7"), ("cream", "#F3ECDC"), ("ivory", "#F6F1E6"), ("beige", "#E6DCC8"),
+            ("gray", "#8E9096"), ("grey", "#8E9096"), ("silver", "#C4C6CC"), ("red", "#D9433B"),
+            ("crimson", "#B3202E"), ("orange", "#F07F2E"), ("amber", "#F2A93B"), ("gold", "#D4A72C"),
+            ("yellow", "#F2D13B"), ("lime", "#9BD13B"), ("green", "#3FA45B"), ("forest", "#2F5D3A"),
+            ("olive", "#6F7A3A"), ("teal", "#2A9D8F"), ("cyan", "#36C2D9"), ("blue", "#3B6FD9"),
+            ("indigo", "#4B3FB3"), ("purple", "#7D4BC2"), ("violet", "#8E5BD9"), ("lavender", "#B9A8E6"),
+            ("magenta", "#C83E9E"), ("pink", "#E77AA8"), ("brown", "#7A5236"), ("tan", "#C9A57A"),
+        ]
+        for (name, hex) in names where lower.contains(name) {
+            return parse(hex)
+        }
+        return nil
+    }
+
     static func normalize(_ text: String) -> String {
         parse(text).map(format) ?? text
     }
