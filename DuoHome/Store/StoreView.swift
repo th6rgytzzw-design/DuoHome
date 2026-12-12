@@ -107,7 +107,8 @@ struct StoreView: View {
             let size = geo.size
             let portrait = size.height > size.width
             let compact = !portrait && size.height < 460
-            let heroHeight = size.height * (portrait ? 0.34 : 0.40)
+            // A shorter hero than Watch's, so the bigger store art still leaves room for rows.
+            let heroHeight = size.height * (portrait ? 0.30 : 0.35)
             let metrics = StoreRowMetrics(size: size, portrait: portrait, kind: kind)
             let listHeight = max(size.height - heroHeight, metrics.rowHeight)
             let state = model.state(for: kind)
@@ -461,18 +462,20 @@ struct StoreRowMetrics {
     let cardWidth: CGFloat
     let artAspect: CGFloat
     let cardPadding: CGFloat
-    let captionHeight: CGFloat = 40
+    let captionHeight: CGFloat = 44
     let titleHeight: CGFloat = 24
     let titleGap: CGFloat = 4
     let rowGap: CGFloat = 8
 
+    // About 45% bigger than the first version (Dec 12, 2026): Steam's art a little bigger than
+    // Watch's posters, App Store icons a quarter of the screen's height.
     init(size: CGSize, portrait: Bool, kind: StoreKind) {
         if kind == .appStore {
             artAspect = 1
-            cardWidth = portrait ? size.width * 0.24 : min(size.width * 0.105, size.height * 0.17)
+            cardWidth = portrait ? size.width * 0.31 : min(size.width * 0.145, size.height * 0.25)
         } else {
             artAspect = 1.5
-            cardWidth = portrait ? size.width * 0.26 : min(size.width * 0.1, size.height * 0.15)
+            cardWidth = portrait ? size.width * 0.33 : min(size.width * 0.135, size.height * 0.22)
         }
         cardPadding = max(10, cardWidth * artAspect * 0.05)
     }
@@ -600,10 +603,10 @@ struct StoreGameCard: View {
                 .shadow(color: Theme.shadow.opacity(focused ? 0.45 : 0.22), radius: focused ? 14 : 5, y: 4)
                 .scaleEffect(focused ? 1.06 : 1)
             Text(game.name)
-                .font(.system(size: 13, weight: .bold, design: .rounded))
+                .font(.system(size: width > 150 ? 15 : 13, weight: .bold, design: .rounded))
                 .lineLimit(1)
             Text(game.cardCaption)
-                .font(.system(size: 12, weight: .medium, design: .rounded))
+                .font(.system(size: width > 150 ? 13 : 12, weight: .medium, design: .rounded))
                 .foregroundStyle(Theme.text.opacity(0.7))
                 .lineLimit(1)
         }
@@ -663,7 +666,7 @@ struct StoreGameCard: View {
                 if duo { Image(systemName: "iphone") }
                 if wishlisted { Image(systemName: "heart.fill") }
             }
-            .font(.system(size: 10, weight: .bold))
+            .font(.system(size: width > 150 ? 12 : 10, weight: .bold))
             .foregroundStyle(Theme.text)
             .padding(.horizontal, 7)
             .padding(.vertical, 4)

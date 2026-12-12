@@ -336,12 +336,8 @@ struct MediaDetailView: View {
     private func openLetterboxd() {
         guard let id = letterboxdID, let url = Letterboxd.filmURL(tmdbID: id) else { return }
         Haptics.select()
-        // The Letterboxd app if it's installed (a universal link); otherwise DuoHome's Browser.
-        UIApplication.shared.open(url, options: [.universalLinksOnly: true]) { opened in
-            if !opened {
-                Task { @MainActor in nav.openInBrowser(url) }
-            }
-        }
+        // DuoHome's Browser, even when the Letterboxd app is installed.
+        nav.openInBrowser(url)
     }
 
     @ViewBuilder

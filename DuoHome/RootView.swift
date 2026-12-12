@@ -192,6 +192,10 @@ struct RootView: View {
             }
         }
         .onReceive(controller.events) { route($0) }
+        .onReceive(InAppLinks.browserRequests) { url in
+            nav.showDiscord = false
+            nav.openInBrowser(url)
+        }
         .onChange(of: nav.showGuide) { _, open in
             if open { guideIndex = firstGuideIndex }
         }

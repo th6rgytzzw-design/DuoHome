@@ -5,7 +5,8 @@ import UIKit
 /// score, categories, marks, screenshots and description, with the store's buttons.
 ///
 /// App Store: Get (Apple's App Store sheet, inside DuoHome; touch only), Add to Games (a Native
-/// tile by bundle ID, which turns into Play once the game is installed), Open in App Store.
+/// tile by bundle ID, which turns into Play once the game is installed), App Store page (in
+/// DuoHome's Browser).
 /// Steam: Play in CloudGear (Phase 8's one-press launch, for games you own), Add to Cloud, Buy on
 /// Steam (in DuoHome's Browser). Both: Wishlist.
 ///
@@ -378,7 +379,7 @@ struct StoreGameView: View {
             return "Get"
         case .addToGames: return libraryTile != nil ? "In Games" : "Add to Games"
         case .play: return "Play"
-        case .openAppStore: return "Open in App Store"
+        case .openAppStore: return "App Store page"
         case .playInCloudGear: return "Play in CloudGear"
         case .addToCloud: return cloudTile != nil ? "In Cloud" : "Add to Cloud"
         case .buyOnSteam: return model.owns(game) ? "Steam page" : "Buy on Steam"
@@ -391,7 +392,7 @@ struct StoreGameView: View {
         case .get: return "bag"
         case .addToGames: return libraryTile != nil ? "checkmark" : "plus"
         case .play: return "play.fill"
-        case .openAppStore: return "arrow.up.forward.app"
+        case .openAppStore: return "safari"
         case .playInCloudGear: return "play.fill"
         case .addToCloud: return cloudTile != nil ? "checkmark" : "cloud"
         case .buyOnSteam: return "cart"
@@ -404,7 +405,7 @@ struct StoreGameView: View {
         switch action {
         case .get:
             Haptics.select()
-            if !StoreProductSheet.shared.present(trackID: game.storeID) { openAppStore(game) }
+            if !StoreProductSheet.shared.present(trackID: game.storeID) { openAppStorePage(game) }
         case .addToGames:
             addToGames(game)
         case .play:
@@ -419,7 +420,7 @@ struct StoreGameView: View {
             }
         case .openAppStore:
             Haptics.select()
-            openAppStore(game)
+            openAppStorePage(game)
         case .playInCloudGear:
             playInCloudGear(game)
         case .addToCloud:
@@ -435,13 +436,11 @@ struct StoreGameView: View {
         }
     }
 
-    private func openAppStore(_ game: StoreGame) {
-        let app = URL(string: "itms-apps://apps.apple.com/app/id\(game.storeID)")
-        let web = game.storePageURL
-        guard let target = app ?? web else { return }
-        UIApplication.shared.open(target) { opened in
-            if !opened, let web { UIApplication.shared.open(web) }
-        }
+    /// The game's App Store web page, in DuoHome's Browser (links stay in DuoHome).
+    private func openAppStorePage(_ game: StoreGame) {
+        let country = StoreSettings.country.lowercased()
+        guard let url = URL(string: "https://apps.apple.com/\(country)/app/id\(game.storeID)") ?? game.storePageURL else { return }
+        nav.openInBrowser(url)
     }
 
     /// A Native tile by bundle ID, with the App Store icon and art from SteamGridDB.

@@ -600,6 +600,13 @@ Asked for on Dec 11, 2026: a Store page for finding new games to play with a con
 
 **How it went:** everything in the plan below was built on the `phase-13` branch, in the plan's order (the tab, App Store, Steam on GeForce NOW, game pages, then Wishlist, Settings and the error cards), and it builds on GitHub Actions. Three more quick checks ran first on the `store-probe` branch (rounds 5 to 7), for the exact shapes the app reads; what they found is in "What changed while building".
 
+**First Duo test (Dec 12, 2026):** everything looked and ran right. Two follow-ups went onto the same branch before merging:
+
+- **Bigger art in the Store:** row cards about 45% bigger (App Store icons a quarter of the screen's height, Steam art a little bigger than Watch's posters), with a shorter hero to make room; bigger cards in Show all and search too.
+- **Links stay in DuoHome:** Open on Letterboxd, Buy on Steam, the App Store page button (it was Open in App Store) and links in the Discord panel open in DuoHome's Browser, never Safari or another app. The Browser also stops pages being handed to an app that claims their address (WebKit's "allow without trying app link" policy), sends App Store links to Apple's sheet inside DuoHome, and doesn't open links meant for other apps (`steam://`, `letterboxd://`, `mailto:`), showing a toast instead. Tiles, CloudGear, the Discord app button and Open in Safari still open their apps, since that's what they're for.
+
+**What to check on the Duo (follow-ups):** the Store's rows, Show all and search with the bigger art (in landscape and portrait); Open on Letterboxd with the Letterboxd app installed (it should stay in the Browser); Buy on Steam with the Steam app installed, then a link to another game on that page; a game's App Store page button; a link in Discord to an outside site; an "Open in app" button on Steam's or Letterboxd's site (a toast, nothing opens).
+
 **What to check on the Duo (Phase 13):**
 
 - **The tab:** L2/R2 go Home · Games · **Store** · Watch · Music · Browser, and the Guide lists Store. It opens on App Store; L1/R1 switch to Steam on GeForce NOW and back. ↑ from the first row reaches the pills (App Store · Steam on GeForce NOW · Search · Wishlist).
@@ -608,7 +615,7 @@ Asked for on Dec 11, 2026: a Store page for finding new games to play with a con
 - **Category rows:** scroll down to Action, Racing…: each loads as you get near ("Loading…"), then fills. A row with no controller games disappears once it's checked (unless it's the one you're on).
 - **Known games:** Asphalt Legends (Controller, Mentions iPhone Duo), Balatro (Controller), Stardew Valley and Genshin Impact (no controller: not in rows; search them and open the page: "Not listed on the App Store page").
 - **Show all:** the last card in a row. X sorts, L1/R1 pick a category, ≡ opens Filters (Controller › Everything shows the rest). Price, rating and iPhone Duo filters do what they say?
-- **Game page (App Store):** A on a game. Get opens Apple's App Store sheet (touch to buy or download; B closes it, and swiping it down shouldn't leave the controller stuck). Add to Games adds a Native tile with the App Store icon, then box art; once the game is installed the button says Play and opens it. Open in App Store. ↓ to the screenshots, A shows one full screen.
+- **Game page (App Store):** A on a game. Get opens Apple's App Store sheet (touch to buy or download; B closes it, and swiping it down shouldn't leave the controller stuck). Add to Games adds a Native tile with the App Store icon, then box art; once the game is installed the button says Play and opens it. App Store page (in the Browser). ↓ to the screenshots, A shows one full screen.
 - **Steam on GeForce NOW:** first load reads 8 batches ("Reading Steam prices… 3 of 8"). On Sale has discounts (biggest first, "-50%" on the card), then Top Sellers, New Releases, Free to Play, Great With a Controller and the genre rows. New on GeForce NOW is empty the first time (it starts counting now).
 - **Game page (Steam):** Play in CloudGear on a game you own (Phasmophobia) starts it in one press. Add to Cloud adds a Cloud tile (then "In Cloud"). Buy on Steam opens its Steam page in the Browser. Description and screenshots load.
 - **Search:** R3 or the pill. App Store: "balatro"; Steam: "hades" (matches as you type). X opens the results as a grid with filters.

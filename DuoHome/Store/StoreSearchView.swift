@@ -56,7 +56,7 @@ struct StoreSearchView: View {
             keyboardVisible: keyboardVisible,
             systemEditing: $systemEditing,
             gridColumns: $gridColumns,
-            cardTargetWidth: tab == .appStore ? 104 : 112,
+            cardTargetWidth: tab == .appStore ? 140 : 150,
             controllerConnected: controller.controllerName != nil,
             resultHints: [("A", "Details"), ("Y", "Wishlist"), ("X", "Sort and filter"), ("≡", "Keyboard"), ("L2", "Stores"), ("B", "Close")],
             extraButton: (symbol: "line.3.horizontal.decrease.circle", action: { openGrid() }),

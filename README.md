@@ -158,7 +158,7 @@ Show all checks the rest of the row's App Store games for a controller; they app
 
 **Game pages** (**A** on any game): big art, the price (a sale price next to the old one), rating or review score, categories, marks, screenshots (**↓**, then **←/→**; **A** shows one full screen) and the description. The right stick scrolls.
 
-- **App Store:** **Get** opens Apple's App Store sheet inside DuoHome, where you buy or download. It's Apple's screen, so it needs touch; **B** closes it. **Add to Games** adds a Native tile that opens by bundle ID, with art from SteamGridDB; once the game is installed the button says **Play**. **Open in App Store**.
+- **App Store:** **Get** opens Apple's App Store sheet inside DuoHome, where you buy or download. It's Apple's screen, so it needs touch; **B** closes it. **Add to Games** adds a Native tile that opens by bundle ID, with art from SteamGridDB; once the game is installed the button says **Play**. **App Store page** opens the game's App Store web page in the Browser.
 - **Steam:** **Play in CloudGear** (one press, for games you own on Steam), **Add to Cloud** (a Cloud shelf tile with the game's Steam copy) and **Buy on Steam** (the game's Steam page in the Browser).
 - **Wishlist** on both (**Y** anywhere).
 
@@ -219,7 +219,7 @@ Movie pages show your own Letterboxd rating next to the TMDB rating in the info 
 - **Your diary feed:** DuoHome reads `letterboxd.com/<you>/rss/` when it opens and every 3 hours. The feed has your latest 50 or so diary entries, each with the film's TMDB ID, so they match your movies exactly. Everything it has seen is kept, so ratings build up over time.
 - **Your export, once, for everything older:** on letterboxd.com go to **Settings › Data › Export your data**, save the ZIP to Files, then in **Settings › Watch › Letterboxd** tap **Import your export** and pick the ZIP (or its unzipped folder, or `ratings.csv` with `diary.csv` and `likes/films.csv`). The export has no TMDB IDs, so films are matched by title and year: first to your library, then with a TMDB search. Settings shows how many matched and lists any TMDB couldn't find.
 - Where the feed and the export disagree, whichever is newer wins.
-- **Open on Letterboxd:** the button next to Play (or **→** from Play with a controller) opens the film on Letterboxd for its average rating: in the Letterboxd app if it's installed, otherwise in DuoHome's Browser. DuoHome doesn't show the average itself: Letterboxd's API is by application only.
+- **Open on Letterboxd:** the button next to Play (or **→** from Play with a controller) opens the film on Letterboxd for its average rating, in DuoHome's Browser (even with the Letterboxd app installed). DuoHome doesn't show the average itself: Letterboxd's API is by application only.
 - **Settings › Watch › Letterboxd:** your username (already set to AChawluk), **Read my feed now**, the import and its matching, and how many films have a rating.
 
 **Grids (All Movies, All Shows, Show all):** the d-pad moves, **A** opens the page, **Y** plays, **X** changes the sort (name, date added, release year, rating or length, plus the row's own order for Show all), **L1/R1** pick a genre, **L2/R2** jump a few rows and **B** closes. Touch the Sort button or the genre pills too. Rest on a title for 5 seconds and it grows to show the overview, year, rating, runtime, genres, director and top cast; move on and it shrinks back.
@@ -339,6 +339,8 @@ Both mix with your other audio and follow the silent switch, so with the switch 
 ## Browser
 
 The **Browser** tab is a full web browser you can drive with the controller. Pages open in their mobile versions by default.
+
+**Links stay in DuoHome.** Links anywhere in the app (Letterboxd, Steam pages, links in Discord) open in the Browser, never in Safari or another app, and a page stays in the Browser even when an app claims its address (letterboxd.com, store.steampowered.com). App Store links open Apple's App Store sheet inside DuoHome. Links meant for other apps (`steam://`, `letterboxd://`, `mailto:`…) don't open them; a toast says so. What you open on purpose still opens its app: tiles, CloudGear, the Discord app button and **X › Open in Safari**.
 
 To give the page room, the header and tab pills hide in the Browser and the page runs all the way to the bottom of the screen; the toolbar has the time, battery and a Guide button instead. The button hints float over the bottom of the page for a few seconds when you open it (X › Show controls keeps them up), and **X › Full screen** hides the toolbar until you press Y or X.
 

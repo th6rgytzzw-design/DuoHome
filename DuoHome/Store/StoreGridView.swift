@@ -105,7 +105,7 @@ struct StoreGridView: View {
     // MARK: Layout
 
     private static func columns(for width: CGFloat, landscape: Bool, aspect: CGFloat) -> Int {
-        let target: CGFloat = aspect > 1.1 ? (landscape ? 128 : 112) : (landscape ? 118 : 100)
+        let target: CGFloat = aspect > 1.1 ? (landscape ? 170 : 140) : (landscape ? 160 : 128)
         let fit = Int((width - 12 + spacing) / (target + spacing))
         return max(3, fit)
     }
