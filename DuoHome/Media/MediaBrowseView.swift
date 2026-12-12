@@ -303,16 +303,16 @@ private struct BrowseHero: View {
             if let title = item?.title {
                 TitleLogo(title: title, maxHeight: compact ? 54 : 84, fontSize: compact ? 28 : 40)
                 Text(title.metaLine)
-                    .font(.system(size: 14, weight: .semibold, design: .rounded))
+                    .font(.themed(size: 14, weight: .semibold, design: .rounded))
                     .foregroundStyle(Theme.text.opacity(0.85))
                 if !title.genres.isEmpty {
                     Text(title.genres.prefix(3).joined(separator: " · "))
-                        .font(.system(size: 13, weight: .medium, design: .rounded))
+                        .font(.themed(size: 13, weight: .medium, design: .rounded))
                         .foregroundStyle(Theme.text.opacity(0.7))
                 }
                 if let overview = title.overview, !overview.isEmpty, !compact {
                     Text(overview)
-                        .font(.system(size: 14, weight: .regular, design: .rounded))
+                        .font(.themed(size: 14, weight: .regular, design: .rounded))
                         .foregroundStyle(Theme.text.opacity(0.85))
                         .lineLimit(3)
                         .frame(maxWidth: 520, alignment: .leading)
@@ -325,7 +325,7 @@ private struct BrowseHero: View {
                                 Text(resumeLabel ?? "Play")
                                 ButtonGlyph("Y")
                             }
-                            .font(.system(size: 15, weight: .bold, design: .rounded))
+                            .font(.themed(size: 15, weight: .bold, design: .rounded))
                             .foregroundStyle(Theme.onProminent)
                         }
                         .prominentGlassButton()
@@ -335,7 +335,7 @@ private struct BrowseHero: View {
                                 Text("Details")
                                 ButtonGlyph("A")
                             }
-                            .font(.system(size: 15, weight: .semibold, design: .rounded))
+                            .font(.themed(size: 15, weight: .semibold, design: .rounded))
                             .foregroundStyle(Theme.text)
                         }
                         .buttonStyle(.glass)
@@ -386,7 +386,7 @@ struct TitleLogo: View {
 
     private var textTitle: some View {
         Text(title.title)
-            .font(.system(size: fontSize, weight: .heavy, design: .rounded))
+            .font(.themed(size: fontSize, weight: .heavy, design: .rounded))
             .lineLimit(2)
             .minimumScaleFactor(0.6)
             .shadow(color: Theme.shadow.opacity(colorScheme == .dark ? 0.5 : 0), radius: 8)
@@ -407,7 +407,7 @@ private struct MediaRowView: View {
         let cardWidth = metrics.cardWidth(for: row.style)
         VStack(alignment: .leading, spacing: metrics.titleGap) {
             Text(row.title)
-                .font(.system(size: 18, weight: .bold, design: .rounded))
+                .font(.themed(size: 18, weight: .bold, design: .rounded))
                 .foregroundStyle(focusedIndex != nil ? Theme.text : Theme.text.opacity(0.75))
                 .lineLimit(1)
                 .frame(height: metrics.titleHeight, alignment: .bottomLeading)
@@ -508,11 +508,11 @@ private struct MediaCard: View {
                 LinearGradient(colors: [Theme.imageShade.opacity(0), Theme.imageShade.opacity(0.75)], startPoint: .center, endPoint: .bottom)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(item.title.title)
-                        .font(.system(size: 14, weight: .bold, design: .rounded))
+                        .font(.themed(size: 14, weight: .bold, design: .rounded))
                         .lineLimit(1)
                     if let episode = item.resume?.episode {
                         Text("\(episode.code) · \(episode.displayName)")
-                            .font(.system(size: 12, weight: .medium, design: .rounded))
+                            .font(.themed(size: 12, weight: .medium, design: .rounded))
                             .lineLimit(1)
                             .opacity(0.8)
                     }
@@ -534,19 +534,19 @@ private struct MediaCard: View {
             }
         }
         .frame(width: width, height: height)
-        .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+        .clipShape(RoundedRectangle(cornerRadius: Theme.radius(12), style: .continuous))
         .overlay(alignment: .topTrailing) {
             // Saved on the phone (or on its way).
             TitleDownloadBadge(titleID: item.title.id)
                 .padding(6)
         }
         .overlay {
-            RoundedRectangle(cornerRadius: 12, style: .continuous)
+            RoundedRectangle(cornerRadius: Theme.radius(12), style: .continuous)
                 .strokeBorder(Theme.focus, lineWidth: focused ? 3 : 0)
         }
         .shadow(color: Theme.shadow.opacity(focused ? 0.45 : 0.25), radius: focused ? 16 : 6, y: 4)
         // Visual only: scaleEffect never changes the frame the row lays out.
-        .scaleEffect(focused ? 1.06 : 1)
+        .scaleEffect(focused ? Theme.zoom(1.06) : 1)
         .animation(.spring(response: 0.25, dampingFraction: 0.75), value: focused)
     }
 
@@ -554,7 +554,7 @@ private struct MediaCard: View {
         ZStack {
             LinearGradient(colors: [Theme.tile, Theme.tileDeep], startPoint: .top, endPoint: .bottom)
             Text(item.title.title)
-                .font(.system(size: 13, weight: .bold, design: .rounded))
+                .font(.themed(size: 13, weight: .bold, design: .rounded))
                 .foregroundStyle(Theme.text)
                 .multilineTextAlignment(.center)
                 .padding(8)
@@ -572,21 +572,21 @@ private struct ShowAllCard: View {
     var body: some View {
         VStack(spacing: 10) {
             Image(systemName: "square.grid.3x3.fill")
-                .font(.system(size: min(width * 0.24, 30), weight: .semibold))
+                .font(.themed(size: min(width * 0.24, 30), weight: .semibold))
             Text("Show all")
-                .font(.system(size: 15, weight: .bold, design: .rounded))
+                .font(.themed(size: 15, weight: .bold, design: .rounded))
             Text("\(count) titles")
-                .font(.system(size: 12, weight: .medium, design: .rounded))
+                .font(.themed(size: 12, weight: .medium, design: .rounded))
                 .foregroundStyle(Theme.text.opacity(0.7))
         }
         .foregroundStyle(Theme.text)
         .frame(width: width, height: height)
-        .glassEffect(.regular.interactive(), in: .rect(cornerRadius: 12))
+        .glassEffect(Theme.glass.interactive(), in: .rect(cornerRadius: Theme.radius(12)))
         .overlay {
-            RoundedRectangle(cornerRadius: 12, style: .continuous)
+            RoundedRectangle(cornerRadius: Theme.radius(12), style: .continuous)
                 .strokeBorder(Theme.focus, lineWidth: focused ? 3 : 0)
         }
-        .scaleEffect(focused ? 1.06 : 1)
+        .scaleEffect(focused ? Theme.zoom(1.06) : 1)
         .animation(.spring(response: 0.25, dampingFraction: 0.75), value: focused)
         .contentShape(Rectangle())
     }
@@ -602,11 +602,11 @@ private struct ShowAllHero: View {
         VStack(alignment: .leading, spacing: compact ? 6 : 10) {
             Spacer(minLength: 0)
             Text(row.title)
-                .font(.system(size: compact ? 28 : 40, weight: .heavy, design: .rounded))
+                .font(.themed(size: compact ? 28 : 40, weight: .heavy, design: .rounded))
                 .lineLimit(2)
                 .minimumScaleFactor(0.6)
             Text("All \(row.items.count) titles in a grid you can sort and filter by genre.")
-                .font(.system(size: 14, weight: .semibold, design: .rounded))
+                .font(.themed(size: 14, weight: .semibold, design: .rounded))
                 .foregroundStyle(Theme.text.opacity(0.8))
             Button(action: onOpen) {
                 HStack(spacing: 8) {
@@ -614,7 +614,7 @@ private struct ShowAllHero: View {
                     Text("Show all")
                     ButtonGlyph("A")
                 }
-                .font(.system(size: 15, weight: .bold, design: .rounded))
+                .font(.themed(size: 15, weight: .bold, design: .rounded))
                 .foregroundStyle(Theme.onProminent)
             }
             .prominentGlassButton()
@@ -637,17 +637,17 @@ private struct LibraryStatusCard: View {
         VStack(alignment: .leading, spacing: 12) {
             Spacer(minLength: 0)
             Image(systemName: "film.stack")
-                .font(.system(size: 40, weight: .semibold))
+                .font(.themed(size: 40, weight: .semibold))
             if !configured {
                 Text("Connect your TorBox library")
-                    .font(.system(size: 28, weight: .heavy, design: .rounded))
+                    .font(.themed(size: 28, weight: .heavy, design: .rounded))
                 Text("Add your TorBox WebDAV login and a free TMDB API key in Settings. DuoHome sorts your movies and shows, adds posters, cast and more, and plays them right here.")
-                    .font(.system(size: 15, weight: .medium, design: .rounded))
+                    .font(.themed(size: 15, weight: .medium, design: .rounded))
                     .foregroundStyle(Theme.text.opacity(0.8))
                     .frame(maxWidth: 560, alignment: .leading)
                 Button(action: onSettings) {
                     Label("Open Settings", systemImage: "gearshape.fill")
-                        .font(.system(size: 16, weight: .bold, design: .rounded))
+                        .font(.themed(size: 16, weight: .bold, design: .rounded))
                         .foregroundStyle(Theme.onProminent)
                 }
                 .prominentGlassButton()
@@ -655,17 +655,17 @@ private struct LibraryStatusCard: View {
                 switch state {
                 case .working(let message):
                     Text("Building your library")
-                        .font(.system(size: 28, weight: .heavy, design: .rounded))
+                        .font(.themed(size: 28, weight: .heavy, design: .rounded))
                     HStack(spacing: 10) {
                         ProgressView().tint(Theme.text)
                         Text(message)
                     }
-                    .font(.system(size: 15, weight: .medium, design: .rounded))
+                    .font(.themed(size: 15, weight: .medium, design: .rounded))
                 case .failed(let message):
                     Text("Couldn't load your library")
-                        .font(.system(size: 28, weight: .heavy, design: .rounded))
+                        .font(.themed(size: 28, weight: .heavy, design: .rounded))
                     Text(message)
-                        .font(.system(size: 15, weight: .medium, design: .rounded))
+                        .font(.themed(size: 15, weight: .medium, design: .rounded))
                         .foregroundStyle(Theme.text.opacity(0.8))
                         .frame(maxWidth: 560, alignment: .leading)
                     HStack(spacing: 10) {
@@ -680,9 +680,9 @@ private struct LibraryStatusCard: View {
                     }
                 default:
                     Text("No videos yet")
-                        .font(.system(size: 28, weight: .heavy, design: .rounded))
+                        .font(.themed(size: 28, weight: .heavy, design: .rounded))
                     Text("Scan your TorBox to find movies and shows.")
-                        .font(.system(size: 15, weight: .medium, design: .rounded))
+                        .font(.themed(size: 15, weight: .medium, design: .rounded))
                         .foregroundStyle(Theme.text.opacity(0.8))
                     Button(action: onScan) {
                         Label("Scan now", systemImage: "arrow.clockwise")
@@ -696,7 +696,7 @@ private struct LibraryStatusCard: View {
         .foregroundStyle(Theme.text)
         .padding(24)
         .frame(maxWidth: 640, alignment: .leading)
-        .glassEffect(.regular, in: .rect(cornerRadius: 28))
+        .glassEffect(Theme.glass, in: .rect(cornerRadius: Theme.radius(28)))
         .padding(.vertical, 20)
     }
 }

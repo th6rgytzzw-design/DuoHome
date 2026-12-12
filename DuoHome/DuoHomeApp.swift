@@ -34,8 +34,12 @@ struct DuoHomeApp: App {
                 // Light / Dark / Match System is applied to the window by RootView (see Theme.swift).
                 .statusBarHidden(true)
                 .persistentSystemOverlays(.hidden)
-                .onOpenURL { _ in
+                .onOpenURL { url in
                     // duohome:// just brings the launcher to the front (handy for Shortcuts automations).
+                    // A .duotheme file opened from Files or Messages is added to the saved themes.
+                    if url.isFileURL {
+                        ThemeFiles.openShared(url, nav: nav)
+                    }
                 }
         }
     }

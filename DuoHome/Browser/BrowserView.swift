@@ -91,7 +91,7 @@ struct BrowserView: View {
                     if fullScreen && !controllerConnected {
                         Button { setFullScreen(false) } label: {
                             Image(systemName: "arrow.down.right.and.arrow.up.left")
-                                .font(.system(size: 14, weight: .bold))
+                                .font(.themed(size: 14, weight: .bold))
                                 .frame(width: 20, height: 20)
                         }
                         .buttonStyle(.glass)
@@ -775,7 +775,7 @@ private struct BrowserToolbar: View {
             Button(action: onAddress) {
                 HStack(spacing: 8) {
                     Image(systemName: tab.url?.scheme == "https" ? "lock.fill" : "globe")
-                        .font(.system(size: 13, weight: .semibold))
+                        .font(.themed(size: 13, weight: .semibold))
                         .opacity(0.7)
                     Text(addressText)
                         .lineLimit(1)
@@ -783,12 +783,12 @@ private struct BrowserToolbar: View {
                     Spacer(minLength: 4)
                     if controllerConnected { ButtonGlyph("Y") }
                 }
-                .font(.system(size: 15, weight: .semibold, design: .rounded))
+                .font(.themed(size: 15, weight: .semibold, design: .rounded))
                 .foregroundStyle(Theme.text)
                 .padding(.horizontal, 16)
                 .padding(.vertical, 10)
                 .frame(maxWidth: .infinity)
-                .glassEffect(.regular.interactive(), in: .capsule)
+                .glassEffect(Theme.glass.interactive(), in: .capsule)
                 .overlay(alignment: .bottom) {
                     if tab.isLoading {
                         GeometryReader { g in
@@ -812,11 +812,11 @@ private struct BrowserToolbar: View {
                     }
                     Button(action: onTabs) {
                         Text("\(tabCount)")
-                            .font(.system(size: 13, weight: .heavy, design: .rounded))
+                            .font(.themed(size: 13, weight: .heavy, design: .rounded))
                             .frame(minWidth: 18, minHeight: 18)
                             .padding(1)
                             .overlay {
-                                RoundedRectangle(cornerRadius: 5, style: .continuous)
+                                RoundedRectangle(cornerRadius: Theme.radius(5), style: .continuous)
                                     .strokeBorder(Theme.text, lineWidth: 1.8)
                             }
                             .frame(width: 22, height: 22)
@@ -826,7 +826,7 @@ private struct BrowserToolbar: View {
                     Button(action: onMenu) {
                         HStack(spacing: 6) {
                             Image(systemName: "ellipsis")
-                                .font(.system(size: 15, weight: .bold))
+                                .font(.themed(size: 15, weight: .bold))
                             if controllerConnected { ButtonGlyph("X") }
                         }
                         .frame(height: 22)
@@ -849,12 +849,12 @@ private struct BrowserToolbar: View {
                         .monospacedDigit()
                 }
             }
-            .font(.system(size: 13, weight: .semibold, design: .rounded))
+            .font(.themed(size: 13, weight: .semibold, design: .rounded))
             .lineLimit(1)
             .fixedSize()
             .padding(.horizontal, 12)
             .padding(.vertical, 9)
-            .glassEffect(.regular, in: .capsule)
+            .glassEffect(Theme.glass, in: .capsule)
         }
         .foregroundStyle(Theme.text)
         .animation(.easeInOut(duration: 0.2), value: tab.isLoading)
@@ -863,7 +863,7 @@ private struct BrowserToolbar: View {
     private func circle(_ symbol: String, enabled: Bool = true, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Image(systemName: symbol)
-                .font(.system(size: 15, weight: .bold))
+                .font(.themed(size: 15, weight: .bold))
                 .frame(width: 22, height: 22)
         }
         .buttonStyle(.glass)
@@ -887,13 +887,13 @@ private struct BrowserHints: View {
             Hint(glyph: "Hold B", text: "Home")
             Hint(glyph: "≡", text: "Guide")
         }
-        .font(.system(size: 12, weight: .semibold, design: .rounded))
+        .font(.themed(size: 12, weight: .semibold, design: .rounded))
         .foregroundStyle(Theme.text.opacity(0.8))
         .lineLimit(1)
         .minimumScaleFactor(0.6)
         .padding(.horizontal, 14)
         .padding(.vertical, 7)
-        .glassEffect(.regular, in: .capsule)
+        .glassEffect(Theme.glass, in: .capsule)
         .padding(.horizontal, 16)
     }
 }

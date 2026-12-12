@@ -142,7 +142,7 @@ struct ArtworkPickerView: View {
 
     private func thumbnail(_ picture: SteamGridDB.Picture) -> some View {
         ZStack {
-            RoundedRectangle(cornerRadius: 10, style: .continuous)
+            RoundedRectangle(cornerRadius: Theme.radius(10), style: .continuous)
                 .fill(kind == .logo ? Theme.tileDeep : Theme.tile)
             AsyncImage(url: URL(string: picture.thumb)) { phase in
                 if let image = phase.image {
@@ -158,9 +158,9 @@ struct ArtworkPickerView: View {
             }
         }
         .aspectRatio(kind.aspect, contentMode: .fit)
-        .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+        .clipShape(RoundedRectangle(cornerRadius: Theme.radius(10), style: .continuous))
         .overlay {
-            RoundedRectangle(cornerRadius: 10, style: .continuous)
+            RoundedRectangle(cornerRadius: Theme.radius(10), style: .continuous)
                 .strokeBorder(Theme.focus, lineWidth: chosen[kind] == picture.id ? 3 : 0)
         }
     }

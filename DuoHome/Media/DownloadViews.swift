@@ -38,19 +38,19 @@ struct DownloadMark: View {
                 switch item.state {
                 case .done:
                     Image(systemName: "arrow.down.circle.fill")
-                        .font(.system(size: size * 0.95, weight: .semibold))
+                        .font(.themed(size: size * 0.95, weight: .semibold))
                 case .queued, .downloading:
                     DownloadRing(fraction: downloads.fraction(for: item), size: size)
                 case .paused:
                     Image(systemName: "pause.circle")
-                        .font(.system(size: size * 0.95, weight: .semibold))
+                        .font(.themed(size: size * 0.95, weight: .semibold))
                 case .failed:
                     Image(systemName: "exclamationmark.circle")
-                        .font(.system(size: size * 0.95, weight: .semibold))
+                        .font(.themed(size: size * 0.95, weight: .semibold))
                 }
                 if showsText {
                     Text(Self.label(for: item, fraction: downloads.fraction(for: item)))
-                        .font(.system(size: 12, weight: .semibold, design: .rounded).monospacedDigit())
+                        .font(.themed(size: 12, weight: .semibold, design: .rounded).monospacedDigit())
                         .lineLimit(1)
                 }
             }
@@ -82,17 +82,17 @@ struct TitleDownloadBadge: View {
             Group {
                 if items.allSatisfy({ $0.state == .done }) {
                     Image(systemName: "arrow.down.circle.fill")
-                        .font(.system(size: 15, weight: .bold))
+                        .font(.themed(size: 15, weight: .bold))
                 } else if items.contains(where: \.isActive) {
                     DownloadRing(fraction: progress(items), size: 16, lineWidth: 2.5)
                 } else {
                     Image(systemName: "pause.circle.fill")
-                        .font(.system(size: 15, weight: .bold))
+                        .font(.themed(size: 15, weight: .bold))
                 }
             }
             .foregroundStyle(Theme.text)
             .padding(5)
-            .glassEffect(.regular, in: .circle)
+            .glassEffect(Theme.glass, in: .circle)
         }
     }
 

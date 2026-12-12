@@ -87,11 +87,11 @@ struct GuideView: View {
                 AvatarView(name: profileName, size: 46)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(profileName)
-                        .font(.system(size: 20, weight: .heavy, design: .rounded))
+                        .font(.themed(size: 20, weight: .heavy, design: .rounded))
                     TimelineView(.everyMinute) { context in
                         Text(context.date, style: .time)
                     }
-                    .font(.system(size: 14, weight: .medium, design: .rounded))
+                    .font(.themed(size: 14, weight: .medium, design: .rounded))
                     .foregroundStyle(Theme.text.opacity(0.7))
                 }
             }
@@ -103,7 +103,7 @@ struct GuideView: View {
                         ForEach(Array(rows.enumerated()), id: \.element.id) { index, row in
                             if index == 0 || rows[index - 1].group != row.group {
                                 Text(row.group.uppercased())
-                                    .font(.system(size: 12, weight: .bold, design: .rounded))
+                                    .font(.themed(size: 12, weight: .bold, design: .rounded))
                                     .foregroundStyle(Theme.text.opacity(0.55))
                                     .padding(.top, index == 0 ? 0 : 12)
                                     .padding(.leading, 12)
@@ -123,21 +123,21 @@ struct GuideView: View {
                             Button { onSelect(index) } label: {
                                 HStack(spacing: 12) {
                                     Image(systemName: row.symbol)
-                                        .font(.system(size: 17, weight: .semibold))
+                                        .font(.themed(size: 17, weight: .semibold))
                                         .frame(width: 28)
                                     Text(row.title)
-                                        .font(.system(size: 17, weight: .semibold, design: .rounded))
+                                        .font(.themed(size: 17, weight: .semibold, design: .rounded))
                                         .lineLimit(1)
                                     Spacer(minLength: 0)
                                 }
                                 .padding(.horizontal, 12)
                                 .padding(.vertical, 11)
                                 .background(
-                                    RoundedRectangle(cornerRadius: 14, style: .continuous)
+                                    RoundedRectangle(cornerRadius: Theme.radius(14), style: .continuous)
                                         .fill(Theme.text.opacity(index == highlighted ? 0.2 : 0))
                                 )
                                 .overlay(
-                                    RoundedRectangle(cornerRadius: 14, style: .continuous)
+                                    RoundedRectangle(cornerRadius: Theme.radius(14), style: .continuous)
                                         .strokeBorder(Theme.text.opacity(index == highlighted ? 0.6 : 0), lineWidth: 1.5)
                                 )
                                 .contentShape(Rectangle())
@@ -168,14 +168,14 @@ struct GuideView: View {
                 }
                 Hint(glyph: "B", text: "Close")
             }
-            .font(.system(size: 13, weight: .semibold, design: .rounded))
+            .font(.themed(size: 13, weight: .semibold, design: .rounded))
             .foregroundStyle(Theme.text.opacity(0.8))
             .padding(.leading, 6)
         }
         .padding(20)
         .frame(maxHeight: .infinity, alignment: .top)
         .foregroundStyle(Theme.text)
-        .glassEffect(.regular, in: .rect(cornerRadius: 32))
+        .glassEffect(Theme.glass, in: .rect(cornerRadius: Theme.radius(32)))
         .animation(.easeInOut(duration: 0.15), value: highlighted)
     }
 }
@@ -195,17 +195,17 @@ struct GuideNowPlayingCard: View {
                     artwork(info.artwork)
                     VStack(alignment: .leading, spacing: 3) {
                         Text(info.title)
-                            .font(.system(size: 16, weight: .bold, design: .rounded))
+                            .font(.themed(size: 16, weight: .bold, design: .rounded))
                             .lineLimit(1)
                         Text(info.artist.isEmpty ? info.album : info.artist)
-                            .font(.system(size: 13, weight: .medium, design: .rounded))
+                            .font(.themed(size: 13, weight: .medium, design: .rounded))
                             .foregroundStyle(Theme.text.opacity(0.7))
                             .lineLimit(1)
                     }
                     Spacer(minLength: 0)
                     if !highlighted {
                         Image(systemName: music.isPlaying ? "waveform" : "pause.fill")
-                            .font(.system(size: 14, weight: .semibold))
+                            .font(.themed(size: 14, weight: .semibold))
                             .foregroundStyle(Theme.text.opacity(0.6))
                             .symbolEffect(.variableColor.iterative, isActive: music.isPlaying)
                     }
@@ -227,14 +227,14 @@ struct GuideNowPlayingCard: View {
             }
             .padding(12)
             .background(
-                RoundedRectangle(cornerRadius: 16, style: .continuous)
+                RoundedRectangle(cornerRadius: Theme.radius(16), style: .continuous)
                     .fill(Theme.text.opacity(highlighted ? 0.2 : 0.07))
             )
             .overlay(
-                RoundedRectangle(cornerRadius: 16, style: .continuous)
+                RoundedRectangle(cornerRadius: Theme.radius(16), style: .continuous)
                     .strokeBorder(Theme.text.opacity(highlighted ? 0.6 : 0), lineWidth: 1.5)
             )
-            .contentShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+            .contentShape(RoundedRectangle(cornerRadius: Theme.radius(16), style: .continuous))
             .onTapGesture(perform: onTap)
             .animation(.easeInOut(duration: 0.18), value: highlighted)
         }
@@ -248,13 +248,13 @@ struct GuideNowPlayingCard: View {
                 ZStack {
                     Theme.tile
                     Image(systemName: "music.note")
-                        .font(.system(size: 20, weight: .semibold))
+                        .font(.themed(size: 20, weight: .semibold))
                         .foregroundStyle(Theme.text.opacity(0.5))
                 }
             }
         }
         .frame(width: 52, height: 52)
-        .clipShape(RoundedRectangle(cornerRadius: 9, style: .continuous))
+        .clipShape(RoundedRectangle(cornerRadius: Theme.radius(9), style: .continuous))
     }
 
     private func progress(_ info: NowPlayingInfo) -> some View {
@@ -271,7 +271,7 @@ struct GuideNowPlayingCard: View {
             }
             .frame(height: 4)
             Text(duration > 0 ? "-" + Self.clock(duration - elapsed) : "")
-                .font(.system(size: 12, weight: .semibold, design: .rounded))
+                .font(.themed(size: 12, weight: .semibold, design: .rounded))
                 .monospacedDigit()
                 .foregroundStyle(Theme.text.opacity(0.7))
                 .frame(minWidth: 40, alignment: .trailing)
@@ -285,7 +285,7 @@ struct GuideNowPlayingCard: View {
             action()
         } label: {
             Image(systemName: symbol)
-                .font(.system(size: prominent ? 19 : 15, weight: .bold))
+                .font(.themed(size: prominent ? 19 : 15, weight: .bold))
                 .frame(width: prominent ? 28 : 22, height: prominent ? 28 : 22)
         }
         .buttonStyle(.glass)
@@ -319,21 +319,21 @@ struct GuideDownloadsCard: View {
                     }
                     if groups.count > 2 {
                         Text("+\(groups.count - 2) more")
-                            .font(.system(size: 13, weight: .semibold, design: .rounded))
+                            .font(.themed(size: 13, weight: .semibold, design: .rounded))
                             .foregroundStyle(Theme.text.opacity(0.7))
                     }
                 }
             }
             .padding(12)
             .background(
-                RoundedRectangle(cornerRadius: 16, style: .continuous)
+                RoundedRectangle(cornerRadius: Theme.radius(16), style: .continuous)
                     .fill(Theme.text.opacity(highlighted ? 0.2 : 0.07))
             )
             .overlay(
-                RoundedRectangle(cornerRadius: 16, style: .continuous)
+                RoundedRectangle(cornerRadius: Theme.radius(16), style: .continuous)
                     .strokeBorder(Theme.text.opacity(highlighted ? 0.6 : 0), lineWidth: 1.5)
             )
-            .contentShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+            .contentShape(RoundedRectangle(cornerRadius: Theme.radius(16), style: .continuous))
             .onTapGesture(perform: onTap)
             .animation(.easeInOut(duration: 0.18), value: highlighted)
         }
@@ -348,11 +348,11 @@ struct GuideDownloadsCard: View {
             poster(title, compact: compact)
             VStack(alignment: .leading, spacing: 4) {
                 Text(heading(group, title: title))
-                    .font(.system(size: compact ? 14 : 16, weight: .bold, design: .rounded))
+                    .font(.themed(size: compact ? 14 : 16, weight: .bold, design: .rounded))
                     .lineLimit(1)
                 if let detail = detail(group, title: title) {
                     Text(detail)
-                        .font(.system(size: 12, weight: .medium, design: .rounded))
+                        .font(.themed(size: 12, weight: .medium, design: .rounded))
                         .foregroundStyle(Theme.text.opacity(0.7))
                         .lineLimit(1)
                 }
@@ -366,7 +366,7 @@ struct GuideDownloadsCard: View {
                 .frame(height: 4)
                 .animation(.linear(duration: 0.5), value: fraction)
                 Text("\(percent)% · " + downloads.timeLeft(for: group, now: now).text)
-                    .font(.system(size: 12, weight: .semibold, design: .rounded).monospacedDigit())
+                    .font(.themed(size: 12, weight: .semibold, design: .rounded).monospacedDigit())
                     .foregroundStyle(Theme.text.opacity(0.7))
                     .lineLimit(1)
             }
@@ -401,17 +401,17 @@ struct GuideDownloadsCard: View {
                         image.resizable().scaledToFill()
                     } else {
                         Image(systemName: "arrow.down.circle")
-                            .font(.system(size: 16, weight: .semibold))
+                            .font(.themed(size: 16, weight: .semibold))
                             .foregroundStyle(Theme.text.opacity(0.5))
                     }
                 }
             } else {
                 Image(systemName: "arrow.down.circle")
-                    .font(.system(size: 16, weight: .semibold))
+                    .font(.themed(size: 16, weight: .semibold))
                     .foregroundStyle(Theme.text.opacity(0.5))
             }
         }
         .frame(width: width, height: width * 1.5)
-        .clipShape(RoundedRectangle(cornerRadius: 6, style: .continuous))
+        .clipShape(RoundedRectangle(cornerRadius: Theme.radius(6), style: .continuous))
     }
 }

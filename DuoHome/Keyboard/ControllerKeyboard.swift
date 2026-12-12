@@ -249,7 +249,7 @@ struct ControllerKeyboard: View {
         }
         .padding(Self.padding)
         .frame(width: width, height: Self.height(keyHeight: keyHeight))
-        .glassEffect(.regular, in: .rect(cornerRadius: 24))
+        .glassEffect(Theme.glass, in: .rect(cornerRadius: Theme.radius(24)))
         .foregroundStyle(Theme.text)
     }
 }
@@ -274,7 +274,7 @@ private struct KeyCapView: View {
 
     var body: some View {
         ZStack {
-            RoundedRectangle(cornerRadius: 10, style: .continuous)
+            RoundedRectangle(cornerRadius: Theme.radius(10), style: .continuous)
                 .fill(fill)
             label
                 .foregroundStyle(focused ? Theme.inverseText : Theme.text)
@@ -283,7 +283,7 @@ private struct KeyCapView: View {
                 .padding(.horizontal, 4)
         }
         .shadow(color: Theme.shadow.opacity(focused ? 0.3 : 0), radius: 6, y: 2)
-        .scaleEffect(focused ? 1.1 : 1)
+        .scaleEffect(focused ? Theme.zoom(1.1) : 1)
         .animation(.easeOut(duration: 0.1), value: focused)
     }
 
@@ -292,26 +292,26 @@ private struct KeyCapView: View {
         switch cap.key {
         case .character(let character):
             Text(character)
-                .font(.system(size: compact ? 17 : 20, weight: .semibold, design: .rounded))
+                .font(.themed(size: compact ? 17 : 20, weight: .semibold, design: .rounded))
         case .shift:
             switch layer {
             case .lower:
-                Image(systemName: "shift").font(.system(size: 17, weight: .semibold))
+                Image(systemName: "shift").font(.themed(size: 17, weight: .semibold))
             case .upper:
-                Image(systemName: "shift.fill").font(.system(size: 17, weight: .semibold))
+                Image(systemName: "shift.fill").font(.themed(size: 17, weight: .semibold))
             case .symbols:
-                Text("#+=").font(.system(size: 15, weight: .bold, design: .rounded))
+                Text("#+=").font(.themed(size: 15, weight: .bold, design: .rounded))
             }
         case .space:
-            Text("space").font(.system(size: 15, weight: .semibold, design: .rounded))
+            Text("space").font(.themed(size: 15, weight: .semibold, design: .rounded))
         case .delete:
-            Image(systemName: "delete.left").font(.system(size: 17, weight: .semibold))
+            Image(systemName: "delete.left").font(.themed(size: 17, weight: .semibold))
         case .submit:
             HStack(spacing: 5) {
                 Image(systemName: submitSymbol)
                 if !compact { Text(submitLabel) }
             }
-            .font(.system(size: 15, weight: .bold, design: .rounded))
+            .font(.themed(size: 15, weight: .bold, design: .rounded))
         }
     }
 }
@@ -342,7 +342,7 @@ struct KeyboardTextField: View {
     var body: some View {
         HStack(spacing: 10) {
             Image(systemName: symbol)
-                .font(.system(size: 17, weight: .semibold))
+                .font(.themed(size: 17, weight: .semibold))
                 .opacity(0.8)
             ZStack(alignment: .leading) {
                 systemField
@@ -368,17 +368,17 @@ struct KeyboardTextField: View {
                     model.clear()
                 } label: {
                     Image(systemName: "xmark.circle.fill")
-                        .font(.system(size: 17, weight: .semibold))
+                        .font(.themed(size: 17, weight: .semibold))
                         .opacity(0.7)
                 }
                 .buttonStyle(.plain)
             }
         }
-        .font(.system(size: 18, weight: .semibold, design: .rounded))
+        .font(.themed(size: 18, weight: .semibold, design: .rounded))
         .foregroundStyle(Theme.text)
         .padding(.horizontal, 16)
         .padding(.vertical, 12)
-        .glassEffect(.regular, in: .capsule)
+        .glassEffect(Theme.glass, in: .capsule)
         .overlay {
             Capsule().strokeBorder(Theme.text.opacity(highlighted ? 0.8 : 0), lineWidth: 2)
         }
@@ -456,7 +456,7 @@ struct ControllerKeyboardHints: View {
             Hint(glyph: "R1", text: "▶︎")
             Hint(glyph: "≡", text: "Caps / #+=")
         }
-        .font(.system(size: 12, weight: .semibold, design: .rounded))
+        .font(.themed(size: 12, weight: .semibold, design: .rounded))
         .foregroundStyle(Theme.text.opacity(0.85))
         .lineLimit(1)
         .minimumScaleFactor(0.7)

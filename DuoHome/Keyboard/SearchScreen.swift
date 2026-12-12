@@ -96,7 +96,7 @@ struct SearchScreen<Card: View>: View {
                     if let extraButton {
                         Button(action: extraButton.action) {
                             Image(systemName: extraButton.symbol)
-                                .font(.system(size: 16, weight: .bold))
+                                .font(.themed(size: 16, weight: .bold))
                                 .frame(width: 26, height: 26)
                         }
                         .buttonStyle(.glass)
@@ -104,14 +104,14 @@ struct SearchScreen<Card: View>: View {
                     }
                     Button(action: onToggleKeyboard) {
                         Image(systemName: keyboardVisible ? "keyboard.chevron.compact.down" : "keyboard")
-                            .font(.system(size: 16, weight: .bold))
+                            .font(.themed(size: 16, weight: .bold))
                             .frame(width: 26, height: 26)
                     }
                     .buttonStyle(.glass)
                     .buttonBorderShape(.circle)
                     Button(action: onClose) {
                         Image(systemName: "xmark")
-                            .font(.system(size: 17, weight: .bold))
+                            .font(.themed(size: 17, weight: .bold))
                             .frame(width: 26, height: 26)
                     }
                     .buttonStyle(.glass)
@@ -128,7 +128,7 @@ struct SearchScreen<Card: View>: View {
                 ForEach(tabs.indices, id: \.self) { index in
                     Button { onSelectTab(index) } label: {
                         Text(tabs[index])
-                            .font(.system(size: 15, weight: index == selectedTab ? .bold : .medium, design: .rounded))
+                            .font(.themed(size: 15, weight: index == selectedTab ? .bold : .medium, design: .rounded))
                             .padding(.horizontal, 16)
                             .padding(.vertical, 8)
                             .pill(active: index == selectedTab)
@@ -154,12 +154,12 @@ struct SearchScreen<Card: View>: View {
 
         return VStack(alignment: .leading, spacing: 8) {
             Text(heading)
-                .font(.system(size: 18, weight: .bold, design: .rounded))
+                .font(.themed(size: 18, weight: .bold, design: .rounded))
                 .lineLimit(1)
                 .padding(.horizontal, 6)
             if let note {
                 Text(note)
-                    .font(.system(size: 14, weight: .medium, design: .rounded))
+                    .font(.themed(size: 14, weight: .medium, design: .rounded))
                     .foregroundStyle(Theme.text.opacity(0.75))
                     .padding(.horizontal, 6)
             }
@@ -202,13 +202,13 @@ struct SearchScreen<Card: View>: View {
                     }
                 }
             }
-            .font(.system(size: 12, weight: .semibold, design: .rounded))
+            .font(.themed(size: 12, weight: .semibold, design: .rounded))
             .foregroundStyle(Theme.text.opacity(0.85))
             .lineLimit(1)
             .minimumScaleFactor(0.7)
             .padding(.horizontal, 14)
             .padding(.vertical, 8)
-            .glassEffect(.regular, in: .capsule)
+            .glassEffect(Theme.glass, in: .capsule)
         }
     }
 }
@@ -263,7 +263,7 @@ struct SearchResultTile<Art: View>: View {
                 }
                 if let badge {
                     Text(badge)
-                        .font(.system(size: 11, weight: .bold, design: .rounded))
+                        .font(.themed(size: 11, weight: .bold, design: .rounded))
                         .foregroundStyle(Theme.inverseText)
                         .padding(.horizontal, 7)
                         .padding(.vertical, 3)
@@ -272,21 +272,21 @@ struct SearchResultTile<Art: View>: View {
                 }
             }
             .shadow(color: Theme.shadow.opacity(focused ? 0.4 : 0.18), radius: focused ? 12 : 4, y: 3)
-            .scaleEffect(focused ? 1.06 : 1)
+            .scaleEffect(focused ? Theme.zoom(1.06) : 1)
 
             Text(title)
-                .font(.system(size: 13, weight: .bold, design: .rounded))
+                .font(.themed(size: 13, weight: .bold, design: .rounded))
                 .lineLimit(1)
             Text(subtitle)
-                .font(.system(size: 12, weight: .medium, design: .rounded))
+                .font(.themed(size: 12, weight: .medium, design: .rounded))
                 .foregroundStyle(Theme.text.opacity(0.65))
                 .lineLimit(1)
             if let chip {
                 Text(chip)
-                    .font(.system(size: 11, weight: .semibold, design: .rounded))
+                    .font(.themed(size: 11, weight: .semibold, design: .rounded))
                     .padding(.horizontal, 8)
                     .padding(.vertical, 3)
-                    .glassEffect(.regular, in: .capsule)
+                    .glassEffect(Theme.glass, in: .capsule)
             }
         }
         .frame(width: width, alignment: .leading)

@@ -737,7 +737,64 @@ Asked for on Dec 11, 2026: a Store page for finding new games to play with a con
   - Only Steam copies show on the Steam side. GeForce NOW games from Epic, Ubisoft Connect and the EA app could come later.
   - Steam games you don't own can't be played. Buying happens on Steam.
 
-## Phase 14: AI themes (planned, next)
+## Phase 14: AI themes 🔨 Built (Dec 12, 2026), waiting for the Duo test
+
+Asked for on Dec 12, 2026: describe the theme you want in Settings, and DuoHome makes it. It can change how the whole app looks, and nothing can break. The Duo has Apple Intelligence, so it uses Apple's on-device model. This phase goes ahead of the backup, Steam library, play time and voice search phase, which is now Phase 15.
+
+**How it went:** built on the `phase-14` branch from `main` after Phase 13 was merged: 14a (the groundwork) first, then 14b (the theme maker). It builds on GitHub Actions. What's different from the plan is under "What changed while building".
+
+**How it works:** Settings › Appearance, themes and wallpaper › Themes. Type what you want ("rainy neon city", "Game Boy green", "cozy cabin at night") and tap **Make it**, or tap **Surprise me** for one of 20 ideas. Apple's on-device model (the Foundation Models framework, with guided generation) fills in a fixed form, and a preview shows a mock of Home: the tabs, a row of tiles with the focused one, the Play button, glass and a progress bar. Then:
+
+- **Try it on:** Settings closes and the theme goes on the real screens, with "Keep [name]? Going back in 15 seconds" at the bottom. **A** (or Keep) keeps it; **B** (or Go back), or waiting, goes back. Everything else on the controller still works, so you can look around first.
+- **Try again:** the same description, a new take.
+- **Change something:** one more line ("warmer", "rounder", "less blue"), applied to this theme.
+- **Edit by hand:** every setting (below), with the preview at the top.
+- **Make a wallpaper picture:** Apple's Image Playground sheet, with the theme's picture idea filled in.
+- **Make one by hand** starts from a copy of the Default theme, without the model.
+
+**What a theme sets:**
+
+- **Colors:** background, cards and tiles, text, and an accent (the focus ring, the main buttons and progress bars). The model picks those four; DuoHome fills in the other eight (raised surfaces, deep tiles, text on solid fills, the main button's text, the shades over artwork and behind panels). By hand, all twelve can be set, for Light and Dark.
+- **Made for:** Light and Dark (following Settings), Dark only or Light only. A theme from the model is made for one; while it's on, DuoHome stays in that appearance (the Light/Dark setting is greyed out and says why). Its other half is worked out from it, for the screens that always show Dark (video).
+- **Artwork color:** how colorful posters, box art and backdrops are, from grayscale to full color (the Default is 35%).
+- **Text:** rounded, plain, serif or typewriter, or as designed; lighter, as designed or bolder; size from 90% to 110%.
+- **Corners:** from nearly square to very round (a scale on every corner in the app).
+- **Glass:** frosted (as now), clear, or tinted with the accent.
+- **Focus zoom:** how much the focused card grows, from not at all to twice as much.
+- **Wallpaper:** your wallpapers from Settings (as now), a built-in pattern drawn in the theme's colors (graphite, silk, contours, dunes, dots, rays), plain, or the theme's picture; with a dim.
+- A name and a line about it.
+
+**Nothing breaks:**
+
+- **Only settings:** the model's answer is a Swift type (guided generation): colors have to be hex codes and numbers stay in their ranges. Everything is checked again when it's used (values are brought into range, unreadable colors replaced), and a theme file with missing or unknown values loads with the Default's.
+- **Always readable:** the text color is checked against the background, tiles, raised surfaces and the shade over artwork; the text on solid fills, the main button's text, the focus ring and the accent too. Colors that don't pass (4.5:1 for text, 3:1 for the ring and accent, as in the WCAG guidelines) are moved toward white or black until they do. The editor says when it will adjust one.
+- **Tried first:** every theme except the Default starts with the 15-second Keep or Go back, even ones picked from the list. If DuoHome closes during those 15 seconds, it opens on the theme from before.
+- **Always readable controls:** the Keep banner uses fixed black and white and the plain system font, and Settings uses the system's own colors, so a theme can't make either hard to read.
+- **Always a way back:** the Default theme is the first in the list, one tap away. Holding B while DuoHome opens (for up to three seconds) starts it on the Default theme, with a toast saying so.
+- **Saved:** your themes, newest first: tap to switch; touch and hold to edit, rename, duplicate, share or delete. Themes are shared as `.duotheme` files (with the wallpaper picture inside); opening one from Files or Messages adds it, and Add a theme from a file does the same from Settings. Phase 15's backups will include them.
+
+**When the model can't:** if the iPhone doesn't support Apple Intelligence, it's turned off, or its model is still downloading, Themes says which and how to fix it, and Make one by hand still works. If the model refuses a description, or is busy, DuoHome says so and suggests describing it another way. A cloud model with your own API key could come later: iOS 27's Foundation Models framework accepts cloud models such as Claude and Gemini, but that needs Xcode 27 and the build uses Xcode 26.6 today. Apple's bigger Private Cloud Compute model is only for App Store apps (the Small Business Program), so not for a sideloaded DuoHome.
+
+**What changed while building:**
+
+- **Fewer colors from the model:** the on-device model is small, so it picks four colors and DuoHome works out the rest (and the other appearance) from them. Hand editing still reaches all twelve.
+- **Text size goes to 110%, not 115%:** the Duo's layouts are tight, so the top of the range was lowered to keep titles from being cut off.
+- **Not built:** sound sets (DuoHome has one UI sound set, and background music stays the one you chose); a choice of focus ring, glow or zoom (the ring's color and the zoom amount are themed instead); outlines on cards; how strongly the backdrop is shaded; one wallpaper per tab in a theme (a theme has one, or uses yours). Any of these can come in a later phase.
+- **How the groundwork went:** a script moved every `.font(.system(size:…))` (459) to `.font(.themed(size:…))`, every fixed corner radius (122) to `Theme.radius(_)`, every `.glassEffect(.regular…)` (77) to `Theme.glass`, and every focus zoom (21) to `Theme.zoom(_)`. With the Default theme each one gives exactly today's value. A new theme redraws the app behind Settings, and where you are stays put.
+
+**What to check on the Duo:**
+
+- **Nothing changed (14a):** on the Default theme, every tab, the Guide, a movie page, the Store and the Browser look exactly as before (colors, fonts, corners, glass, focus zoom).
+- **Apple Intelligence:** that Themes offers Make it (the model works in the sideloaded copy), and how long a theme takes.
+- **Making one:** Make it, Surprise me, Try again and Change something; the preview; Try it on, then A to keep, B to go back, and waiting 15 seconds.
+- **On the real screens:** a dark theme and a light theme on every tab, in landscape and portrait: text readable everywhere, nothing cut off with Typewriter or bolder text, corners and glass changed, focus zoom.
+- **Editing:** colors, font, weight, size, corners, glass, focus zoom, art color and wallpaper (a pattern, plain, Your wallpapers), Save and Save and try it on.
+- **Wallpaper picture:** Image Playground opens with the idea, the picture becomes the wallpaper, and how it fills the Duo's screens.
+- **Safety:** hold B while opening DuoHome (Default theme and a toast); close DuoHome during the 15 seconds (it opens on the theme from before); the Light/Dark setting greyed out on a Dark-only theme.
+- **Sharing:** Share a theme to Files, then open the file (it's added), and Add a theme from a file.
+
+<details>
+<summary>The plan, as written before building</summary>
 
 Asked for on Dec 12, 2026: describe the theme you want in Settings, and DuoHome makes it. It can change how the whole app looks, and nothing can break. The Duo has Apple Intelligence, so it uses Apple's on-device model. This phase goes ahead of the backup, Steam library, play time and voice search phase, which is now Phase 15.
 
@@ -781,7 +838,9 @@ Asked for on Dec 12, 2026: describe the theme you want in Settings, and DuoHome 
 - How long a theme takes on the Duo, and whether the whole theme fits the on-device model's small context in one answer (if not, colors and the rest are made in two steps).
 - That Image Playground's images are big enough for the Duo's screens as wallpapers.
 
-## Phase 15: Backup, your Steam library and friends, play time, voice search (planned, after Phase 14)
+</details>
+
+## Phase 15: Backup, your Steam library and friends, play time, voice search (planned, next)
 
 Asked for on Dec 12, 2026, as one phase, from the ideas after Phase 13: backup and restore, your Steam library added to Cloud in one go with Steam friends in the Guide, play time, and voice search. It was planned as Phase 14, then moved after the AI themes (now Phase 14) the same day. It uses the SteamID and Web API key from Settings › Store, so it starts from `main` once Phases 13 and 14 are merged.
 

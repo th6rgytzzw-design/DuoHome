@@ -74,7 +74,7 @@ struct StoreGridView: View {
                     if categories.count > 1 { categoryPills(categories) }
                     if let note = note(all: all) {
                         Text(note)
-                            .font(.system(size: 13, weight: .medium, design: .rounded))
+                            .font(.themed(size: 13, weight: .medium, design: .rounded))
                             .foregroundStyle(Theme.text.opacity(0.7))
                     }
                     grid(shown, focusIndex: index, width: contentWidth, columns: columns, totalBeforeFilters: all.count)
@@ -114,11 +114,11 @@ struct StoreGridView: View {
         HStack(spacing: 12) {
             VStack(alignment: .leading, spacing: 2) {
                 Text(request.title)
-                    .font(.system(size: 26, weight: .heavy, design: .rounded))
+                    .font(.themed(size: 26, weight: .heavy, design: .rounded))
                     .lineLimit(1)
                     .minimumScaleFactor(0.7)
                 Text(countLabel(count: count, total: total))
-                    .font(.system(size: 13, weight: .semibold, design: .rounded))
+                    .font(.themed(size: 13, weight: .semibold, design: .rounded))
                     .foregroundStyle(Theme.text.opacity(0.7))
                     .lineLimit(1)
             }
@@ -135,11 +135,11 @@ struct StoreGridView: View {
                     Text(sort.title(rowOrder: request.orderName))
                     if controllerConnected { ButtonGlyph("X") }
                 }
-                .font(.system(size: 15, weight: .semibold, design: .rounded))
+                .font(.themed(size: 15, weight: .semibold, design: .rounded))
                 .foregroundStyle(Theme.text)
                 .padding(.horizontal, 14)
                 .padding(.vertical, 9)
-                .glassEffect(.regular.interactive(), in: .capsule)
+                .glassEffect(Theme.glass.interactive(), in: .capsule)
             }
             Button { toggleFilters() } label: {
                 HStack(spacing: 8) {
@@ -147,13 +147,13 @@ struct StoreGridView: View {
                     Text(filters.activeCount > 0 ? "Filters · \(filters.activeCount)" : "Filters")
                     if controllerConnected { ButtonGlyph("≡") }
                 }
-                .font(.system(size: 15, weight: .semibold, design: .rounded))
+                .font(.themed(size: 15, weight: .semibold, design: .rounded))
                 .foregroundStyle(Theme.text)
             }
             .buttonStyle(.glass)
             Button(action: close) {
                 Image(systemName: "xmark")
-                    .font(.system(size: 17, weight: .bold))
+                    .font(.themed(size: 17, weight: .bold))
                     .frame(width: 26, height: 26)
             }
             .buttonStyle(.glass)
@@ -212,7 +212,7 @@ struct StoreGridView: View {
             filters.category = name
         } label: {
             Text(name ?? (request.kind == .steam ? "All genres" : "All categories"))
-                .font(.system(size: 14, weight: active ? .bold : .medium, design: .rounded))
+                .font(.themed(size: 14, weight: active ? .bold : .medium, design: .rounded))
                 .padding(.horizontal, 14)
                 .padding(.vertical, 8)
                 .pill(active: active)
@@ -250,10 +250,10 @@ struct StoreGridView: View {
             if shown.isEmpty {
                 VStack(spacing: 8) {
                     Text(totalBeforeFilters == 0 ? "Nothing here yet" : "No games match these filters")
-                        .font(.system(size: 18, weight: .bold, design: .rounded))
+                        .font(.themed(size: 18, weight: .bold, design: .rounded))
                     if totalBeforeFilters > 0 {
                         Text("Change them with Filters (≡), or pick All categories.")
-                            .font(.system(size: 14, weight: .medium, design: .rounded))
+                            .font(.themed(size: 14, weight: .medium, design: .rounded))
                             .foregroundStyle(Theme.text.opacity(0.7))
                     }
                 }
@@ -279,13 +279,13 @@ struct StoreGridView: View {
                     Hint(glyph: "B", text: "Close")
                 }
             }
-            .font(.system(size: 12, weight: .semibold, design: .rounded))
+            .font(.themed(size: 12, weight: .semibold, design: .rounded))
             .foregroundStyle(Theme.text.opacity(0.85))
             .lineLimit(1)
             .minimumScaleFactor(0.7)
             .padding(.horizontal, 14)
             .padding(.vertical, 8)
-            .glassEffect(.regular, in: .capsule)
+            .glassEffect(Theme.glass, in: .capsule)
         }
     }
 
@@ -361,7 +361,7 @@ struct StoreGridView: View {
         return VStack(alignment: .leading, spacing: 10) {
             HStack {
                 Text("Filters")
-                    .font(.system(size: 20, weight: .heavy, design: .rounded))
+                    .font(.themed(size: 20, weight: .heavy, design: .rounded))
                 Spacer()
                 if filters.activeCount > 0 {
                     Button("Reset") {
@@ -370,11 +370,11 @@ struct StoreGridView: View {
                         filters.category = keepCategory
                         Haptics.tick()
                     }
-                    .font(.system(size: 14, weight: .semibold, design: .rounded))
+                    .font(.themed(size: 14, weight: .semibold, design: .rounded))
                     .buttonStyle(.glass)
                 }
                 Button { toggleFilters() } label: {
-                    Image(systemName: "xmark").font(.system(size: 14, weight: .bold)).frame(width: 22, height: 22)
+                    Image(systemName: "xmark").font(.themed(size: 14, weight: .bold)).frame(width: 22, height: 22)
                 }
                 .buttonStyle(.glass)
                 .buttonBorderShape(.circle)
@@ -384,12 +384,12 @@ struct StoreGridView: View {
                 let focused = index == filterFocus && controllerConnected
                 HStack(spacing: 10) {
                     Text(option.title)
-                        .font(.system(size: 15, weight: .semibold, design: .rounded))
+                        .font(.themed(size: 15, weight: .semibold, design: .rounded))
                     Spacer(minLength: 8)
                     Button { change(option, by: -1) } label: { Image(systemName: "chevron.left") }
                         .buttonStyle(.plain)
                     Text(option.values[min(option.index, option.values.count - 1)])
-                        .font(.system(size: 15, weight: .bold, design: .rounded))
+                        .font(.themed(size: 15, weight: .bold, design: .rounded))
                         .lineLimit(1)
                         .minimumScaleFactor(0.7)
                     Button { change(option, by: 1) } label: { Image(systemName: "chevron.right") }
@@ -398,11 +398,11 @@ struct StoreGridView: View {
                 .padding(.horizontal, 14)
                 .padding(.vertical, 10)
                 .background {
-                    RoundedRectangle(cornerRadius: 14, style: .continuous)
+                    RoundedRectangle(cornerRadius: Theme.radius(14), style: .continuous)
                         .fill(Theme.text.opacity(focused ? 0.14 : 0.05))
                 }
                 .overlay {
-                    RoundedRectangle(cornerRadius: 14, style: .continuous)
+                    RoundedRectangle(cornerRadius: Theme.radius(14), style: .continuous)
                         .strokeBorder(Theme.focus, lineWidth: focused ? 2 : 0)
                 }
                 .contentShape(Rectangle())
@@ -412,13 +412,13 @@ struct StoreGridView: View {
                 }
             }
             Text(filterFooter)
-                .font(.system(size: 12, weight: .medium, design: .rounded))
+                .font(.themed(size: 12, weight: .medium, design: .rounded))
                 .foregroundStyle(Theme.text.opacity(0.65))
                 .fixedSize(horizontal: false, vertical: true)
         }
         .padding(18)
         .foregroundStyle(Theme.text)
-        .glassEffect(.regular, in: .rect(cornerRadius: 24))
+        .glassEffect(Theme.glass, in: .rect(cornerRadius: Theme.radius(24)))
         .shadow(color: Theme.shadow.opacity(0.35), radius: 20, y: 8)
     }
 

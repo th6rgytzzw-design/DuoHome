@@ -43,6 +43,21 @@ targets:
           - UIInterfaceOrientationPortrait
           - UIInterfaceOrientationLandscapeLeft
           - UIInterfaceOrientationLandscapeRight
+        # Themes shared as .duotheme files open in DuoHome (Settings › Appearance › Themes).
+        CFBundleDocumentTypes:
+          - CFBundleTypeName: DuoHome Theme
+            LSHandlerRank: Owner
+            LSItemContentTypes:
+              - com.duohome.theme
+        UTExportedTypeDeclarations:
+          - UTTypeIdentifier: com.duohome.theme
+            UTTypeDescription: DuoHome Theme
+            UTTypeConformsTo:
+              - public.json
+            UTTypeTagSpecification:
+              public.filename-extension:
+                - duotheme
+        LSSupportsOpeningDocumentsInPlace: false
         CFBundleURLTypes:
           - CFBundleURLName: com.duohome.app
             CFBundleURLSchemes:
