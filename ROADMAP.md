@@ -843,7 +843,7 @@ Asked for on Dec 12, 2026: describe the theme you want in Settings, and DuoHome 
 
 </details>
 
-## Phase 15: Console UI overhaul 🔨 Built (Dec 12, 2026), waiting for the Duo test
+## Phase 15: Console UI overhaul ✅ Done (tested and merged, Dec 12, 2026)
 
 Asked for on Dec 12, 2026: a full UI overhaul before the backup phase, as if Apple made a video game console, "clean and minimalistic". The mockups are on the design canvas (https://claude.ai/artifact/Si1hYo4Ldh1WBrTaiZXEkB, the Console style page): Home (from the user's reference picture), Games, a game page, Watch, Music, Store and the Guide, approved the same day. The backup, Steam library, play time and voice search phase moves to Phase 16. Steam friends come forward into this phase, since the new Home and Guide show them.
 
@@ -878,6 +878,8 @@ Asked for on Dec 12, 2026: a full UI overhaul before the backup phase, as if App
 - **Tab names in the header got cut off sometimes:** the selected tab was drawn bolder and wider, so on some tabs the row ran out of room and squeezed the names. Now every tab has the same font and padding, names never shrink, and when the row is tight the header first drops the controller and battery icons and the profile's name, then puts the tabs on a line of their own.
 - **Watch's and the Store's pills were hidden behind the hero card** (For You · Live TV · TV Guide, All Movies · All Shows · Search, App Store · Steam on GeForce NOW…): the Duo's landscape screen is about 1148 × 808 points, a little shorter than the mockups, so the hero card's text and the side panel's rows needed more height than they had. The cards grew and spilled up over the pills and down over the first row's title. Now hero cards and side panels are always exactly the size they're given: the hero shows the longest version of its text that fits (everything; then a smaller title without the extra line; then just the title and buttons), and side panels show as many rows as fit (one to three). The pills also sit in a full-width scroller with room for the focus ring, and their labels never shrink. Watch's hero art falls back to a smaller copy if the big one doesn't load.
 
+**Second Duo test (Dec 12, 2026):** with both fixes (commit 6d4c398), everything worked: the tab names are whole, the hero cards and side panels stay clear of the pills and rows, and the rest of the checklist passed.
+
 **What changed while building:**
 
 - **Home has two rows,** Continue and the shortcuts, as in the mockup, instead of the four rows before (Continue Watching, Recently Played, Cloud and Music are all in Continue now, newest first).
@@ -906,7 +908,7 @@ Asked for on Dec 12, 2026: a full UI overhaul before the backup phase, as if App
 - **Themes:** Classic brings the old colors back (on the new layout); an AI theme still restyles everything; hold B at launch still starts on Default.
 - **Portrait:** each tab turned (the side panels hide, the tabs go on a second line).
 
-## Phase 16: Backup, your Steam library, play time, voice search (planned, after Phase 15)
+## Phase 16: Backup, your Steam library, play time, voice search (planned, next)
 
 Asked for on Dec 12, 2026, as one phase, from the ideas after Phase 13: backup and restore, your Steam library added to Cloud in one go with Steam friends in the Guide, play time, and voice search. It was planned as Phase 14, then moved after the AI themes (Phase 14) the same day, and again after the UI overhaul (Phase 15). Steam friends moved into Phase 15, since the new Home and Guide show them. It uses the SteamID and Web API key from Settings › Store, so it starts from `main` once Phases 13 and 14 are merged.
 
