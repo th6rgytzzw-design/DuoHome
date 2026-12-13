@@ -947,6 +947,50 @@ Asked for on Dec 12, 2026, as one phase, from the ideas after Phase 13: backup a
 - That Apple Archive can write into a folder picked in Files (otherwise the archive is made inside DuoHome first, then copied there).
 - That on-device speech recognition works in a sideloaded copy. It should: unlike HomeKit, speech recognition needs no entitlement, only the permission.
 
+**Ready for sync with the Mac** (added Dec 13, 2026, for Phase 17): the backup holds the same data the iPhone and Mac apps will share, so Phase 16 builds it in a way that can be merged later. Nothing syncs yet in Phase 16.
+
+- **Every item has an ID and a last-changed time** (tiles, watch progress, favorites, Wishlist games, bookmarks, themes), so two devices' copies can later be merged item by item, newest change winning.
+- **Shared and device-only data are kept apart** in the backup. Device-only: downloads, caches, the Duo's layout, Shortcuts and CloudGear settings, and anything about this phone's permissions.
+- **Play time (16c) is kept as sessions** (when, how long, on which device), not one running total, so hours played on the iPhone and the Mac add up.
+- **A tile can hold more than one way to start** (one for the iPhone, one for the Mac), even though only the iPhone's is used for now.
+- **No iPhone-only types in the backup file** (plain JSON, images as files), so a backup restores on the Mac app too.
+
+## Phase 17: iPhone and Mac in sync (planned, after Phase 16 and the Mac 1 test)
+
+Asked for on Dec 13, 2026: make the iPhone and Mac apps work seamlessly together, shared saves included. Apple's own sync (iCloud and CloudKit) and Handoff need both apps signed by the same paid Apple developer account. Sideloaded and ad-hoc signed copies don't have one (the same reason HomeKit doesn't work), so DuoHome syncs through a folder in iCloud Drive instead. The Mac app is built in its own phases (Mac 1 is PR #14, waiting for a test on the Mac). This phase needs both devices to test.
+
+**A shared DuoHome folder in iCloud Drive**
+
+- **Settings › Sync:** pick a folder in iCloud Drive once on each device. Any app can use a folder picked in Files, with no entitlement needed. The Mac app isn't sandboxed and reads it directly.
+- Each app writes what's shareable there and merges in the other's changes. Where both changed the same item, the newest change wins.
+- **Limits:** it isn't live (iCloud Drive takes seconds to a minute), and both devices need the same Apple ID.
+- **Shared:** keys and passwords (locked with the backup passcode), shared settings, watch progress and watched marks, the Watch library's matches (so the Mac doesn't redo them), Live TV favorites, the Letterboxd import, the Store's Wishlist, Browser bookmarks, themes, wallpapers, play time and last played.
+- **Per device:** downloads, caches and device-only settings (full screen on the Mac, the Duo's layout, Shortcuts and CloudGear).
+- **One tile, a way to start on each device.** Cloud games work on both as they are (CloudGear on the iPhone, the GeForce NOW app on the Mac). A Wii game is a RewindBox link on the iPhone and a game file in Dolphin on the Mac. A tile with no way to start on a device is hidden there, until one is added from that device.
+- **Continue where you left off:** Home's Continue row shows what was paused on the other device ("Paused on iPhone · 38 min left") and resumes from there.
+
+**Shared saves**
+
+- **Cloud and Steam games: nothing to build.** Saves live with GeForce NOW and Steam Cloud. A game played on the Mac (natively or through NotProton) and through GeForce NOW on the iPhone shares Steam Cloud saves, where the game uses Steam Cloud.
+- **App Store games on both:** the game's own iCloud saves, where it has them.
+- **Emulated games:** in-game saves (memory cards, Wii saves, battery saves) can be shared where both emulators use the same format. Save states can't, since they only load in the emulator build that made them. RewindBox runs GameCube and Wii on Dolphin (DolphiniOS) and PS2 on ARMSX2 (built from PCSX2), the same emulators as the Mac's. DS and 3DS run on Libretro cores.
+  - **GameCube:** memory cards (Dolphin's `.raw` cards or GCI folders).
+  - **Wii:** the game's save in Dolphin's Wii NAND.
+  - **PS2:** PCSX2 memory cards (`.ps2`).
+  - **DS:** the battery save (Libretro's `.srm` and melonDS's `.sav`, probably just a rename).
+  - **3DS:** the game's save folder (Libretro's Citra core and Azahar).
+  - **Switch:** nx2apple games and Ryujinx, unknown.
+  - **How:** DuoHome starts the games, so it knows when they start and stop. When a game quits, its save is copied into the sync folder; before a game starts, the newest save is copied back. If a game was played on both devices with no sync in between, both saves are kept and DuoHome asks which to use.
+  - **iPhone:** RewindBox's folder shows in Files (On My iPhone › RewindBox), so DuoHome can be given access to it once. **Mac:** the emulators' save folders are ordinary folders, and Mac 4's emulator settings know where they are.
+
+**To check when building:**
+
+- Where RewindBox keeps each console's saves, and in which format.
+- That RewindBox isn't still holding the old save in memory when DuoHome copies a new one in. It sits suspended in the background after a game, so it may need to be closed first.
+- The DS and 3DS save formats, and nx2apple's saves.
+
+**Later ideas:** Trakt for watch progress (Infuse on the Apple TV can sync with Trakt too, so all three would stay in step), and the iPhone as a remote for the Mac on the same Wi-Fi (send a movie, channel or game to the Mac on the TV).
+
 ## Work in progress
 
 - **Cloud games from stores other than Steam** (moved here from Phase 8, Dec 11, 2026): Steam games start in one press (Phasmophobia, store copy only). Apex Legends (owned on the EA app, set to its "Origin"/EA app copy) and Hollow Knight (owned through Xbox PC Game Pass; NVIDIA's list only has its Steam copy) don't start with the store-only link. Still to try, in Settings › Cloud's tester with the game's GeForce NOW link pasted:
