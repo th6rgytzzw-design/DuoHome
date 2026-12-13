@@ -1,5 +1,9 @@
 import SwiftUI
+#if canImport(UIKit)
 import UIKit
+#else
+import AppKit
+#endif
 
 /// The Add screen (Y in Games, +, or the Guide). Four tabs:
 /// - App Store: search the store; apps are added with their real icon and bundle ID, so they

@@ -1,6 +1,10 @@
 import Combine
 import SwiftUI
+#if canImport(UIKit)
 import UIKit
+#else
+import AppKit
+#endif
 import WebKit
 
 /// Discord's own web client, kept alive for the whole session so it stays signed in and
@@ -18,7 +22,9 @@ final class DiscordWeb: NSObject, ObservableObject, WKNavigationDelegate, WKUIDe
     override init() {
         let config = WKWebViewConfiguration()
         config.websiteDataStore = .default()          // keeps the Discord login between launches
+        #if os(iOS)
         config.allowsInlineMediaPlayback = true
+        #endif
         config.mediaTypesRequiringUserActionForPlayback = []
         webView = WKWebView(frame: .zero, configuration: config)
         super.init()
@@ -26,9 +32,11 @@ final class DiscordWeb: NSObject, ObservableObject, WKNavigationDelegate, WKUIDe
         webView.navigationDelegate = self
         webView.uiDelegate = self
         webView.allowsBackForwardNavigationGestures = true
+        #if os(iOS)
         webView.isOpaque = false
         webView.backgroundColor = .systemBackground
         webView.scrollView.backgroundColor = .systemBackground
+        #endif
     }
 
     func loadIfNeeded() {
@@ -127,7 +135,7 @@ struct DiscordPanel: View {
                     }
                 }
                 .navigationTitle("Discord")
-                .navigationBarTitleDisplayMode(.inline)
+                .inlineNavigationTitle()
                 .toolbar {
                     ToolbarItem(placement: .cancellationAction) {
                         Button("Done") { dismiss() }

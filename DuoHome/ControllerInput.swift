@@ -2,6 +2,9 @@ import Combine
 import Foundation
 import GameController
 import QuartzCore
+#if os(macOS)
+import AppKit
+#endif
 
 enum PadButton: Hashable {
     case up, down, left, right
@@ -112,8 +115,15 @@ final class ControllerInput: ObservableObject {
         let wanted = leftStickCaptured || rightStickStreaming
         if wanted, displayLink == nil {
             lastFrame = 0
+            #if os(iOS)
             let link = CADisplayLink(target: DisplayLinkTarget { [weak self] link in self?.frame(link) },
                                      selector: #selector(DisplayLinkTarget.tick(_:)))
+            #else
+            // The Mac makes display links from a screen.
+            guard let screen = NSScreen.main ?? NSScreen.screens.first else { return }
+            let link = screen.displayLink(target: DisplayLinkTarget { [weak self] link in self?.frame(link) },
+                                          selector: #selector(DisplayLinkTarget.tick(_:)))
+            #endif
             link.preferredFrameRateRange = CAFrameRateRange(minimum: 60, maximum: 120, preferred: 120)
             link.add(to: .main, forMode: .common)
             displayLink = link
@@ -172,6 +182,14 @@ final class ControllerInput: ObservableObject {
         bind(pad.leftTrigger, to: .l2)
         bind(pad.rightTrigger, to: .r2)
         bind(pad.buttonMenu, to: .menu)
+        #if os(macOS)
+        // On the Mac the PS / Xbox / home button opens the Guide too, instead of the Games app,
+        // while DuoHome is in front.
+        if let home = pad.buttonHome {
+            home.preferredSystemGestureState = .disabled
+            bind(home, to: .menu)
+        }
+        #endif
         if let options = pad.buttonOptions {
             bind(options, to: .options)
         }

@@ -11,6 +11,7 @@ enum AppAudio {
     /// goes quiet when the silent switch is on. The video player switches to `.playback` while a
     /// video is up and calls this again when it closes.
     static func useAmbient() {
+        #if os(iOS)
         let session = AVAudioSession.sharedInstance()
         if session.category != .ambient {
             // Leaving the video session: let an app we interrupted (like Music) resume.
@@ -18,6 +19,7 @@ enum AppAudio {
             try? session.setCategory(.ambient, mode: .default, options: [])
         }
         try? session.setActive(true)
+        #endif
     }
 }
 

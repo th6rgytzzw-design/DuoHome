@@ -1,5 +1,9 @@
 import SwiftUI
+#if canImport(UIKit)
 import UIKit
+#else
+import AppKit
+#endif
 
 /// One row in a Browser menu (the X menu, tabs, bookmarks, a drop-down or the right-click menu).
 struct BrowserMenuRow: Identifiable {

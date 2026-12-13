@@ -1,6 +1,10 @@
 import Foundation
 import ObjectiveC
+#if canImport(UIKit)
 import UIKit
+#else
+import AppKit
+#endif
 
 /// An app from the App Store, via Apple's public iTunes Search API. Its bundle ID is what lets
 /// DuoHome open it instantly.
@@ -32,6 +36,12 @@ enum AppCatalog {
         let results: [Result]
     }
 
+    #if os(macOS)
+    private static let softwareEntity = "macSoftware"
+    #else
+    private static let softwareEntity = "software"
+    #endif
+
     private static var country: String {
         (Locale.current.region?.identifier ?? "US").lowercased()
     }
@@ -42,7 +52,8 @@ enum AppCatalog {
         var components = URLComponents(string: "https://itunes.apple.com/search")
         components?.queryItems = [
             URLQueryItem(name: "term", value: trimmed),
-            URLQueryItem(name: "entity", value: "software"),
+            // Mac apps in the Mac app, iPhone apps on the iPhone.
+            URLQueryItem(name: "entity", value: Self.softwareEntity),
             URLQueryItem(name: "country", value: country),
             URLQueryItem(name: "limit", value: "30")
         ]
@@ -110,6 +121,7 @@ struct InstalledApp: Identifiable, Hashable {
     }
 }
 
+#if os(iOS)
 /// Lists installed apps and their icons through private iOS APIs. Fine for a sideloaded app;
 /// every call is guarded, so if iOS blocks it you just get an empty list.
 enum InstalledApps {
@@ -241,3 +253,4 @@ enum InstalledApps {
         return object.perform(sel)?.takeUnretainedValue() as? String
     }
 }
+#endif

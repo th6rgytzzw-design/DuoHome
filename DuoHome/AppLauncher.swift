@@ -1,6 +1,10 @@
 import Foundation
 import ObjectiveC
+#if canImport(UIKit)
 import UIKit
+#else
+import AppKit
+#endif
 
 /// Opens another app. iOS has no public "open app by ID" call, so there are several routes.
 enum AppLauncher {
@@ -79,6 +83,7 @@ enum AppLauncher {
     }
 }
 
+#if os(iOS)
 /// LSApplicationWorkspace is private. Fine for a sideloaded app, never for the App Store.
 /// Called through raw method implementations so nothing crashes if Apple removes it.
 enum PrivateWorkspace {
@@ -100,3 +105,4 @@ enum PrivateWorkspace {
         return openApp(workspace, openSel, bundleID as NSString)
     }
 }
+#endif

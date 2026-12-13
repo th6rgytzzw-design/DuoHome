@@ -1,5 +1,9 @@
 import SwiftUI
+#if canImport(UIKit)
 import UIKit
+#else
+import AppKit
+#endif
 
 /// A library game's page (Phase 15): a big art card with Play and Manage, a few facts, and more
 /// from the same shelf. X on a game in Games opens it; B closes it.

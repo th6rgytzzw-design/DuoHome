@@ -1,7 +1,11 @@
 import AVFoundation
 import Combine
 import SwiftUI
+#if canImport(UIKit)
 import UIKit
+#else
+import AppKit
+#endif
 import VLCKitSPM
 
 /// How a stream is keeping up, from VLC's counters (read every 2 seconds).
@@ -43,10 +47,14 @@ final class LiveStream {
 
     init(slot: Int) {
         self.slot = slot
+        #if os(iOS)
         let view = UIView()
         view.backgroundColor = .black
         view.isUserInteractionEnabled = false
         view.clipsToBounds = true
+        #else
+        let view = VideoSurfaceView.make()
+        #endif
         self.view = view
         player.drawable = view
     }
@@ -539,8 +547,10 @@ final class LivePlayer: ObservableObject {
         RunLoop.main.add(timer, forMode: .common)
         self.timer = timer
         // Sound even with the silent switch on, like the video player.
+        #if os(iOS)
         try? AVAudioSession.sharedInstance().setCategory(.playback, mode: .moviePlayback)
         try? AVAudioSession.sharedInstance().setActive(true)
+        #endif
         BackgroundMusic.shared.setHush(.video, true)
     }
 

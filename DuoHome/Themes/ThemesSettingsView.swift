@@ -1,7 +1,11 @@
 import ImagePlayground
 import CoreTransferable
 import SwiftUI
+#if canImport(UIKit)
 import UIKit
+#else
+import AppKit
+#endif
 import UniformTypeIdentifiers
 
 // Settings › Appearance › Themes: make a theme from a description, edit it by hand, keep a list
@@ -122,7 +126,7 @@ struct ThemesSettingsView: View {
             }
         }
         .navigationTitle("Themes")
-        .navigationBarTitleDisplayMode(.inline)
+        .inlineNavigationTitle()
         .navigationDestination(item: $editing) { spec in
             ThemeEditorView(original: spec) { edited, tryIt in
                 if tryIt {
@@ -523,7 +527,7 @@ struct ThemeEditorView: View {
             }
         }
         .navigationTitle(spec.name.isEmpty ? "Theme" : spec.name)
-        .navigationBarTitleDisplayMode(.inline)
+        .inlineNavigationTitle()
     }
 
     private var roundnessWord: String {

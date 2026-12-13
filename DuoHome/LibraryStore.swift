@@ -1,6 +1,10 @@
 import Combine
 import SwiftUI
+#if canImport(UIKit)
 import UIKit
+#else
+import AppKit
+#endif
 
 /// Keeps the library on disk: Documents/library.json plus Documents/Art for each tile's art
 /// (<id>.jpg tile art, <id>-box.jpg, <id>-hero.jpg and <id>-logo.png).

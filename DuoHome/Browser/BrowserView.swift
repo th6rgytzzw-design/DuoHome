@@ -1,5 +1,9 @@
 import SwiftUI
+#if canImport(UIKit)
 import UIKit
+#else
+import AppKit
+#endif
 import WebKit
 
 /// The Browser tab. The left stick moves a cursor, L2 (or A) clicks and R2 right-clicks, the

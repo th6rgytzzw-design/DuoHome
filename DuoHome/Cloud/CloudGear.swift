@@ -1,5 +1,9 @@
 import Foundation
+#if canImport(UIKit)
 import UIKit
+#else
+import AppKit
+#endif
 
 /// Opening GeForce NOW games in CloudGear (Bitwise Solutions), which unlocks GeForce NOW's top
 /// quality on iPhone.

@@ -1,5 +1,10 @@
 import SwiftUI
+#if canImport(UIKit)
 import UIKit
+#else
+import AppKit
+import GameController
+#endif
 
 // Console-dashboard look: art or a wallpaper behind everything, neutral Liquid Glass for every
 // control, monochrome text. Colors come from Theme.swift.
@@ -181,8 +186,15 @@ struct BatteryLabel: View {
     let tick: Date   // forces a refresh every minute
 
     var body: some View {
+        #if os(iOS)
         let level = UIDevice.current.batteryLevel
         let state = UIDevice.current.batteryState
+        #else
+        // The Mac shows the controller's battery (a Mac mini has none of its own).
+        let battery = GCController.current?.battery ?? GCController.controllers().first?.battery
+        let level: Float = battery.map { $0.batteryLevel } ?? -1
+        let state: GCDeviceBattery.State = battery?.batteryState ?? .unknown
+        #endif
         if level >= 0 {
             HStack(spacing: 4) {
                 Image(systemName: (state == .charging || state == .full) ? "battery.100.bolt" : symbol(for: level))

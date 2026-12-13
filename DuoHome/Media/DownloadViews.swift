@@ -170,7 +170,7 @@ struct DownloadsSettingsView: View {
             }
         }
         .navigationTitle("Downloads")
-        .navigationBarTitleDisplayMode(.inline)
+        .inlineNavigationTitle()
         .confirmationDialog("Remove every download from this iPhone?", isPresented: $confirmRemoveAll, titleVisibility: .visible) {
             Button("Remove all", role: .destructive) {
                 Task { await downloads.removeAll() }

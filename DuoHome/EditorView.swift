@@ -1,6 +1,10 @@
 import PhotosUI
 import SwiftUI
+#if canImport(UIKit)
 import UIKit
+#else
+import AppKit
+#endif
 
 /// Add / edit sheet. Touch-driven; B on the controller closes it.
 struct EditorView: View {
@@ -56,7 +60,7 @@ struct EditorView: View {
 
                 Section("Details") {
                     TextField("Name", text: $item.name)
-                        .textInputAutocapitalization(.words)
+                        .wordAutocapitalization()
                     Picker("Shelf", selection: $item.category) {
                         ForEach(ItemCategory.allCases) { category in
                             Label(category.singular, systemImage: category.symbol).tag(category)
@@ -115,7 +119,7 @@ struct EditorView: View {
                     case .bundleID:
                         TextField("Bundle ID, e.g. com.firecore.infuse", text: $item.target)
                             .keyboardType(.URL)
-                            .textInputAutocapitalization(.never)
+                            .noAutocapitalization()
                             .autocorrectionDisabled()
                         TextField("Fallback shortcut (optional), e.g. Open Kodi", text: $item.fallbackShortcut)
                             .autocorrectionDisabled()
@@ -127,13 +131,13 @@ struct EditorView: View {
                     case .url:
                         TextField("e.g. infuse://", text: $item.target)
                             .keyboardType(.URL)
-                            .textInputAutocapitalization(.never)
+                            .noAutocapitalization()
                             .autocorrectionDisabled()
                     case .cloudGear:
                         HStack {
                             TextField("GeForce NOW game link", text: $cloudLinkText)
                                 .keyboardType(.URL)
-                                .textInputAutocapitalization(.never)
+                                .noAutocapitalization()
                                 .autocorrectionDisabled()
                             Button("Paste") {
                                 if let text = UIPasteboard.general.url?.absoluteString ?? UIPasteboard.general.string {
@@ -155,7 +159,7 @@ struct EditorView: View {
                         cloudStorePicker
                         TextField("Quick Launch link (optional)", text: $item.target)
                             .keyboardType(.URL)
-                            .textInputAutocapitalization(.never)
+                            .noAutocapitalization()
                             .autocorrectionDisabled()
                     }
                     Button {
@@ -182,7 +186,7 @@ struct EditorView: View {
                 }
             }
             .navigationTitle(isNew ? "Add to library" : "Edit")
-            .navigationBarTitleDisplayMode(.inline)
+            .inlineNavigationTitle()
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Cancel") { dismiss() }

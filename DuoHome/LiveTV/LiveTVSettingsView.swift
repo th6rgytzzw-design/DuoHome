@@ -19,10 +19,10 @@ struct LiveTVSettingsView: View {
             Section {
                 TextField("Server address", text: $live.server)
                     .keyboardType(.URL)
-                    .textInputAutocapitalization(.never)
+                    .noAutocapitalization()
                     .autocorrectionDisabled()
                 TextField("Username", text: $live.username)
-                    .textInputAutocapitalization(.never)
+                    .noAutocapitalization()
                     .autocorrectionDisabled()
                 SecureField("Password", text: Binding(
                     get: { live.password },
@@ -111,7 +111,7 @@ struct LiveTVSettingsView: View {
             }
         }
         .navigationTitle("Live TV")
-        .navigationBarTitleDisplayMode(.inline)
+        .inlineNavigationTitle()
         .confirmationDialog("Remove all your favorite channels?", isPresented: $confirmClearFavorites, titleVisibility: .visible) {
             Button("Clear favorites", role: .destructive) { live.clearFavorites() }
         }

@@ -1,6 +1,10 @@
 import MediaPlayer
 import SwiftUI
+#if canImport(UIKit)
 import UIKit
+#else
+import AppKit
+#endif
 
 /// Home (Phase 15, the console look): a hero card for the focused item beside a side panel
 /// (Steam friends online, or what's playing and downloading), then one Continue row with

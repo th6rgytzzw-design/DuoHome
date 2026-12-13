@@ -1,8 +1,16 @@
 import SwiftUI
+#if canImport(UIKit)
 import UIKit
+#else
+import AppKit
+#endif
 import UniformTypeIdentifiers
 
 struct SettingsView: View {
+    #if os(macOS)
+    @AppStorage(MacPrefs.opensFullScreen) private var macOpensFullScreen = true
+    @AppStorage(MacPrefs.returnsOnQuit) private var macReturnsOnQuit = true
+    #endif
     @EnvironmentObject private var store: LibraryStore
     @EnvironmentObject private var controller: ControllerInput
     @EnvironmentObject private var media: MediaLibrary
@@ -43,6 +51,7 @@ struct SettingsView: View {
         return "\(count) · " + ByteCountFormatter.string(fromByteCount: downloads.bytesUsed, countStyle: .file)
     }
 
+    #if os(iOS)
     private var smartHomeStatus: String {
         let smartHome = SmartHome.shared
         if smartHome.loaded && !smartHome.homes.isEmpty {
@@ -51,6 +60,7 @@ struct SettingsView: View {
         if HomeKitCheck.signatureHasHomeKit() == false { return "No HomeKit in this copy" }
         return smartHome.started ? "Connecting…" : "Not connected"
     }
+    #endif
 
     private var letterboxdStatus: String {
         let letterboxd = Letterboxd.shared
@@ -75,7 +85,7 @@ struct SettingsView: View {
             Form {
                 Section("Profile") {
                     TextField("Your name", text: $profileName)
-                        .textInputAutocapitalization(.words)
+                        .wordAutocapitalization()
                 }
 
                 Section("Look and sound") {
@@ -99,10 +109,10 @@ struct SettingsView: View {
                 Section {
                     TextField("Server", text: $media.server)
                         .keyboardType(.URL)
-                        .textInputAutocapitalization(.never)
+                        .noAutocapitalization()
                         .autocorrectionDisabled()
                     TextField("Username", text: $media.username)
-                        .textInputAutocapitalization(.never)
+                        .noAutocapitalization()
                         .autocorrectionDisabled()
                     SecureField("Password or TorBox API key", text: Binding(
                         get: { media.password },
@@ -193,6 +203,7 @@ struct SettingsView: View {
                     Text("Get a free key at steamgriddb.com › Preferences › API. Games, emulators and cloud games then get box art, a banner and a logo by name. To pick different images, edit a tile and tap Find art.")
                 }
 
+#if os(iOS)
                 Section {
                     NavigationLink {
                         SmartHomeSettingsView()
@@ -208,6 +219,16 @@ struct SettingsView: View {
                 } footer: {
                     Text("The HomeKit check (does this copy of DuoHome have HomeKit?), and movie mode: a scene when something starts playing in Watch, another when it stops.")
                 }
+                #else
+                Section {
+                    Toggle("Open DuoHome in full screen", isOn: $macOpensFullScreen)
+                    Toggle("Come back to DuoHome when a game quits", isOn: $macReturnsOnQuit)
+                } header: {
+                    Text("This Mac")
+                } footer: {
+                    Text("Full screen starts DuoHome like a console (Control-Command-F switches any time). When a game or app you opened from DuoHome quits, DuoHome comes back to the front.")
+                }
+                #endif
 
                 Section {
                     NavigationLink {
@@ -249,7 +270,7 @@ struct SettingsView: View {
                 Section {
                     TextField("Home page", text: $browser.homePage)
                         .keyboardType(.URL)
-                        .textInputAutocapitalization(.never)
+                        .noAutocapitalization()
                         .autocorrectionDisabled()
                     Picker("Search with", selection: $browser.searchEngine) {
                         ForEach(SearchEngine.allCases) { engine in
@@ -369,7 +390,7 @@ struct SettingsView: View {
                 }
             }
             .navigationTitle("Settings")
-            .navigationBarTitleDisplayMode(.inline)
+            .inlineNavigationTitle()
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Done") { dismiss() }

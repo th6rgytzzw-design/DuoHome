@@ -1,7 +1,11 @@
 import AVFoundation
 import Combine
 import SwiftUI
+#if canImport(UIKit)
 import UIKit
+#else
+import AppKit
+#endif
 import VLCKitSPM
 
 struct TrackOption: Identifiable, Hashable {
@@ -47,11 +51,15 @@ enum VideoFit: String, CaseIterable {
 /// Wraps VLC's player (MKV, HEVC, DTS, TrueHD, embedded subtitles all work) and polls its state.
 final class VLCPlayback: ObservableObject {
     let player = VLCMediaPlayer()
+    #if os(iOS)
     let videoView: UIView = {
         let view = UIView()
         view.backgroundColor = .black
         return view
     }()
+    #else
+    let videoView: NSView = VideoSurfaceView.make()
+    #endif
 
     @Published private(set) var isPlaying = false
     @Published private(set) var isBuffering = true
@@ -72,8 +80,10 @@ final class VLCPlayback: ObservableObject {
 
     func start(url: URL, startAt seconds: Double) {
         // Play sound even with the silent switch on, like other video apps.
+        #if os(iOS)
         try? AVAudioSession.sharedInstance().setCategory(.playback, mode: .moviePlayback)
         try? AVAudioSession.sharedInstance().setActive(true)
+        #endif
         let media = VLCMedia(url: url)
         media.addOption(":network-caching=3000")
         if seconds > 1 {
@@ -284,8 +294,7 @@ struct PlayerView: View {
         }
         .contentShape(Rectangle())
         .onTapGesture { toggleControls() }
-        .statusBarHidden(true)
-        .persistentSystemOverlays(.hidden)
+        .hidesSystemOverlays()
         .task { await begin() }
         .onAppear {
             BackgroundMusic.shared.setHush(.video, true)

@@ -19,7 +19,7 @@ struct LetterboxdSettingsView: View {
         Form {
             Section {
                 TextField("Letterboxd username", text: $letterboxd.username)
-                    .textInputAutocapitalization(.never)
+                    .noAutocapitalization()
                     .autocorrectionDisabled()
                 LabeledContent("Feed last read", value: feedStatus)
                 Button {
@@ -89,7 +89,7 @@ struct LetterboxdSettingsView: View {
             }
         }
         .navigationTitle("Letterboxd")
-        .navigationBarTitleDisplayMode(.inline)
+        .inlineNavigationTitle()
         .fileImporter(isPresented: $importing,
                       allowedContentTypes: [.zip, .commaSeparatedText, .folder],
                       allowsMultipleSelection: true) { result in

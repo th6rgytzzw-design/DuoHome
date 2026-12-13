@@ -1,7 +1,11 @@
 import Combine
 import Foundation
 import SwiftUI
+#if canImport(UIKit)
 import UIKit
+#else
+import AppKit
+#endif
 
 /// A movie or episode file saved on the phone, or on its way.
 struct DownloadItem: Codable, Identifiable, Hashable {
@@ -178,7 +182,9 @@ final class Downloads: NSObject, ObservableObject {
     private lazy var session: URLSession = {
         let config = URLSessionConfiguration.background(withIdentifier: Self.sessionID)
         config.isDiscretionary = false
+        #if os(iOS)
         config.sessionSendsLaunchEvents = true
+        #endif
         // Big files: two at a time is plenty, and keeps a season from fighting itself.
         config.httpMaximumConnectionsPerHost = 2
         config.timeoutIntervalForRequest = 120
