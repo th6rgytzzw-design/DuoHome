@@ -9,6 +9,8 @@ name: Build Mac App
 on:
   push:
     branches: [main, "mac-*"]
+    # README and ROADMAP edits don't need a new build.
+    paths-ignore: ["**.md"]
   workflow_dispatch:
 
 permissions:

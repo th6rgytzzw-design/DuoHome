@@ -966,6 +966,8 @@ Asked for on Dec 12, 2026: a Mac version of DuoHome in the same repo, for a couc
 
 ### Mac 1: The Mac app runs (built, waiting for the first Mac test)
 
+Built on the `mac-1` branch on Dec 12, 2026: the Mac app built on GitHub Actions on its second run (the first stopped on three errors), and the iPhone app built unchanged alongside it every time. Test checklist: https://claude.ai/artifact/7gYUKWA4wpa6wnwKRnEEK8
+
 - **The target, the shims and the workflow** above. Settings › This Mac: **Open DuoHome in full screen** (on to start) and **Come back to DuoHome when a game quits** (on).
 - **The window:** a clear title bar, at least 1100 × 700, 1440 × 900 to start; full screen at launch (Control-Command-F or the green button switches). Closing the window quits DuoHome.
 - **The controller:** works as on the iPhone while DuoHome is in front. The PS button opens the Guide, like Menu, instead of the Games app.
