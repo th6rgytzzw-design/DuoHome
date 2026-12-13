@@ -16,7 +16,7 @@ final class LibraryStore: ObservableObject {
     private var artCache: [String: UIImage] = [:]
 
     init() {
-        let docs = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
+        let docs = AppFolders.library
         fileURL = docs.appendingPathComponent("library.json")
         artDirectory = docs.appendingPathComponent("Art", isDirectory: true)
         try? FileManager.default.createDirectory(at: artDirectory, withIntermediateDirectories: true)

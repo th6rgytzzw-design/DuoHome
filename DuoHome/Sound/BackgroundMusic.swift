@@ -112,7 +112,7 @@ final class BackgroundMusic: ObservableObject {
             .appendingPathComponent("DuoHome", isDirectory: true)
             .appendingPathComponent("BackgroundMusic", isDirectory: true)
         try? fm.createDirectory(at: folder, withIntermediateDirectories: true)
-        ambientURL = fm.urls(for: .cachesDirectory, in: .userDomainMask)[0]
+        ambientURL = AppFolders.caches
             .appendingPathComponent("duohome-ambient-loop-v1.wav")
         customTrackName = defaults.string(forKey: Keys.custom)
     }

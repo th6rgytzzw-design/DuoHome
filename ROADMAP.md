@@ -1,6 +1,6 @@
 # DuoHome roadmap
 
-Phases 1–5 were ordered by how easy and certain each item is. From Phase 6 on, phases are in the order the user chose (Dec 10, 2026): sections and browser, Watch cleanup, Cloud, Live TV, offline, Smart Home, then Letterboxd (added Dec 10, 2026, as a later phase), then the Store (added Dec 11, 2026; the user chose to keep it last, as its own tab). Each phase fits in one session (Phases 7 and 8 were each built in two parts, a and b, in one session; Phase 9's Live TV was built as 9b and 9c in one session). The user added an experimental quad box for Live TV to Phase 10 (Dec 11, 2026), as 10a, before offline downloads (10b). Phases 11 and 12 were built together on the `phase-11` branch (Dec 11, 2026), with downloads in the Guide, and merged the same day; Smart Home stays hidden until HomeKit survives sideloading.
+Phases 1–5 were ordered by how easy and certain each item is. From Phase 6 on, phases are in the order the user chose (Dec 10, 2026): sections and browser, Watch cleanup, Cloud, Live TV, offline, Smart Home, then Letterboxd (added Dec 10, 2026, as a later phase), then the Store (added Dec 11, 2026; the user chose to keep it last, as its own tab). Each phase fits in one session (Phases 7 and 8 were each built in two parts, a and b, in one session; Phase 9's Live TV was built as 9b and 9c in one session). The user added an experimental quad box for Live TV to Phase 10 (Dec 11, 2026), as 10a, before offline downloads (10b). Phases 11 and 12 were built together on the `phase-11` branch (Dec 11, 2026), with downloads in the Guide, and merged the same day; Smart Home stays hidden until HomeKit survives sideloading. The Mac app has its own phases, Mac 1 to Mac 8 (Dec 12, 2026), near the end, before Work in progress.
 
 ## Phase 1: Quick wins ✅ Done (tested on the Duo, Dec 10, 2026)
 
@@ -946,6 +946,79 @@ Asked for on Dec 12, 2026, as one phase, from the ideas after Phase 13: backup a
 
 - That Apple Archive can write into a folder picked in Files (otherwise the archive is made inside DuoHome first, then copied there).
 - That on-device speech recognition works in a sideloaded copy. It should: unlike HomeKit, speech recognition needs no entitlement, only the permission.
+
+## DuoHome for Mac: Mac 1 to Mac 8
+
+Asked for on Dec 12, 2026: a Mac version of DuoHome in the same repo, for a couch setup on the user's Mac mini (macOS 26). It's used with a DualSense, plus a Mayflash DolphinBar for Wii games, so everything has to work with the controller alone (keyboard and mouse only if wanted), and the PS button should open the Guide over whatever app is in front. Windows games run through CrossOver, and NotProton (Windows games from the Mac Steam app, through CrossOver). The mockup was approved the same day: https://claude.ai/artifact/2iT2pzZP4k2R9embuVkQre (Home in a window, Games, Add emulator games, Watch full screen on a TV, the Store, Settings with the controller, the Guide over a running game, Dolphin settings, and the optional keyboard and mouse).
+
+**How it's built:**
+
+- **One repo, two apps.** `DuoHomeMac` is a second target in `project.yml` (macOS 26, bundle ID `com.duohome.mac`, app name DuoHome). It builds from the same `DuoHome/` folder, minus the iPhone-only files listed in `project.yml` (HomeKit, Apple's App Store sheet, the iPhone's Apple Music player, a few UIKit views), plus `DuoHomeMac/`, which has the Mac's versions of those and the Mac app itself.
+- **Shared code stays the iPhone's.** Where the Mac differs, the shared file has a small `#if os(macOS)` branch and the iPhone code is left as it was. `DuoHomeMac/MacShims.swift` gives the Mac the few UIKit names the shared code uses (UIImage is NSImage, and so on), and `DuoHome/Platform.swift` wraps the handful of iPhone-only SwiftUI modifiers (on the iPhone each wrapper is exactly the modifier it replaces).
+- **Builds:** the **Build Mac App** workflow runs on every push to `main` and to a `mac-*` branch. It builds one app for both Apple silicon and Intel Macs, signs it ad hoc, and publishes `DuoHome-Mac.zip` to its own release, **mac-latest**, so the iPhone's `DuoHome.ipa` in **latest** stays as it is. A second job builds the iPhone app as well (publishing nothing), so a shared change that breaks the iPhone fails the run.
+- **Phases:** each Mac phase gets its own branch off `main` (`mac-1`, `mac-2`…), with a PR to `main` once it builds, merged after it's tested on the Mac.
+
+**What carries over, what gets a Mac version, what stays on the iPhone:**
+
+- **As it is:** the console look, themes (AI themes need Apple Intelligence on the Mac, which the M4 has), wallpapers, sounds, Home, the Guide, the controller keyboard and search, the Watch library (TorBox, TMDB, rows, grids, pages, downloads), Letterboxd, Live TV with the TV guide and quad box, the Browser, Discord, SteamGridDB art, Steam friends, and the Store's sources, Wishlist and price drops.
+- **A Mac version:** launching (Mac apps by bundle ID or from Applications, URL schemes, the Mac Shortcuts app; DuoHome comes back by itself when the app it opened quits), the Add screen's Installed tab (apps on this Mac), the console shelves (Mac emulators instead of RewindBox), a Steam shelf (Mac and NotProton games), a Windows shelf (CrossOver), Cloud (the GeForce NOW Mac app instead of CloudGear), the Store (Mac App Store games; Get opens the App Store app), Music (the Mac's Music app), the video player (VLC's Mac version), and the mouse and keyboard as extras.
+- **Left out:** Smart Home and movie mode (Mac apps can't use HomeKit), and everything tied to the iPhone or sideloading: nx2apple, RewindBox play links, CloudGear, the return-to-DuoHome Shortcuts automation, Apple's in-app App Store sheet and the iPhone Duo screen fixes.
+
+### Mac 1: The Mac app runs (built, waiting for the first Mac test)
+
+- **The target, the shims and the workflow** above. Settings › This Mac: **Open DuoHome in full screen** (on to start) and **Come back to DuoHome when a game quits** (on).
+- **The window:** a clear title bar, at least 1100 × 700, 1440 × 900 to start; full screen at launch (Control-Command-F or the green button switches). Closing the window quits DuoHome.
+- **The controller:** works as on the iPhone while DuoHome is in front. The PS button opens the Guide, like Menu, instead of the Games app.
+- **Keyboard and mouse (optional):** arrows move, Return or Space is A, Escape or Delete is B, X and Y are X and Y, [ and ] are L1/R1, Control-Tab and Control-Shift-Tab switch tabs, G opens the Guide, and the mouse's back button goes back. The menu bar has Settings (⌘,), Add Games (⌘N) and a Go menu: each tab (⌘1 to ⌘6), Show Guide (⌘G), Search (⌘F) and Discord (⌘D). Text boxes and Settings keep their keys for typing.
+- **Games with Mac apps:** Add › Installed lists the apps in Applications (and folders in it) with their icons; App Store search finds Mac apps. A tile opens its app by bundle ID, a URL or a Shortcut, and DuoHome comes back to the front when that app quits.
+- **The Browser** has its own Mac version of the controller cursor (the real pointer hides it), and scrolls through the page script.
+- **Not yet:** Music shows a "comes in Mac 7" card; the Store's Get opens the App Store app; Watch, Live TV, Cloud and the console shelves are there but get their Mac work in their own phases (Watch may already play). The window controls sit above the header in a window, and the hint line always shows controller buttons.
+
+**What to check on the Mac:**
+
+- **Install:** DuoHome-Mac.zip from Releases › mac-latest, unzipped into Applications; Open Anyway once in System Settings › Privacy & Security.
+- **Window and full screen:** it opens full screen; Control-Command-F leaves and goes back; the window resizes down to 1100 × 700 without anything overlapping.
+- **The DualSense:** move through Home, Games and the Guide; L2/R2 through the tabs (no Smart Home); the PS button opens the Guide (not the Games app); B closes things.
+- **Keyboard and mouse:** the keys above, the menu bar shortcuts, clicking tiles and tabs, typing in a search box.
+- **Games:** Add › Installed lists your Mac apps with icons; add one, play it with A; quit it and DuoHome comes back to the front.
+- **The rest:** Settings opens (⌘, or View); themes and wallpapers; the Browser with the controller cursor and with the mouse; Discord signs in; Watch, if your TorBox and TMDB keys are typed in.
+
+### Mac 2: Couch mode (planned)
+
+- **The PS button opens the Guide over any app.** DuoHome keeps listening to the controller in the background; PS brings the Guide up as a panel over the game, which keeps running behind it. New rows at the top: what's playing (with Resume and Quit Game; Save State and Load State for emulators, from Mac 4), then the usual Guide. B goes back to the game.
+- **To check when building:** macOS 26 gives the home button to Game Overlay, Games or Spotlight unless the app in front is on the Home Button Overrides list (System Settings › Game Controllers). DuoHome goes on that list; whether macOS also opens the Games app while a game is in front, and what to do about it (another button setting, or holding PS), gets tested first. Steam's own "Guide button focuses Steam" setting goes off.
+- **Everything with the controller:** Settings as console rows (A turns on or off, ←/→ changes a choice, L1/R1 change section, A on a text box opens the controller keyboard), the tile editor, the Add screens, picking folders and every confirmation. No macOS sheets or menus needed.
+- **Couch setup:** a one-time screen listing what needs a click once (Open Anyway, permissions, the Home Button Overrides list, automatic login if wanted), ticking each off as it's done.
+- **Start at login in full screen**, hide the pointer while the controller is in use, keep the screen on while DuoHome is in front, and hints that switch to key caps only after a key press.
+
+### Mac 3: Steam and Windows games (planned)
+
+- **A Steam shelf:** the games installed in your Steam library folders (Mac games and NotProton's Windows games alike), added in one go with SteamGridDB art, started through Steam (`steam://rungameid/…`). Your whole Steam library (Phase 16's idea) can come along as Cloud games where they're on GeForce NOW.
+- **A Windows shelf:** CrossOver games outside Steam: the launchers CrossOver makes for installed programs, or a program picked inside a bottle.
+- **Coming back when a game quits** watches the game itself, not just the app that started it (Steam and CrossOver stay open).
+- **To check when building:** how NotProton's games show up in Steam's library files and how they quit.
+
+### Mac 4: Emulators (planned)
+
+- **Dolphin** (Wii and GameCube, with real Wii Remotes through the DolphinBar), **PCSX2** (PS2), **Ryujinx** (Switch), **melonDS** (DS) and **Azahar** (3DS). Each console has an emulator and a games folder, picked with the controller; Add › Emulator games lists what's in the folder, and a whole folder goes in at once with SteamGridDB art. Shelves: Switch, PS2, Wii, GameCube, DS and 3DS.
+- **Emulator settings inside DuoHome** (Settings › Emulators): "Set up for the couch" (full screen, no stop prompts, the DualSense mapped, the DolphinBar for Wii Remotes, pointer hidden), then the settings worth changing from the couch, written into each emulator's own settings files while it's closed. Shows what's missing (PS2 BIOS, Switch keys and firmware).
+- **From the Guide:** Quit Game, Save State and Load State.
+
+### Mac 5: Watch and Live TV (planned)
+
+- VLC's Mac player for movies, shows, Live TV and the quad box, keyboard controls as extras, downloads saved on the Mac, and the Mac kept awake while something plays. Watch's, Live TV's and Letterboxd's settings with the controller.
+
+### Mac 6: Cloud in the GeForce NOW app (planned)
+
+- GeForce NOW games start in the GeForce NOW Mac app. The app can make a shortcut for each game; DuoHome reads those shortcuts to start games the same way, and adds the games you've made shortcuts for. Store copies and game-ids work as on the iPhone.
+
+### Mac 7: Music (planned)
+
+- The Mac's Music app: what's playing, the controls, playlists, albums and the song window, library search, and the header and Guide cards. Apple Music catalog results open in Music (only Apple's MusicKit, which needs a developer account, could start them from DuoHome). Background music goes quiet while Music plays.
+
+### Mac 8: Store (planned)
+
+- Mac App Store games that work with a controller (Get opens the App Store app on the game), and on the Steam side, games that run on your Mac (natively or through NotProton) next to the ones on GeForce NOW.
 
 ## Work in progress
 

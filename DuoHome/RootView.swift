@@ -249,6 +249,7 @@ struct RootView: View {
         .sheet(item: $nav.editing) { item in
             EditorView(item: item, isNew: !store.contains(item.id), initialArt: store.art(for: item))
                 .environmentObject(store)
+                .macSheetSize()
         }
         .sheet(isPresented: $nav.showSettings) {
             SettingsView()
@@ -258,6 +259,7 @@ struct RootView: View {
                 .environmentObject(music)
                 .environmentObject(browser)
                 .environmentObject(liveTV)
+                .macSheetSize()
         }
         .coversFullScreen(isPresented: $nav.showDiscord) {
             DiscordPanel()

@@ -51,6 +51,17 @@ extension View {
         #endif
     }
 
+    /// A Mac sheet (Settings, the tile editor) sizes itself to its content, which for a form is
+    /// small; this gives it room. Nothing on the iPhone, where sheets fill the screen.
+    @ViewBuilder
+    func macSheetSize() -> some View {
+        #if os(macOS)
+        frame(minWidth: 720, idealWidth: 820, minHeight: 620, idealHeight: 760)
+        #else
+        self
+        #endif
+    }
+
     /// `.fullScreenCover` on iPhone. The Mac has no full-screen covers, so it lays the content over
     /// the whole window instead.
     @ViewBuilder
@@ -107,4 +118,33 @@ enum VideoSurfaceView {
         return view
     }
     #endif
+}
+
+/// Where DuoHome keeps its files. On the iPhone these are the app's own Documents and Caches, as
+/// always. A Mac app outside the sandbox shares the user's Documents and Caches folders, so the
+/// Mac app keeps everything in folders of its own.
+enum AppFolders {
+    /// The library (`library.json`) and its art.
+    static var library: URL {
+        #if os(macOS)
+        let folder = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+            .appendingPathComponent("DuoHome", isDirectory: true)
+        try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        return folder
+        #else
+        return FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
+        #endif
+    }
+
+    /// Caches.
+    static var caches: URL {
+        #if os(macOS)
+        let folder = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0]
+            .appendingPathComponent("com.duohome.mac", isDirectory: true)
+        try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        return folder
+        #else
+        return FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0]
+        #endif
+    }
 }

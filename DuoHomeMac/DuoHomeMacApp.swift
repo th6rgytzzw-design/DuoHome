@@ -1,6 +1,7 @@
 import AppKit
 import Combine
 import SwiftUI
+import WebKit
 
 /// DuoHome for Mac: the same RootView and stores as the iPhone app, in a Mac window that can go
 /// full screen, with menus and keyboard keys for every controller button.
@@ -144,8 +145,19 @@ final class MacKeyboard {
         return window.firstResponder is NSText
     }
 
+    /// A web page (the Browser, Discord) has the keyboard: it gets every key, Escape included.
+    private var keysBelongToWebPage: Bool {
+        var view = NSApp.keyWindow?.firstResponder as? NSView
+        while let current = view {
+            if current is WKWebView { return true }
+            view = current.superview
+        }
+        return false
+    }
+
     private func button(for event: NSEvent) -> PadButton? {
         let flags = event.modifierFlags.intersection(.deviceIndependentFlagsMask)
+        if keysBelongToWebPage { return nil }
         if event.keyCode == 53 { return .b }   // Escape
         if keysBelongToText { return nil }
         // Control-Tab and Control-Shift-Tab switch tabs (L2 / R2).

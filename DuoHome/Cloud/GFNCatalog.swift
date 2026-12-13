@@ -83,7 +83,7 @@ final class GFNCatalog: ObservableObject {
 
     /// The merged catalog, as DuoHome's own JSON.
     private static var cacheURL: URL {
-        FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0]
+        AppFolders.caches
             .appendingPathComponent("gfn-catalog-v4.json")
     }
 
