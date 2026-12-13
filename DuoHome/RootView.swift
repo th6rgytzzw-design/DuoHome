@@ -16,6 +16,7 @@ struct RootView: View {
     @EnvironmentObject private var live: LivePlayer
     @AppStorage("profileName") private var profileName = "Player 1"
     @ObservedObject private var themes = ThemeStore.shared
+    @Environment(\.scenePhase) private var scenePhase
 
     @State private var guideIndex = 0
     /// Something is downloading right now (the Guide's downloads card shows). Kept apart from
@@ -167,6 +168,13 @@ struct RootView: View {
                         .zIndex(2)
                 }
 
+                if nav.showSteamLibrary {
+                    SteamLibraryView()
+                        .frame(width: size.width, height: size.height)
+                        .transition(.opacity)
+                        .zIndex(2.2)
+                }
+
                 if let gameID = nav.gamePage {
                     GamePageView(itemID: gameID)
                         .id(gameID)
@@ -202,6 +210,22 @@ struct RootView: View {
             }
         }
         .onReceive(controller.events) { route($0) }
+        .onReceive(SteamLibrary.shared.openRequests) { _ in
+            // From Settings › Cloud or Add's Cloud tab: close those, then show the library.
+            let fromSettings = nav.showSettings
+            nav.showSettings = false
+            nav.showAddApps = false
+            DispatchQueue.main.asyncAfter(deadline: .now() + (fromSettings ? 0.45 : 0.05)) {
+                withAnimation(.easeInOut(duration: 0.2)) { nav.showSteamLibrary = true }
+            }
+        }
+        .onChange(of: scenePhase) { _, phase in
+            guard phase == .active else { return }
+            Task { @MainActor in
+                // At most once a day; quick to check.
+                await BackupManager.shared.autoBackupIfDue(downloads: BackupDownload.current(media: media))
+            }
+        }
         .onReceive(InAppLinks.browserRequests) { url in
             nav.showDiscord = false
             nav.openInBrowser(url)
@@ -288,6 +312,26 @@ struct RootView: View {
             // Movie mode runs scenes as soon as something plays, so HomeKit starts at launch when
             // it's set up (otherwise only when Smart Home opens).
             SmartHome.shared.startForMovieModeIfNeeded()
+        }
+        .task {
+            // A backup restored at launch says so.
+            if let notice = BackupManager.shared.takeRestoreNotice() {
+                try? await Task.sleep(nanoseconds: 800_000_000)
+                nav.showToast(notice)
+            }
+            // Automatic backup (Settings › Backup): when DuoHome opens, at most once a day.
+            try? await Task.sleep(nanoseconds: 4_000_000_000)
+            await BackupManager.shared.autoBackupIfDue(downloads: BackupDownload.current(media: media))
+        }
+        .task {
+            // Your Steam library (Cloud): Steam's hours once a day, and with Keep it in sync, games
+            // bought since last time are added.
+            try? await Task.sleep(nanoseconds: 9_000_000_000)
+            let added = await SteamLibrary.shared.dailyCheck(store: store)
+            if let first = added.first {
+                nav.showToast(added.count == 1 ? "Added \(first) from your Steam library to Cloud."
+                              : "Added \(added.count) games from your Steam library to Cloud.")
+            }
         }
         .task {
             // Store: the Wishlist's prices, once a day; a drop shows as a toast.
@@ -620,6 +664,8 @@ private struct AppLifecycleHooks: ViewModifier {
                 DispatchQueue.main.async { applyAppearance() }
                 UISounds.shared.prepare()
                 BackgroundMusic.shared.start()
+                // A game was running when iOS closed DuoHome: its play time ends now.
+                PlayTime.shared.appBecameActive()
             }
             .onChange(of: appearanceRaw) { _, _ in applyAppearance() }
             .onChange(of: scenePhase) { _, phase in
@@ -628,6 +674,9 @@ private struct AppLifecycleHooks: ViewModifier {
                 // Live TV lets go of its stream in the background and picks the channel up again.
                 if phase == .background { live.suspend() }
                 if phase == .active { live.resume() }
+                // Play time: a session runs from opening a game until you're back in DuoHome.
+                if phase == .background { PlayTime.shared.appWentAway() }
+                if phase == .active { PlayTime.shared.appBecameActive() }
             }
             .onChange(of: music.isPlaying) { _, _ in
                 // Apple Music started or stopped: look at iOS's "other audio" signal right away.

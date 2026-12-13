@@ -19,6 +19,8 @@ struct EditorView: View {
     @State private var cloudLinkText: String
     @ObservedObject private var fetcher = ArtFetcher.shared
     @ObservedObject private var catalog = GFNCatalog.shared
+    @ObservedObject private var playTime = PlayTime.shared
+    @State private var confirmResetPlayTime = false
 
     init(item: LauncherItem, isNew: Bool, initialArt: UIImage?) {
         self.isNew = isNew
@@ -177,6 +179,23 @@ struct EditorView: View {
 
                 if !isNew {
                     Section {
+                        let total = playTime.total(for: item.id)
+                        LabeledContent("Play time", value: total > 0 ? PlayTimeFormat.short(total) : "None yet")
+                        LabeledContent("This week", value: PlayTimeFormat.shortOrNone(playTime.thisWeek(for: item.id)))
+                        LabeledContent("Sessions", value: "\(playTime.sessionCount(for: item.id))")
+                        if let minutes = SteamLibrary.shared.minutes(for: item) {
+                            LabeledContent("On Steam", value: PlayTimeFormat.steam(minutes: minutes))
+                        }
+                        if total > 0 {
+                            Button("Reset play time", role: .destructive) { confirmResetPlayTime = true }
+                        }
+                    } header: {
+                        Text("Play time")
+                    } footer: {
+                        Text("Counted from when DuoHome opens it until you come back to DuoHome. A session over 6 hours counts as 6, and one under a minute doesn't count.")
+                    }
+
+                    Section {
                         Button("Remove from library", role: .destructive) { confirmDelete = true }
                     }
                 }
@@ -218,6 +237,9 @@ struct EditorView: View {
                         artChanged = true
                     }
                 }
+            }
+            .confirmationDialog("Reset \(item.name)'s play time?", isPresented: $confirmResetPlayTime, titleVisibility: .visible) {
+                Button("Reset play time", role: .destructive) { playTime.reset(item.id) }
             }
             .confirmationDialog("Remove \(item.name) from DuoHome?", isPresented: $confirmDelete, titleVisibility: .visible) {
                 Button("Remove", role: .destructive) {

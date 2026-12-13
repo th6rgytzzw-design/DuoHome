@@ -14,6 +14,9 @@ struct DuoHomeApp: App {
     @StateObject private var liveTV = LiveTVStore()
 
     init() {
+        // A restore chosen in Settings › Backup goes in now, before the library, settings and
+        // everything else load (Phase 16a).
+        BackupManager.applyPendingRestore()
         UIDevice.current.isBatteryMonitoringEnabled = true
         // Posters, backdrops and cast photos are cached on disk so browsing stays fast.
         URLCache.shared = URLCache(memoryCapacity: 64 * 1024 * 1024, diskCapacity: 600 * 1024 * 1024)

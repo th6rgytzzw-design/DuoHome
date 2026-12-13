@@ -57,6 +57,14 @@ targets:
             UTTypeTagSpecification:
               public.filename-extension:
                 - duotheme
+          # Backups (Phase 16a, Settings › Backup): an Apple Archive of DuoHome's data.
+          - UTTypeIdentifier: com.duohome.backup
+            UTTypeDescription: DuoHome Backup
+            UTTypeConformsTo:
+              - public.data
+            UTTypeTagSpecification:
+              public.filename-extension:
+                - duohome
         LSSupportsOpeningDocumentsInPlace: false
         CFBundleURLTypes:
           - CFBundleURLName: com.duohome.app
@@ -74,7 +82,9 @@ targets:
         NSAppTransportSecurity:
           NSAllowsArbitraryLoads: true
         # Needed for voice and video in the built-in Discord panel.
-        NSMicrophoneUsageDescription: "Discord voice chat in DuoHome uses the microphone."
+        NSMicrophoneUsageDescription: "Voice search and Discord voice chat in DuoHome use the microphone."
+        # Voice search (Phase 16d): recognized on this iPhone.
+        NSSpeechRecognitionUsageDescription: "Voice search turns what you say into a search, on this iPhone."
         NSCameraUsageDescription: "Discord video calls in DuoHome use the camera."
         # Needed to show and control what's playing in Apple Music.
         NSAppleMusicUsageDescription: "DuoHome shows what's playing in Apple Music and lets you control it with your controller."

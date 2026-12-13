@@ -835,11 +835,13 @@ final class StoreModel: ObservableObject {
     func toggleWishlist(_ game: StoreGame) -> Bool {
         if let index = wishlist.firstIndex(where: { $0.id == game.id }) {
             wishlist.remove(at: index)
+            SyncLedger.shared.remove(.wishlist, game.id)
             saveWishlist()
             return false
         }
         let latest = games[game.id] ?? game
         wishlist.insert(WishlistEntry(game: latest, addedAt: Date(), lastPrice: latest.price, dropFrom: nil, droppedAt: nil), at: 0)
+        SyncLedger.shared.touch(.wishlist, game.id)
         saveWishlist()
         return true
     }

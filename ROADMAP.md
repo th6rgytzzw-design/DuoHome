@@ -908,7 +908,7 @@ Asked for on Dec 12, 2026: a full UI overhaul before the backup phase, as if App
 - **Themes:** Classic brings the old colors back (on the new layout); an AI theme still restyles everything; hold B at launch still starts on Default.
 - **Portrait:** each tab turned (the side panels hide, the tabs go on a second line).
 
-## Phase 16: Backup, your Steam library, play time, voice search (planned, next)
+## Phase 16: Backup, your Steam library, play time, voice search 🔨 Built (Dec 13, 2026), waiting for a test on the Duo
 
 Asked for on Dec 12, 2026, as one phase, from the ideas after Phase 13: backup and restore, your Steam library added to Cloud in one go with Steam friends in the Guide, play time, and voice search. It was planned as Phase 14, then moved after the AI themes (Phase 14) the same day, and again after the UI overhaul (Phase 15). Steam friends moved into Phase 15, since the new Home and Guide show them. It uses the SteamID and Web API key from Settings › Store, so it starts from `main` once Phases 13 and 14 are merged.
 
@@ -946,6 +946,78 @@ Asked for on Dec 12, 2026, as one phase, from the ideas after Phase 13: backup a
 
 - That Apple Archive can write into a folder picked in Files (otherwise the archive is made inside DuoHome first, then copied there).
 - That on-device speech recognition works in a sideloaded copy. It should: unlike HomeKit, speech recognition needs no entitlement, only the permission.
+
+**Ready for sync with the Mac** (added Dec 13, 2026, for Phase 17): the backup holds the same data the iPhone and Mac apps will share, so Phase 16 builds it in a way that can be merged later. Nothing syncs yet in Phase 16.
+
+- **Every item has an ID and a last-changed time** (tiles, watch progress, favorites, Wishlist games, bookmarks, themes), so two devices' copies can later be merged item by item, newest change winning.
+- **Shared and device-only data are kept apart** in the backup. Device-only: downloads, caches, the Duo's layout, Shortcuts and CloudGear settings, and anything about this phone's permissions.
+- **Play time (16c) is kept as sessions** (when, how long, on which device), not one running total, so hours played on the iPhone and the Mac add up.
+- **A tile can hold more than one way to start** (one for the iPhone, one for the Mac), even though only the iPhone's is used for now.
+- **No iPhone-only types in the backup file** (plain JSON, images as files), so a backup restores on the Mac app too.
+
+**How it went:** all four parts (16a to 16d) and the sync groundwork were built on the `phase-16` branch on Dec 13, 2026, and built on GitHub Actions on the first try. A second commit (78de875, the build in Releases › latest) fixed two things found reading it over: play time missed games that take over before DuoHome's launch call returns (CloudGear, RewindBox and Shortcuts links), and voice search asked iOS for an audio option the recording session doesn't allow. PR to `main`, not merged until it's tested on the Duo.
+
+**What changed while building:**
+
+- **Only the keys and passwords are locked** with the passcode; the rest of the backup is plain JSON and images, so the restore preview can show what's in a backup before you type anything. The passcode is kept on this iPhone (in the Keychain, never in a backup) so automatic backups can include keys too.
+- **A restore goes in the next time DuoHome opens,** before the library, settings or anything else loads, instead of replacing files under the running app (whose libraries could write their old copies back before you closed it). The restore screen has **Close DuoHome now**, and Settings › Backup can call off a waiting restore.
+- **The archive is always made inside DuoHome first, then copied** to the folder you picked (so "Can Apple Archive write into a folder picked in Files?" never comes up). Automatic backups are named `DuoHome Auto 2026-12-13.duohome`, so pruning to the last 5 only ever touches those; ones you save yourself are `DuoHome 2026-12-13.duohome`.
+- **Device-only settings** are CloudGear's bundle ID, link pattern and store-only fallback, Smart Home and movie mode, the downloads settings and the Browser's open tabs. They come back only from a backup made on the same kind of device (iPhone to iPhone).
+- **Ready for sync:** tiles carry a last-changed time and a list of other devices' ways to start (`otherStarts`, empty for now); `sync-ledger.json` records when each tile, watch progress, Live TV favorite, Wishlist game, bookmark and theme last changed, with removals kept as marks so a delete can win a merge; play time is sessions with the device on each, and a reset is a date (sessions before it don't count).
+- **16b:** Your Steam library is the Cloud tab's first card before you type (and in Settings › Cloud). **Keep it in sync** takes what you own when it's turned on as the starting point, so it only adds games bought after that, never ones you left unticked. Steam's hours refresh once a day. SteamGridDB art is found by Steam app ID for these games, so it's the right game.
+- **16c:** **Most played** is **R3** (or the sort button at the top right of Games) and applies to every game shelf; with it, cards show play time instead of when you last played. **This week** is the first card in Home's shortcut row once there's any play time; A opens Games sorted by Most played. A launch where DuoHome is still in front 8 seconds later doesn't start a session. Game pages show **On Steam** for Cloud games with Steam hours, in place of Times played.
+- **16d:** the mic key sits between Shift and the space bar (the space bar is a little shorter). A line above the keyboard says Listening… with the mic glowing with your voice. While listening, **L3, A or Y** stop and search, **B** cancels. It gives up after 8 seconds with nothing heard, and stops at 30 seconds. In the Browser's text boxes it only types the words (Enter could send a form). The first time, iOS may download the language for SpeechAnalyzer; if SpeechAnalyzer doesn't support the phone's language, the older recognizer is used, on-device only (it refuses rather than send audio to Apple).
+
+**What to check on the Duo** (the test checklist sheet: https://claude.ai/artifact/C2K5U2gszMbiHoPotvU4Fv):
+
+- **Backup now:** Settings › Backup and restore › Back up now; Files' Save sheet opens; save to iCloud Drive; the file's size looks right (art and wallpapers make it a few MB or more).
+- **Keys:** turn on Include keys and passwords, set a passcode, back up again; the restore preview says "Keys and passwords: Yes, locked".
+- **Automatic backups:** choose a folder in iCloud Drive; Back up there now; a `DuoHome Auto <date>.duohome` appears; reopening DuoHome the same day doesn't make another.
+- **Restore preview:** pick a backup; the date, device and counts (tiles, games with art, Watch titles, Wishlist, themes, bookmarks, favorites, play sessions) match.
+- **Restore for real:** change something small (rename a tile, add a bookmark), restore the earlier backup with its keys (passcode), Close DuoHome now, open it: the change is undone, a toast says it was restored, art, wallpapers, theme, Watch library (no re-matching), progress, Letterboxd, Wishlist and Live TV favorites are all there, and the TorBox and Live TV logins still work. A wrong passcode says so.
+- **Your Steam library:** Games › Cloud › Y; the first card is Your Steam library; the list shows your GeForce NOW games with Steam hours, ones already in Cloud marked; untick one, Y adds the rest; they land on Cloud, start in one press, and get art.
+- **Keep it in sync:** turn it on in Settings › Cloud (nothing is added right away).
+- **Steam hours:** a Cloud game's panel and game page show On Steam.
+- **Play time:** play a game for a couple of minutes, come back; its panel shows Play time; under a minute doesn't count; R3 sorts by Most played; Home's This week card shows the hours and top three, A opens Games sorted that way; Manage shows Play time, This week, Sessions and Reset play time.
+- **Voice search:** in Watch search press L3, allow the microphone and speech recognition, say a title; the words appear as you speak, it searches after a pause; B cancels and puts the old text back; L3 again stops early; the mic key works too; background music and Apple Music go quiet and come back. Also Music, Store and Add search, the Browser's address bar, and a Browser text box (types, doesn't press Enter).
+- **Voice search off:** Settings › Voice search off hides the mic key and L3 does nothing.
+- **Nothing else broke:** Games shelves, Home, Watch, Live TV, the Store and the Browser as before.
+
+## Phase 17: iPhone and Mac in sync (planned, after Phase 16 and the Mac 1 test)
+
+Asked for on Dec 13, 2026: make the iPhone and Mac apps work seamlessly together, shared saves included. Apple's own sync (iCloud and CloudKit) and Handoff need both apps signed by the same paid Apple developer account. Sideloaded and ad-hoc signed copies don't have one (the same reason HomeKit doesn't work), so DuoHome syncs through a folder in iCloud Drive instead. The Mac app is built in its own phases (Mac 1 is PR #14, waiting for a test on the Mac). This phase needs both devices to test.
+
+**A shared DuoHome folder in iCloud Drive**
+
+- **Settings › Sync:** pick a folder in iCloud Drive once on each device. Any app can use a folder picked in Files, with no entitlement needed. The Mac app isn't sandboxed and reads it directly.
+- Each app writes what's shareable there and merges in the other's changes. Where both changed the same item, the newest change wins.
+- **Limits:** it isn't live (iCloud Drive takes seconds to a minute), and both devices need the same Apple ID.
+- **Shared:** keys and passwords (locked with the backup passcode), shared settings, watch progress and watched marks, the Watch library's matches (so the Mac doesn't redo them), Live TV favorites, the Letterboxd import, the Store's Wishlist, Browser bookmarks, themes, wallpapers, play time and last played.
+- **Per device:** downloads, caches and device-only settings (full screen on the Mac, the Duo's layout, Shortcuts and CloudGear).
+- **One tile, a way to start on each device.** Cloud games work on both as they are (CloudGear on the iPhone, the GeForce NOW app on the Mac). A Wii game is a RewindBox link on the iPhone and a game file in Dolphin on the Mac. A tile with no way to start on a device is hidden there, until one is added from that device.
+- **Continue where you left off:** Home's Continue row shows what was paused on the other device ("Paused on iPhone · 38 min left") and resumes from there.
+
+**Shared saves**
+
+- **Cloud and Steam games: nothing to build.** Saves live with GeForce NOW and Steam Cloud. A game played on the Mac (natively or through NotProton) and through GeForce NOW on the iPhone shares Steam Cloud saves, where the game uses Steam Cloud.
+- **App Store games on both:** the game's own iCloud saves, where it has them.
+- **Emulated games:** in-game saves (memory cards, Wii saves, battery saves) can be shared where both emulators use the same format. Save states can't, since they only load in the emulator build that made them. RewindBox runs GameCube and Wii on Dolphin (DolphiniOS) and PS2 on ARMSX2 (built from PCSX2), the same emulators as the Mac's. DS and 3DS run on Libretro cores.
+  - **GameCube:** memory cards (Dolphin's `.raw` cards or GCI folders).
+  - **Wii:** the game's save in Dolphin's Wii NAND.
+  - **PS2:** PCSX2 memory cards (`.ps2`).
+  - **DS:** the battery save (Libretro's `.srm` and melonDS's `.sav`, probably just a rename).
+  - **3DS:** the game's save folder (Libretro's Citra core and Azahar).
+  - **Switch:** nx2apple games and Ryujinx, unknown.
+  - **How:** DuoHome starts the games, so it knows when they start and stop. When a game quits, its save is copied into the sync folder; before a game starts, the newest save is copied back. If a game was played on both devices with no sync in between, both saves are kept and DuoHome asks which to use.
+  - **iPhone:** RewindBox's folder shows in Files (On My iPhone › RewindBox), so DuoHome can be given access to it once. **Mac:** the emulators' save folders are ordinary folders, and Mac 4's emulator settings know where they are.
+
+**To check when building:**
+
+- Where RewindBox keeps each console's saves, and in which format.
+- That RewindBox isn't still holding the old save in memory when DuoHome copies a new one in. It sits suspended in the background after a game, so it may need to be closed first.
+- The DS and 3DS save formats, and nx2apple's saves.
+
+**Later ideas:** Trakt for watch progress (Infuse on the Apple TV can sync with Trakt too, so all three would stay in step), and the iPhone as a remote for the Mac on the same Wi-Fi (send a movie, channel or game to the Mac on the TV).
 
 ## Work in progress
 

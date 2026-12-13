@@ -16,7 +16,8 @@ struct BrowserView: View {
     @Environment(\.scenePhase) private var scenePhase
 
     @StateObject private var addressKeyboard = KeyboardModel(submitLabel: "Go", submitSymbol: "arrow.right")
-    @StateObject private var textKeyboard = KeyboardModel(submitLabel: "Enter", submitSymbol: "return")
+    /// Voice search here just types the words (Enter would submit the page's form).
+    @StateObject private var textKeyboard = KeyboardModel(submitLabel: "Enter", submitSymbol: "return", voiceSubmits: false)
     @State private var systemEditing = false
     @State private var visible = false
     /// The highlighted row in whichever list is open.
