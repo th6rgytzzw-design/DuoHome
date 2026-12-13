@@ -407,7 +407,7 @@ final class VoiceInput: ObservableObject {
         inputContinuation?.finish()
         inputContinuation = nil
         if let analyzer {
-            Task { try? await analyzer.cancelAndFinishNow() }
+            Task { await analyzer.cancelAndFinishNow() }
         }
         analyzer = nil
         resultsTask?.cancel()
@@ -420,8 +420,9 @@ final class VoiceInput: ObservableObject {
     // MARK: Audio
 
     private func configureAudioSession() throws {
+        // Recording only (other audio stops; Apple Music is paused and picked up again by hand).
         let audio = AVAudioSession.sharedInstance()
-        try audio.setCategory(.record, mode: .measurement, options: [.duckOthers])
+        try audio.setCategory(.record, mode: .measurement, options: [])
         try audio.setActive(true, options: .notifyOthersOnDeactivation)
     }
 

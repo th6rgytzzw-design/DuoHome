@@ -88,6 +88,9 @@ final class PlayTime: ObservableObject {
         pending = Pending(tileID: tileID, start: start)
         wentAway = false
         #if canImport(UIKit)
+        // Links (CloudGear, RewindBox, Shortcuts) can hand over before the launch call returns,
+        // so DuoHome may already be in the background here.
+        if UIApplication.shared.applicationState == .background { wentAway = true }
         // If DuoHome is still in front a few seconds later, the other app never took over.
         DispatchQueue.main.asyncAfter(deadline: .now() + 8) { [weak self] in
             guard let self, !self.wentAway, self.pending?.start == start,

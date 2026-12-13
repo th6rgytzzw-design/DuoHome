@@ -121,7 +121,7 @@ final class SyncLedger {
         saveScheduled = true
         lock.unlock()
         if shouldSchedule {
-            queue.asyncAfter(deadline: .now() + 1.5) { [weak self] in self?.save() }
+            queue.asyncAfter(deadline: .now() + 5) { [weak self] in self?.save() }
         }
     }
 
