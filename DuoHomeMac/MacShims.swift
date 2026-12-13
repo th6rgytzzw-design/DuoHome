@@ -1,5 +1,6 @@
 import AppKit
 import SwiftUI
+import WebKit
 
 // The shared DuoHome code was written for iPhone and uses a handful of UIKit names. The Mac
 // app gets the same names here, each one standing in for its AppKit counterpart, so the shared
@@ -200,4 +201,15 @@ extension UIViewRepresentable {
         dismantleUIView(nsView, coordinator: coordinator)
     }
     static func dismantleUIView(_ uiView: UIViewType, coordinator: Coordinator) {}
+}
+
+// Swift can't work out NSViewType through the protocol above on its own, so each shared
+// UIViewRepresentable names it here.
+
+extension DiscordWebView {
+    typealias NSViewType = WKWebView
+}
+
+extension VLCVideoSurface {
+    typealias NSViewType = NSView
 }

@@ -99,3 +99,8 @@ struct MusicSearchView: View {
         nav.showMusicSearch = false
     }
 }
+
+/// The header's mini player (Music) shows nothing until Mac 7.
+struct MiniPlayer: View {
+    var body: some View { EmptyView() }
+}
