@@ -6,6 +6,8 @@ A full-screen, controller-first launcher for the iPhone Duo. You get one console
 
 Seven tabs, switched with **L2/R2**: **Home** (what you've been watching, playing and listening to), **Games** (your games and apps, on shelves: All Games, Native, Cloud, Switch, PS2, Wii and GameCube), **Store** (App Store games that work with a controller and Steam games on GeForce NOW, with sales, search and a Wishlist), **Watch** (your TorBox movies and shows, which you can also download for offline, with your Letterboxd ratings, plus live TV, a TV guide and a quad box from your IPTV provider), **Music** (Apple Music), **Smart Home** (your Apple Home's rooms, lights, scenes and cameras) and **Browser**.
 
+**There's a Mac version too** (Mac 1 on, in progress): the same DuoHome for a Mac on the TV, driven by a controller. See "DuoHome for Mac" below.
+
 **One thing iOS won't allow:** no app can replace the real Home Screen. DuoHome is an app that opens your other apps. A Shortcuts automation can bring you back to it whenever you close a game, which makes it feel like a console.
 
 ---
@@ -102,6 +104,40 @@ Then switch the tile to **URL scheme** with `kodiduo://`. The app opens instantl
 
 - **Return to DuoHome when you close a game:** open Shortcuts › Automation › **+** › **App**. Select your games and media apps, choose **Is Closed**, and set it to **Run Immediately**. Give it one action: **Open App › DuoHome**.
 - **Quick way in:** put DuoHome in your Dock. You can also set Settings › Accessibility › Touch › **Back Tap** to run a "Open DuoHome" shortcut.
+
+## DuoHome for Mac
+
+The same DuoHome as a Mac app, for a Mac on the TV with a controller (the plan is a Mac mini with a DualSense). It's built from the same code as the iPhone app, in its own phases (Mac 1 to Mac 8 in the roadmap). **Mac 1** is the app itself: the window and full screen, the controller, keyboard and mouse, Home, Games with your Mac apps, the Browser, Discord, Settings and themes. Steam and Windows games, emulators, Watch and Live TV on the Mac, Cloud, Music and the Store follow, one phase each.
+
+**Get it:** the **Build Mac App** workflow builds it on every push to `main` or to a `mac-*` branch (or by hand from the Actions tab, once it's on `main`). Download `DuoHome-Mac.zip` from the repo's **Releases › mac-latest** (the iPhone's `DuoHome.ipa` stays in **latest**), unzip it and drag **DuoHome** into Applications. It needs macOS 26 (Tahoe) and runs on Apple silicon and Intel Macs.
+
+**The first time it opens** (and after each new build), macOS says it can't check the app, because it's signed ad hoc rather than with an Apple developer account. Click Done, then open **System Settings › Privacy & Security**, scroll down to the line about DuoHome and click **Open Anyway**.
+
+**Your data:** the Mac keeps its own library and settings, separate from the iPhone's, so type your keys (TorBox, TMDB, SteamGridDB, Steam, Live TV) into its Settings once. Settings can import a library backup exported on the iPhone; tiles that only work on the iPhone won't open on the Mac.
+
+**Window and full screen:** DuoHome opens full screen, like a console (Settings › This Mac › **Open DuoHome in full screen**). Control-Command-F or the green window button switches. In a window it can be as small as 1100 × 700, and closing the window quits it.
+
+**Controller:** everything works as on the iPhone while DuoHome is in front, and the **PS button** opens the Guide (like Menu) instead of the Mac's Games app. (Opening the Guide over other apps comes in Mac 2.)
+
+**Keyboard and mouse (optional):**
+
+| Key | Does |
+|---|---|
+| Arrows | Move |
+| Return or Space | A |
+| Escape or Delete | B (back) |
+| X, Y | X, Y |
+| [ and ] | L1 / R1 (shelves, pills) |
+| Control-Tab, Control-Shift-Tab | R2 / L2 (tabs) |
+| G | The Guide |
+| ⌘1 to ⌘6 | Home, Games, Store, Watch, Music, Browser |
+| ⌘F, ⌘D, ⌘N, ⌘, | Search, Discord, Add Games, Settings |
+
+Text boxes and Settings keep the keys for typing. Click tiles, tabs and buttons with the mouse; its back button goes back. In the Browser the mouse pointer works as usual, and moving it hides the controller cursor.
+
+**Games:** **Add › Installed** lists the apps in Applications (folders in it too) with their icons, and App Store search finds Mac apps. A tile opens its app by bundle ID (or a URL, or a Shortcut from the Mac's Shortcuts app). When the app DuoHome opened quits, DuoHome comes back to the front by itself (Settings › This Mac › **Come back to DuoHome when a game quits**), so there's no automation to set up.
+
+**Not on the Mac:** Smart Home (Mac apps can't use HomeKit), and the iPhone-only pieces: nx2apple games, RewindBox play links, CloudGear and Apple's App Store sheet (the Mac's Get opens the App Store app).
 
 ## Home
 
@@ -409,10 +445,12 @@ In Games, the **All** shelf sorts by recently played, so whatever you played las
 ## Project layout
 
 ```
-project.yml                  XcodeGen spec (bundle ID, Info.plist, icon)
+project.yml                  XcodeGen spec: the iPhone app (DuoHome) and the Mac app (DuoHomeMac)
 .github/workflows/build.yml  Cloud build → DuoHome.ipa (ad hoc signed with HomeKit) and DuoHome-without-HomeKit.ipa
+.github/workflows/build-mac.yml  Cloud build → DuoHome-Mac.zip in Releases › mac-latest, plus a check that the iPhone app still builds
 Support/DuoHome.entitlements The HomeKit entitlement
 scripts/ci-build.sh          Build script the workflow runs
+scripts/ci-build-mac.sh      Build script for the Mac app (universal, ad hoc signed, zipped)
 DuoHome/
   DuoHomeApp.swift           App entry, hides status bar + home indicator
   RootView.swift             Header, section tabs, Guide, search layer and controller routing
@@ -446,6 +484,14 @@ Extras/RewindBox/            Patch that adds play links to RewindBox, with instr
   AppLauncher.swift          Shortcut / URL / bundle-ID launching
   LibraryStore.swift         Saves library.json + cover art in Documents
   Models.swift               Data model, haptics (each paired with a UI sound)
+  Platform.swift             Wrappers for the few iPhone-only SwiftUI modifiers, so the Mac app shares the screens
+DuoHomeMac/                  The Mac app's own files (the rest comes from DuoHome/)
+  DuoHomeMacApp.swift        App entry, the window and full screen, menus, keyboard and mouse as controller buttons
+  MacShims.swift             The UIKit names the shared code uses, as AppKit (UIImage is NSImage, and so on)
+  MacApps.swift              Opening Mac apps and coming back when they quit, the Installed tab, the App Store, Smart Home stand-ins
+  MacBrowserCanvas.swift     The Browser's web view and controller cursor, for the Mac
+  MacPageScroller.swift      Right-stick scrolling for the Mac's scroll views
+  MacMusic.swift             Music stand-ins until Mac 7
 ```
 
 ## Ideas to vibe-code next

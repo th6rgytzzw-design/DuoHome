@@ -989,7 +989,7 @@ final class StoreModel: ObservableObject {
     // MARK: - Disk
 
     private static var cacheDirectory: URL {
-        FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0]
+        AppFolders.caches
             .appendingPathComponent("Store", isDirectory: true)
     }
 

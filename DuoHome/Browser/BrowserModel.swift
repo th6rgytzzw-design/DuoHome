@@ -1,7 +1,11 @@
 import Combine
 import QuartzCore
 import SwiftUI
+#if canImport(UIKit)
 import UIKit
+#else
+import AppKit
+#endif
 import WebKit
 
 // MARK: - Settings and bookmarks
@@ -279,7 +283,9 @@ final class BrowserModel: NSObject, ObservableObject, WKNavigationDelegate, WKUI
     private func makeConfiguration(desktop: Bool) -> WKWebViewConfiguration {
         let config = WKWebViewConfiguration()
         config.websiteDataStore = dataStore
+        #if os(iOS)
         config.allowsInlineMediaPlayback = true
+        #endif
         config.mediaTypesRequiringUserActionForPlayback = []
         config.preferences.isElementFullscreenEnabled = true
         config.preferences.javaScriptCanOpenWindowsAutomatically = false
@@ -302,7 +308,9 @@ final class BrowserModel: NSObject, ObservableObject, WKNavigationDelegate, WKUI
         webView.allowsBackForwardNavigationGestures = true
         webView.allowsLinkPreview = false
         // The page fills the view exactly, so cursor points map straight onto it.
+        #if os(iOS)
         webView.scrollView.contentInsetAdjustmentBehavior = .never
+        #endif
         webView.customUserAgent = desktop ? Self.desktopUserAgent : nil
         return BrowserTab(webView: webView, desktop: desktop)
     }
@@ -582,6 +590,12 @@ final class BrowserModel: NSObject, ObservableObject, WKNavigationDelegate, WKUI
     /// Scrolls the page natively when it can, or through the page's own scrolling box (pages
     /// like web apps whose content scrolls inside a box rather than the page itself).
     private func scroll(by delta: CGVector, in webView: WKWebView) {
+        #if os(macOS)
+        // The Mac's web view has no scroll view to drive, so the page script scrolls it.
+        pendingScroll.dx += delta.dx
+        pendingScroll.dy += delta.dy
+        return
+        #else
         if hoverInner {
             pendingScroll.dx += delta.dx
             pendingScroll.dy += delta.dy
@@ -593,8 +607,10 @@ final class BrowserModel: NSObject, ObservableObject, WKNavigationDelegate, WKUI
         let wideEnough = scrollView.contentSize.width > scrollView.bounds.width + 1
         if !tallEnough { pendingScroll.dy += leftover.dy }
         if !wideEnough { pendingScroll.dx += leftover.dx }
+        #endif
     }
 
+    #if os(iOS)
     /// Moves the scroll view and returns whatever didn't fit before an edge.
     private static func scrollNatively(_ scrollView: UIScrollView, by delta: CGVector) -> CGVector {
         let inset = scrollView.adjustedContentInset
@@ -609,6 +625,7 @@ final class BrowserModel: NSObject, ObservableObject, WKNavigationDelegate, WKUI
         }
         return CGVector(dx: delta.dx - (x - offset.x), dy: delta.dy - (y - offset.y))
     }
+    #endif
 
     private func flushScroll(in webView: WKWebView) {
         guard !scrollInFlight, abs(pendingScroll.dx) + abs(pendingScroll.dy) >= 1 else { return }
@@ -626,6 +643,11 @@ final class BrowserModel: NSObject, ObservableObject, WKNavigationDelegate, WKUI
     func scrollPage(_ direction: CGFloat) {
         guard let webView = currentTab?.webView else { return }
         let amount = webView.bounds.height * 0.85 * direction
+        #if os(macOS)
+        callScript("return window.__duo ? __duo.scrollAt(x, y, w, h, 0, dy, true) : false",
+                   arguments: cursorArguments(in: webView).merging(["dy": amount]) { $1 },
+                   in: webView, completion: nil)
+        #else
         let scrollView = webView.scrollView
         if hoverInner || scrollView.contentSize.height <= scrollView.bounds.height + 1 {
             callScript("return window.__duo ? __duo.scrollAt(x, y, w, h, 0, dy, true) : false",
@@ -637,6 +659,7 @@ final class BrowserModel: NSObject, ObservableObject, WKNavigationDelegate, WKUI
             let y = min(max(scrollView.contentOffset.y + amount, -inset.top), maxY)
             scrollView.setContentOffset(CGPoint(x: scrollView.contentOffset.x, y: y), animated: true)
         }
+        #endif
         hoverDirty = true
     }
 

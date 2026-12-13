@@ -1,6 +1,10 @@
 import AVFoundation
 import Combine
+#if canImport(UIKit)
 import UIKit
+#else
+import AppKit
+#endif
 
 /// Menu music for while Apple Music is idle: the built-in ambient loop, or your own track from
 /// Files. It fades out when Apple Music (or another app) starts playing, a video plays or a game
@@ -108,7 +112,7 @@ final class BackgroundMusic: ObservableObject {
             .appendingPathComponent("DuoHome", isDirectory: true)
             .appendingPathComponent("BackgroundMusic", isDirectory: true)
         try? fm.createDirectory(at: folder, withIntermediateDirectories: true)
-        ambientURL = fm.urls(for: .cachesDirectory, in: .userDomainMask)[0]
+        ambientURL = AppFolders.caches
             .appendingPathComponent("duohome-ambient-loop-v1.wav")
         customTrackName = defaults.string(forKey: Keys.custom)
     }
@@ -124,6 +128,7 @@ final class BackgroundMusic: ObservableObject {
     func start() {
         guard !started else { return }
         started = true
+        #if os(iOS)
         let center = NotificationCenter.default
         observers.append(center.addObserver(forName: AVAudioSession.interruptionNotification, object: nil, queue: .main) { [weak self] note in
             self?.handleInterruption(note)
@@ -131,6 +136,7 @@ final class BackgroundMusic: ObservableObject {
         observers.append(center.addObserver(forName: AVAudioSession.silenceSecondaryAudioHintNotification, object: nil, queue: .main) { [weak self] _ in
             self?.checkOtherAudio()
         })
+        #endif
         // The hint notification only arrives while we're playing, so also look now and then.
         let timer = Timer(timeInterval: 1.5, repeats: true) { [weak self] _ in self?.checkOtherAudio() }
         RunLoop.main.add(timer, forMode: .common)
@@ -367,8 +373,18 @@ final class BackgroundMusic: ObservableObject {
 
     // MARK: Other audio
 
+    /// Something else that isn't mixable is playing (iOS's hint). The Mac has no such signal;
+    /// the Mac app's Music phase watches the Music app instead.
+    private var otherAudioPlaying: Bool {
+        #if os(iOS)
+        AVAudioSession.sharedInstance().secondaryAudioShouldBeSilencedHint
+        #else
+        false
+        #endif
+    }
+
     private func refreshOtherAudio() {
-        if AVAudioSession.sharedInstance().secondaryAudioShouldBeSilencedHint {
+        if otherAudioPlaying {
             hushes.insert(.otherAudio)
         } else {
             hushes.remove(.otherAudio)
@@ -384,9 +400,10 @@ final class BackgroundMusic: ObservableObject {
     /// Apple Music, a podcast app or anything else that isn't mixable is playing.
     private func checkOtherAudio() {
         guard appActive else { return }
-        setHush(.otherAudio, AVAudioSession.sharedInstance().secondaryAudioShouldBeSilencedHint)
+        setHush(.otherAudio, otherAudioPlaying)
     }
 
+    #if os(iOS)
     private func handleInterruption(_ note: Notification) {
         guard let raw = note.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt,
               let type = AVAudioSession.InterruptionType(rawValue: raw) else { return }
@@ -402,4 +419,5 @@ final class BackgroundMusic: ObservableObject {
             break
         }
     }
+    #endif
 }

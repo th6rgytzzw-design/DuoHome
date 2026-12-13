@@ -1,5 +1,9 @@
 import SwiftUI
+#if canImport(UIKit)
 import UIKit
+#else
+import AppKit
+#endif
 
 // Themes (Phase 14): a theme is a fixed list of settings, never code. The Default theme is
 // today's look, value for value, and every other theme is checked (ranges, readability) before
@@ -474,6 +478,10 @@ enum ThemeHex {
 
     static func hex(_ color: UIColor) -> String {
         var r: CGFloat = 0, g: CGFloat = 0, b: CGFloat = 0, a: CGFloat = 0
+        #if os(macOS)
+        // The Mac only reads components from an RGB color.
+        let color = color.usingColorSpace(.sRGB) ?? color
+        #endif
         color.getRed(&r, green: &g, blue: &b, alpha: &a)
         return format(RGB(r: Double(r), g: Double(g), b: Double(b)))
     }

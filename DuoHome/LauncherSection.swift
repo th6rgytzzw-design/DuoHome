@@ -1,5 +1,9 @@
 import SwiftUI
+#if canImport(UIKit)
 import UIKit
+#else
+import AppKit
+#endif
 
 /// The Games section (Phase 15): the shelves in one pill bar (All Games, Native, Cloud, Switch,
 /// PS2, Wii, GameCube; L1/R1 move between them), a grid of box art, and the selected game's panel.

@@ -1,6 +1,10 @@
 import Combine
 import Foundation
+#if canImport(UIKit)
 import UIKit
+#else
+import AppKit
+#endif
 
 /// SteamGridDB (steamgriddb.com): box art, square tiles, banners and logos for games, found by
 /// name. Needs a free API key from steamgriddb.com › Preferences › API, kept in the Keychain.

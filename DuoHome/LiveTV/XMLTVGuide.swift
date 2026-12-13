@@ -200,7 +200,7 @@ final class XMLTVParser: NSObject, XMLParserDelegate {
 extension LiveTVStore {
     /// Where the downloaded guide is kept (Caches, so iOS can clear it when space is short).
     static var guideFileURL: URL {
-        let caches = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0]
+        let caches = AppFolders.caches
             .appendingPathComponent("DuoHome", isDirectory: true)
         try? FileManager.default.createDirectory(at: caches, withIntermediateDirectories: true)
         return caches.appendingPathComponent("xmltv.xml")

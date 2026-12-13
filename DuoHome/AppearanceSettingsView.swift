@@ -1,6 +1,10 @@
 import PhotosUI
 import SwiftUI
+#if canImport(UIKit)
 import UIKit
+#else
+import AppKit
+#endif
 
 /// Settings › Appearance: Light / Dark / Match System, and wallpapers with blur and dim.
 struct AppearanceSettingsView: View {
@@ -100,7 +104,7 @@ struct AppearanceSettingsView: View {
             }
         }
         .navigationTitle("Appearance")
-        .navigationBarTitleDisplayMode(.inline)
+        .inlineNavigationTitle()
         .onChange(of: photoItem) { _, item in
             guard let item else { return }
             let target = slot

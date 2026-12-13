@@ -1,6 +1,10 @@
 import Combine
 import SwiftUI
+#if canImport(UIKit)
 import UIKit
+#else
+import AppKit
+#endif
 
 /// The shell around every section: header, section tabs, shared backdrop, Guide, sheets,
 /// and routing of controller presses.
@@ -245,6 +249,7 @@ struct RootView: View {
         .sheet(item: $nav.editing) { item in
             EditorView(item: item, isNew: !store.contains(item.id), initialArt: store.art(for: item))
                 .environmentObject(store)
+                .macSheetSize()
         }
         .sheet(isPresented: $nav.showSettings) {
             SettingsView()
@@ -254,12 +259,13 @@ struct RootView: View {
                 .environmentObject(music)
                 .environmentObject(browser)
                 .environmentObject(liveTV)
+                .macSheetSize()
         }
-        .fullScreenCover(isPresented: $nav.showDiscord) {
+        .coversFullScreen(isPresented: $nav.showDiscord) {
             DiscordPanel()
                 .environmentObject(discord)
         }
-        .fullScreenCover(item: $nav.mediaRoute) { route in
+        .coversFullScreen(item: $nav.mediaRoute) { route in
             MediaRouteView(route: route)
                 .environmentObject(media)
                 .environmentObject(controller)

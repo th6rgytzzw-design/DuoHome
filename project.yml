@@ -5,6 +5,7 @@ options:
   bundleIdPrefix: com.duohome
   deploymentTarget:
     iOS: "26.0"
+    macOS: "26.0"
   createIntermediateGroups: true
 
 settings:
@@ -94,11 +95,90 @@ targets:
         CODE_SIGN_ENTITLEMENTS: Support/DuoHome.entitlements
         OTHER_LDFLAGS: ["$(inherited)", "-ObjC"]
 
+  # DuoHome for Mac (Mac 1 on): the same DuoHome/ code plus the Mac-only pieces in DuoHomeMac/.
+  # The excluded files are iPhone-only (HomeKit, the App Store sheet, Apple Music's iPhone player,
+  # UIKit views); DuoHomeMac/ has the Mac's versions or stand-ins.
+  DuoHomeMac:
+    type: application
+    platform: macOS
+    deploymentTarget: "26.0"
+    sources:
+      - path: DuoHome
+        excludes:
+          - "DuoHomeApp.swift"
+          - "Assets.xcassets"
+          - "SmartHome/**"
+          - "Browser/BrowserCanvas.swift"
+          - "PageScroller.swift"
+          - "Store/StoreProductSheet.swift"
+          - "Music/MusicController.swift"
+          - "Music/MusicView.swift"
+          - "Music/TrackListWindow.swift"
+          - "Music/MusicSearchView.swift"
+          - "Music/MusicSearch.swift"
+      - path: DuoHomeMac
+    dependencies:
+      - package: VLCKitSPM
+    info:
+      path: Support/Mac-Info.plist
+      properties:
+        CFBundleDisplayName: DuoHome
+        CFBundleName: DuoHome
+        CFBundleShortVersionString: "$(MARKETING_VERSION)"
+        CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
+        LSApplicationCategoryType: public.app-category.games
+        NSHighResolutionCapable: true
+        NSSupportsAutomaticGraphicsSwitching: true
+        CFBundleDocumentTypes:
+          - CFBundleTypeName: DuoHome Theme
+            CFBundleTypeRole: Viewer
+            LSHandlerRank: Owner
+            LSItemContentTypes:
+              - com.duohome.theme
+        UTExportedTypeDeclarations:
+          - UTTypeIdentifier: com.duohome.theme
+            UTTypeDescription: DuoHome Theme
+            UTTypeConformsTo:
+              - public.json
+            UTTypeTagSpecification:
+              public.filename-extension:
+                - duotheme
+        CFBundleURLTypes:
+          - CFBundleURLName: com.duohome.mac
+            CFBundleURLSchemes:
+              - duohome
+        NSAppTransportSecurity:
+          NSAllowsArbitraryLoads: true
+        NSMicrophoneUsageDescription: "Discord voice chat in DuoHome uses the microphone."
+        NSCameraUsageDescription: "Discord video calls in DuoHome use the camera."
+        NSLocalNetworkUsageDescription: "DuoHome's video player can stream from devices on your network."
+        NSAppleEventsUsageDescription: "DuoHome controls the Music app and opens your games."
+    settings:
+      base:
+        PRODUCT_NAME: DuoHome
+        PRODUCT_BUNDLE_IDENTIFIER: com.duohome.mac
+        GENERATE_INFOPLIST_FILE: NO
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        COMBINE_HIDPI_IMAGES: YES
+        ENABLE_HARDENED_RUNTIME: NO
+        # Not sandboxed: it opens other apps, reads their folders and (later) Steam's library.
+        ENABLE_APP_SANDBOX: NO
+        CODE_SIGN_STYLE: Automatic
+        OTHER_LDFLAGS: ["$(inherited)", "-ObjC"]
+
 schemes:
   DuoHome:
     build:
       targets:
         DuoHome: all
+    run:
+      config: Debug
+    archive:
+      config: Release
+  DuoHomeMac:
+    build:
+      targets:
+        DuoHomeMac: all
     run:
       config: Debug
     archive:

@@ -63,7 +63,7 @@ struct SoundSettingsView: View {
             }
         }
         .navigationTitle("Sound")
-        .navigationBarTitleDisplayMode(.inline)
+        .inlineNavigationTitle()
         .fileImporter(isPresented: $importing, allowedContentTypes: [.audio]) { result in
             if case .success(let url) = result {
                 music.importTrack(from: url)

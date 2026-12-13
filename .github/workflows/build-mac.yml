@@ -1,0 +1,79 @@
+name: Build Mac App
+
+# Runs on every push to main or to a Mac phase branch (mac-1, mac-2…), or by hand from the Actions
+# tab ("Run workflow"). GitHub only offers "Run workflow" for workflows that are already on main,
+# which is why the mac-* branches build on push.
+# Publishes DuoHome-Mac.zip to its own release, "mac-latest", so the iPhone's DuoHome.ipa in the
+# "latest" release stays as it is. A second job checks the iPhone app still builds (and publishes
+# nothing), since the Mac app shares its code.
+on:
+  push:
+    branches: [main, "mac-*"]
+    # README and ROADMAP edits don't need a new build.
+    paths-ignore: ["**.md"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+# A newer run cancels one that's still running.
+concurrency:
+  group: build-mac
+  cancel-in-progress: true
+
+jobs:
+  mac:
+    name: Build and publish the Mac app
+    runs-on: macos-26-intel
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Cache Swift packages (VLCKit)
+        uses: actions/cache@v4
+        with:
+          path: build/SourcePackages
+          key: spm-mac-${{ runner.os }}-${{ hashFiles('project.yml') }}
+
+      - name: Build the Mac app
+        run: bash scripts/ci-build-mac.sh
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: DuoHome-Mac
+          path: |
+            DuoHome-Mac.zip
+            build-info-mac.txt
+            build/mac-errors.txt
+          if-no-files-found: ignore
+
+      - name: Publish to the "mac-latest" release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          INFO=$(cat build-info-mac.txt)
+          gh release delete mac-latest --yes --cleanup-tag -R "$GITHUB_REPOSITORY" || true
+          gh release create mac-latest DuoHome-Mac.zip -R "$GITHUB_REPOSITORY" \
+            --target "$GITHUB_SHA" \
+            --title "DuoHome for Mac (latest build)" \
+            --notes "Built from ${GITHUB_REF_NAME} at commit ${GITHUB_SHA::7} — $INFO. Unzip it, move DuoHome to Applications, open it once, then allow it in System Settings › Privacy & Security › Open Anyway." \
+            --prerelease
+
+  iphone:
+    name: Check the iPhone app still builds
+    runs-on: macos-26-intel
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Cache Swift packages (VLCKit)
+        uses: actions/cache@v4
+        with:
+          path: build/SourcePackages
+          key: spm-${{ runner.os }}-${{ hashFiles('project.yml') }}
+
+      - name: Build the iPhone app (not published)
+        run: bash scripts/ci-build.sh
+        env:
+          PATCH_SDK: "27.1"

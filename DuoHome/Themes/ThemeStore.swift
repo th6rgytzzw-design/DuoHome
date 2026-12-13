@@ -1,7 +1,11 @@
 import Combine
 import GameController
 import SwiftUI
+#if canImport(UIKit)
 import UIKit
+#else
+import AppKit
+#endif
 
 // MARK: - The theme in use
 

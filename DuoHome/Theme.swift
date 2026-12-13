@@ -1,5 +1,9 @@
 import SwiftUI
+#if canImport(UIKit)
 import UIKit
+#else
+import AppKit
+#endif
 
 // Every color DuoHome draws with lives in this file, taken from the theme in use. Liquid Glass
 // picks its own light or dark material, so only the things drawn on top of the glass (text,
@@ -42,12 +46,21 @@ enum AppearanceMode: String, CaseIterable, Identifiable {
 enum AppearanceApplier {
     static func apply(_ mode: AppearanceMode) {
         let style = ActiveTheme.current.spec.mode.forcedStyle ?? mode.interfaceStyle
+        #if os(iOS)
         for scene in UIApplication.shared.connectedScenes {
             guard let windowScene = scene as? UIWindowScene else { continue }
             for window in windowScene.windows where window.overrideUserInterfaceStyle != style {
                 window.overrideUserInterfaceStyle = style
             }
         }
+        #else
+        // The Mac app sets the appearance for the whole app (every window and sheet).
+        switch style {
+        case .light: NSApp.appearance = NSAppearance(named: .aqua)
+        case .dark: NSApp.appearance = NSAppearance(named: .darkAqua)
+        case .unspecified: NSApp.appearance = nil
+        }
+        #endif
     }
 
     /// Applies the saved Light / Dark / Match System setting (with the theme's say).

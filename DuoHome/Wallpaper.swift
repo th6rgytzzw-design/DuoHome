@@ -1,6 +1,10 @@
 import Combine
 import SwiftUI
+#if canImport(UIKit)
 import UIKit
+#else
+import AppKit
+#endif
 
 // Wallpapers show behind a tab whenever there's no art to show: a Games tile without cover art,
 // Music with nothing playing, Watch before a backdrop loads. One wallpaper can cover every

@@ -1,6 +1,10 @@
 import Combine
 import SwiftUI
+#if canImport(UIKit)
 import UIKit
+#else
+import AppKit
+#endif
 
 /// The state behind the on-screen controller keyboard: the text, where the cursor is, which key
 /// is highlighted and which layer (lowercase, caps, symbols) is showing.
@@ -349,7 +353,7 @@ struct KeyboardTextField: View {
                     .focused($focused)
                     .submitLabel(submitLabel)
                     .keyboardType(keyboardType)
-                    .textInputAutocapitalization(.never)
+                    .noAutocapitalization()
                     .autocorrectionDisabled()
                     .onSubmit {
                         focused = false

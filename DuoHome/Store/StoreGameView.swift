@@ -1,5 +1,9 @@
 import SwiftUI
+#if canImport(UIKit)
 import UIKit
+#else
+import AppKit
+#endif
 
 /// A Store game's page: big art, the price (a sale price next to the old one), rating or review
 /// score, categories, marks, screenshots and description, with the store's buttons.

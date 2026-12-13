@@ -1,5 +1,9 @@
 import SwiftUI
+#if canImport(UIKit)
 import UIKit
+#else
+import AppKit
+#endif
 
 enum GuideRow: Identifiable, Equatable {
     /// Movies and episodes downloading right now, on top while anything is.

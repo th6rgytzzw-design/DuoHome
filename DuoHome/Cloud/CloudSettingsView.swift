@@ -1,5 +1,9 @@
 import SwiftUI
+#if canImport(UIKit)
 import UIKit
+#else
+import AppKit
+#endif
 
 /// Settings › Cloud: CloudGear's bundle ID, a link tester for finding the `cloudgear://` form
 /// that opens a game, the link pattern every cloud tile uses, and a URL-scheme finder.
@@ -45,7 +49,7 @@ struct CloudSettingsView: View {
         Form {
             Section {
                 TextField("Bundle ID", text: $bundleID)
-                    .textInputAutocapitalization(.never)
+                    .noAutocapitalization()
                     .autocorrectionDisabled()
                     .onChange(of: bundleID) { _, value in CloudGear.bundleID = value }
                 Button {
@@ -62,7 +66,7 @@ struct CloudSettingsView: View {
             Section {
                 TextField("e.g. cloudgear://open?url={gfn}", text: $pattern)
                     .keyboardType(.URL)
-                    .textInputAutocapitalization(.never)
+                    .noAutocapitalization()
                     .autocorrectionDisabled()
                     .onChange(of: pattern) { _, value in CloudGear.linkPattern = value }
                 if let game = sampleGame, let url = CloudGear.patternURL(for: game) {
@@ -148,7 +152,7 @@ struct CloudSettingsView: View {
             Section {
                 TextField("Any link, e.g. cloudgear://…", text: $tryLink)
                     .keyboardType(.URL)
-                    .textInputAutocapitalization(.never)
+                    .noAutocapitalization()
                     .autocorrectionDisabled()
                 Button {
                     let trimmed = tryLink.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -171,7 +175,7 @@ struct CloudSettingsView: View {
             }
         }
         .navigationTitle("Cloud")
-        .navigationBarTitleDisplayMode(.inline)
+        .inlineNavigationTitle()
         .onAppear {
             if testName.isEmpty {
                 let first = cloudGames.first(where: { CloudGear.isGameLinkID($0.cloudGameID) }) ?? cloudGames.first
@@ -195,7 +199,7 @@ struct CloudSettingsView: View {
                 }
             }
             TextField("Game name", text: $testName)
-                .textInputAutocapitalization(.words)
+                .wordAutocapitalization()
             if testVariants.isEmpty {
                 TextField("Store copy ID (cmsId)", text: $testStoreID)
                     .keyboardType(.numberPad)
@@ -215,7 +219,7 @@ struct CloudSettingsView: View {
             HStack {
                 TextField("GeForce NOW game link", text: $testLink)
                     .keyboardType(.URL)
-                    .textInputAutocapitalization(.never)
+                    .noAutocapitalization()
                     .autocorrectionDisabled()
                 Button("Paste") {
                     if let text = UIPasteboard.general.url?.absoluteString ?? UIPasteboard.general.string {

@@ -47,7 +47,7 @@ struct StoreSettingsView: View {
 
             Section {
                 TextField("SteamID or profile name", text: $steamID)
-                    .textInputAutocapitalization(.never)
+                    .noAutocapitalization()
                     .autocorrectionDisabled()
                     .onChange(of: steamID) { _, value in StoreSettings.steamID = value }
                 SecureField("Steam Web API key", text: $steamKey)
@@ -107,6 +107,6 @@ struct StoreSettingsView: View {
             }
         }
         .navigationTitle("Store")
-        .navigationBarTitleDisplayMode(.inline)
+        .inlineNavigationTitle()
     }
 }

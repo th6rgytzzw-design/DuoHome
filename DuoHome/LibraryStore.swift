@@ -1,6 +1,10 @@
 import Combine
 import SwiftUI
+#if canImport(UIKit)
 import UIKit
+#else
+import AppKit
+#endif
 
 /// Keeps the library on disk: Documents/library.json plus Documents/Art for each tile's art
 /// (<id>.jpg tile art, <id>-box.jpg, <id>-hero.jpg and <id>-logo.png).
@@ -12,7 +16,7 @@ final class LibraryStore: ObservableObject {
     private var artCache: [String: UIImage] = [:]
 
     init() {
-        let docs = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
+        let docs = AppFolders.library
         fileURL = docs.appendingPathComponent("library.json")
         artDirectory = docs.appendingPathComponent("Art", isDirectory: true)
         try? FileManager.default.createDirectory(at: artDirectory, withIntermediateDirectories: true)

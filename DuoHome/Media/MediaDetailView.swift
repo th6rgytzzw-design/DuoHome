@@ -1,5 +1,9 @@
 import SwiftUI
+#if canImport(UIKit)
 import UIKit
+#else
+import AppKit
+#endif
 
 /// Where the controller is on a movie or show page.
 enum DetailFocus: Hashable {

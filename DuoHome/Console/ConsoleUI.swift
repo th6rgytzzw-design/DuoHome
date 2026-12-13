@@ -1,6 +1,10 @@
 import GameController
 import SwiftUI
+#if canImport(UIKit)
 import UIKit
+#else
+import AppKit
+#endif
 
 // Phase 15: the console look's shared parts. One header row, cards with art in them, side
 // panels, tiles with their names on the art, shortcut tiles and a plain hint line. Colors,

@@ -1,5 +1,9 @@
 import SwiftUI
+#if canImport(UIKit)
 import UIKit
+#else
+import AppKit
+#endif
 
 /// Pick a tile's art from SteamGridDB: find the game, then choose its square tile, box art,
 /// banner and logo from everything SteamGridDB has.
@@ -112,7 +116,7 @@ struct ArtworkPickerView: View {
             }
         }
         .navigationTitle("Artwork")
-        .navigationBarTitleDisplayMode(.inline)
+        .inlineNavigationTitle()
         .task {
             if gameID != nil {
                 await loadPictures()
