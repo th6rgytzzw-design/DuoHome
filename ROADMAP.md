@@ -968,7 +968,7 @@ Asked for on Dec 12, 2026, as one phase, from the ideas after Phase 13: backup a
 - **16c:** **Most played** is **R3** (or the sort button at the top right of Games) and applies to every game shelf; with it, cards show play time instead of when you last played. **This week** is the first card in Home's shortcut row once there's any play time; A opens Games sorted by Most played. A launch where DuoHome is still in front 8 seconds later doesn't start a session. Game pages show **On Steam** for Cloud games with Steam hours, in place of Times played.
 - **16d:** the mic key sits between Shift and the space bar (the space bar is a little shorter). A line above the keyboard says Listening… with the mic glowing with your voice. While listening, **L3, A or Y** stop and search, **B** cancels. It gives up after 8 seconds with nothing heard, and stops at 30 seconds. In the Browser's text boxes it only types the words (Enter could send a form). The first time, iOS may download the language for SpeechAnalyzer; if SpeechAnalyzer doesn't support the phone's language, the older recognizer is used, on-device only (it refuses rather than send audio to Apple).
 
-**What to check on the Duo:**
+**What to check on the Duo** (the test checklist sheet: https://claude.ai/artifact/C2K5U2gszMbiHoPotvU4Fv):
 
 - **Backup now:** Settings › Backup and restore › Back up now; Files' Save sheet opens; save to iCloud Drive; the file's size looks right (art and wallpapers make it a few MB or more).
 - **Keys:** turn on Include keys and passwords, set a passcode, back up again; the restore preview says "Keys and passwords: Yes, locked".
