@@ -211,6 +211,7 @@ final class ThemeStore: ObservableObject {
         } else {
             saved.insert(checked, at: 0)
         }
+        SyncLedger.shared.touch(.theme, checked.id.uuidString)
         persist()
         if checked.id == activeID { refreshLook() }
     }
@@ -226,6 +227,7 @@ final class ThemeStore: ObservableObject {
         if isTrying && activeID == id { revert() }
         saved.removeAll { $0.id == id }
         try? FileManager.default.removeItem(at: Self.pictureFile(for: id))
+        SyncLedger.shared.remove(.theme, id.uuidString)
         persist()
         if activeID == id { setActive(ThemeSpec.defaultID) }
     }

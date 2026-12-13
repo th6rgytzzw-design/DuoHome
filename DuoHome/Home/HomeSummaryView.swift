@@ -18,6 +18,7 @@ struct HomeSummaryView: View {
     @Environment(\.scenePhase) private var scenePhase
     @ObservedObject private var friends = SteamFriends.shared
     @ObservedObject private var downloads = Downloads.shared
+    @ObservedObject private var playTime = PlayTime.shared
 
     /// 0: the Continue row, 1: the shortcuts.
     @State private var focusedRow = 0
@@ -376,14 +377,21 @@ struct HomeSummaryView: View {
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: layout.gap) {
                 ForEach(Array(shortcuts.enumerated()), id: \.element) { index, shortcut in
-                    ShortcutTile(title: shortcutTitle(shortcut), symbol: shortcut.symbol, tint: shortcut.tint,
-                                 focused: focusedRow == 1 && index == shortcutIndex,
-                                 width: layout.tileWidth)
-                        .onTapGesture {
-                            focusedRow = 1
-                            shortcutIndex = index
-                            open(shortcut)
+                    Group {
+                        if shortcut == .thisWeek {
+                            ThisWeekTile(week: thisWeek, focused: focusedRow == 1 && index == shortcutIndex,
+                                         width: layout.tileWidth * 1.9)
+                        } else {
+                            ShortcutTile(title: shortcutTitle(shortcut), symbol: shortcut.symbol, tint: shortcut.tint,
+                                         focused: focusedRow == 1 && index == shortcutIndex,
+                                         width: layout.tileWidth)
                         }
+                    }
+                    .onTapGesture {
+                        focusedRow = 1
+                        shortcutIndex = index
+                        open(shortcut)
+                    }
                 }
             }
             .padding(.horizontal, layout.margin)
@@ -551,6 +559,13 @@ struct HomeSummaryView: View {
         }
     }
 
+    /// This week's play time and the three most played (Phase 16c).
+    private var thisWeek: (total: TimeInterval, names: [String]) {
+        let week = playTime.week()
+        let names = week.top.compactMap { entry in store.items.first { $0.id == entry.tileID }?.name }
+        return (week.total, Array(names.prefix(3)))
+    }
+
     private func shortcutTitle(_ shortcut: HomeShortcut) -> String {
         switch shortcut {
         case .music: return music.recent.first?.name ?? "Music"
@@ -696,6 +711,11 @@ struct HomeSummaryView: View {
             nav.showSettings = true
         case .store:
             go(to: .store)
+        case .thisWeek:
+            // Games, all of them, most played first.
+            UserDefaults.standard.set(GamesSort.mostPlayed.rawValue, forKey: GamesSort.storageKey)
+            nav.gamesShelfRequest = .all
+            go(to: .games)
         }
     }
 
@@ -745,11 +765,17 @@ enum HomeEntry: Identifiable {
 /// Home's shortcut row.
 enum HomeShortcut: CaseIterable, Hashable {
     case music, liveTV, downloads, discord, settings, store
+    /// This week's play time (Phase 16c), first once anything has been played.
+    case thisWeek
 
-    static var all: [HomeShortcut] { allCases }
+    static var all: [HomeShortcut] {
+        let rest: [HomeShortcut] = [.music, .liveTV, .downloads, .discord, .settings, .store]
+        return PlayTime.shared.hasAnySessions ? [.thisWeek] + rest : rest
+    }
 
     var title: String {
         switch self {
+        case .thisWeek: return "This week"
         case .music: return "Music"
         case .liveTV: return "Live TV"
         case .downloads: return "Downloads"
@@ -761,6 +787,7 @@ enum HomeShortcut: CaseIterable, Hashable {
 
     var symbol: String {
         switch self {
+        case .thisWeek: return "chart.bar.fill"
         case .music: return "music.note"
         case .liveTV: return "dot.radiowaves.left.and.right"
         case .downloads: return "arrow.down"
@@ -772,6 +799,7 @@ enum HomeShortcut: CaseIterable, Hashable {
 
     var tint: Color {
         switch self {
+        case .thisWeek: return Color(red: 0.55, green: 0.36, blue: 0.9)
         case .music: return Color(red: 0.91, green: 0.23, blue: 0.32)
         case .liveTV: return Color(red: 0.2, green: 0.42, blue: 0.87)
         case .downloads: return Color(red: 0.16, green: 0.66, blue: 0.36)
@@ -779,6 +807,44 @@ enum HomeShortcut: CaseIterable, Hashable {
         case .settings: return Color(red: 0.45, green: 0.47, blue: 0.52)
         case .store: return Color(red: 0.95, green: 0.5, blue: 0.15)
         }
+    }
+}
+
+// MARK: - This week
+
+/// Home's This week card: hours played this week and the top three.
+private struct ThisWeekTile: View {
+    let week: (total: TimeInterval, names: [String])
+    var focused = false
+    var width: CGFloat
+
+    var body: some View {
+        HStack(spacing: 12) {
+            Image(systemName: "chart.bar.fill")
+                .font(.themed(size: 15, weight: .semibold))
+                .foregroundStyle(.white)
+                .frame(width: 32, height: 32)
+                .background {
+                    RoundedRectangle(cornerRadius: Theme.radius(8), style: .continuous)
+                        .fill(HomeShortcut.thisWeek.tint)
+                }
+            VStack(alignment: .leading, spacing: 1) {
+                Text(week.total > 0 ? "This week · \(PlayTimeFormat.short(week.total))" : "This week · nothing yet")
+                    .font(.themed(size: 15, weight: .semibold))
+                    .lineLimit(1)
+                Text(week.names.isEmpty ? "Most played shows here" : week.names.joined(separator: " · "))
+                    .font(.themed(size: 12, weight: .medium))
+                    .foregroundStyle(Theme.text.opacity(0.7))
+                    .lineLimit(1)
+            }
+            .minimumScaleFactor(0.8)
+            Spacer(minLength: 0)
+        }
+        .padding(.horizontal, 12)
+        .frame(width: width, height: 54)
+        .foregroundStyle(Theme.text)
+        .glassEffect(Theme.glass, in: .rect(cornerRadius: Theme.radius(16)))
+        .consoleFocus(focused, radius: 16)
     }
 }
 

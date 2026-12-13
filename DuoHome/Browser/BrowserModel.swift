@@ -153,7 +153,12 @@ final class BrowserModel: NSObject, ObservableObject, WKNavigationDelegate, WKUI
     @Published private(set) var currentIndex = 0
     @Published var overlay: BrowserOverlay?
 
-    @Published var bookmarks: [BrowserBookmark] { didSet { saveBookmarks() } }
+    @Published var bookmarks: [BrowserBookmark] {
+        didSet {
+            SyncLedger.shared.record(.bookmark, from: oldValue, to: bookmarks)
+            saveBookmarks()
+        }
+    }
     @Published var homePage: String { didSet { UserDefaults.standard.set(homePage, forKey: Keys.home) } }
     @Published var searchEngine: SearchEngine { didSet { UserDefaults.standard.set(searchEngine.rawValue, forKey: Keys.search) } }
     @Published var desktopByDefault: Bool { didSet { UserDefaults.standard.set(desktopByDefault, forKey: Keys.desktop) } }

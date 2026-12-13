@@ -3,12 +3,16 @@ import UIKit
 
 /// The Games section (Phase 15): the shelves in one pill bar (All Games, Native, Cloud, Switch,
 /// PS2, Wii, GameCube; L1/R1 move between them), a grid of box art, and the selected game's panel.
-/// A plays, X opens the game's page (Manage is there), Y adds.
+/// A plays, X opens the game's page (Manage is there), Y adds, R3 sorts (Recently played or
+/// Most played, Phase 16c).
 struct LauncherSection: View {
     @EnvironmentObject private var store: LibraryStore
     @EnvironmentObject private var controller: ControllerInput
     @EnvironmentObject private var nav: NavState
     @Environment(\.scenePhase) private var scenePhase
+    @AppStorage(GamesSort.storageKey) private var sortRaw = GamesSort.recent.rawValue
+    @ObservedObject private var playTime = PlayTime.shared
+    @ObservedObject private var steam = SteamLibrary.shared
 
     @State private var shelfIndex = 0
     @State private var selectedID: UUID?
@@ -22,7 +26,8 @@ struct LauncherSection: View {
     private var shelf: Shelf { shelves[shelfIndex] }
     /// Game shelves show big box art and when you last played; Native shows app icons.
     private var usesBoxArt: Bool { shelf != .native }
-    private var visible: [LauncherItem] { store.items(in: shelf) }
+    private var sort: GamesSort { GamesSort(rawValue: sortRaw) ?? .recent }
+    private var visible: [LauncherItem] { store.items(in: shelf, sort: sort) }
 
     private var selectedIndex: Int? {
         let list = visible
@@ -59,7 +64,8 @@ struct LauncherSection: View {
                 .padding(.top, 12)
                 .frame(maxHeight: .infinity, alignment: .top)
                 HintLine(hints: [("A", selectedItem?.category.isPlayable == false ? "Open" : "Play"), ("X", "Game Page"),
-                                 ("Y", "Add"), ("L1 R1", "Shelf"), ("≡", "Guide")],
+                                 ("Y", "Add"), ("L1 R1", "Shelf"), ("R3", sort == .recent ? "Most played" : "Recent"),
+                                 ("≡", "Guide")],
                          touchText: "Tap to select · tap again to play · touch and hold to manage",
                          controllerConnected: controller.controllerName != nil)
                     .frame(height: layout.hintHeight)
@@ -127,6 +133,21 @@ struct LauncherSection: View {
                     .foregroundStyle(Theme.text.opacity(0.6))
                     .fixedSize()
             }
+            Spacer(minLength: 0)
+            // The sort (Phase 16c): R3, or tap.
+            Button { toggleSort() } label: {
+                HStack(spacing: 6) {
+                    Image(systemName: "arrow.up.arrow.down")
+                    Text(sort.title)
+                    if controller.controllerName != nil { ButtonGlyph("R3").opacity(0.7) }
+                }
+                .font(.themed(size: 13, weight: .semibold))
+                .padding(.horizontal, 12)
+                .padding(.vertical, 7)
+                .glassEffect(Theme.glass.interactive(), in: .capsule)
+            }
+            .buttonStyle(.plain)
+            .fixedSize()
         }
         .foregroundStyle(Theme.text)
         .animation(.easeInOut(duration: 0.2), value: shelfIndex)
@@ -199,6 +220,10 @@ struct LauncherSection: View {
 
     private func cardLine(_ item: LauncherItem) -> String {
         let kind = item.category == .cloud ? "Cloud" : (item.console?.title ?? item.category.singular)
+        if sort == .mostPlayed {
+            let total = playTime.total(for: item.id)
+            return total > 0 ? "\(kind) · \(PlayTimeFormat.short(total))" : kind
+        }
         guard let last = item.lastLaunched else { return kind }
         return "\(kind) · \(last.formatted(.relative(presentation: .named)))"
     }
@@ -231,7 +256,13 @@ struct LauncherSection: View {
                 }
                 HStack(spacing: 8) {
                     panelFact("Last played", item.lastLaunched.map { $0.formatted(.relative(presentation: .named)) } ?? "Not yet")
-                    panelFact("Played", item.launchCount == 1 ? "Once" : "\(item.launchCount) times")
+                    panelFact("Play time", playTimeText(item))
+                }
+                if let minutes = steam.minutes(for: item) {
+                    HStack(spacing: 8) {
+                        panelFact("On Steam", PlayTimeFormat.steam(minutes: minutes))
+                        panelFact("This week", weekText(item))
+                    }
                 }
                 Spacer(minLength: 0)
                 Button { launch(item) } label: {
@@ -260,6 +291,16 @@ struct LauncherSection: View {
         } else {
             Color.clear
         }
+    }
+
+    private func playTimeText(_ item: LauncherItem) -> String {
+        let total = playTime.total(for: item.id)
+        return total > 0 ? PlayTimeFormat.short(total) : "Not yet"
+    }
+
+    private func weekText(_ item: LauncherItem) -> String {
+        let week = playTime.thisWeek(for: item.id)
+        return week > 0 ? PlayTimeFormat.short(week) : "None"
     }
 
     private func panelLine(_ item: LauncherItem) -> String {
@@ -343,8 +384,17 @@ struct LauncherSection: View {
         case .a: if let item = selectedItem { launch(item) }
         case .x: if let item = selectedItem { nav.openGamePage(item.id) }
         case .y: startAdding()
+        case .r3: toggleSort()
         default: break
         }
+    }
+
+    /// Recently played ⇄ Most played. The selected game stays selected.
+    private func toggleSort() {
+        withAnimation(.easeInOut(duration: 0.2)) {
+            sortRaw = (sort == .recent ? GamesSort.mostPlayed : .recent).rawValue
+        }
+        Haptics.tick()
     }
 
     private func tap(_ item: LauncherItem) {
@@ -385,7 +435,7 @@ struct LauncherSection: View {
     private func switchShelf(to index: Int) {
         guard index != shelfIndex, shelves.indices.contains(index) else { return }
         if let current = selectedItem?.id { shelfMemory[shelfIndex] = current }
-        let list = store.items(in: shelves[index])
+        let list = store.items(in: shelves[index], sort: sort)
         let remembered = shelfMemory[index].flatMap { id in list.contains { $0.id == id } ? id : nil }
         withAnimation(.easeInOut(duration: 0.2)) {
             shelfIndex = index

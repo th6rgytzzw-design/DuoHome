@@ -384,8 +384,10 @@ final class LiveTVStore: ObservableObject {
     func toggleFavorite(_ channel: LiveChannel) {
         if let index = favorites.firstIndex(of: channel.id) {
             favorites.remove(at: index)
+            SyncLedger.shared.remove(.liveFavorite, String(channel.id))
         } else {
             favorites.append(channel.id)
+            SyncLedger.shared.touch(.liveFavorite, String(channel.id))
         }
         Self.defaults.set(favorites, forKey: Keys.favorites)
     }
@@ -398,6 +400,7 @@ final class LiveTVStore: ObservableObject {
     }
 
     func clearFavorites() {
+        for id in favorites { SyncLedger.shared.remove(.liveFavorite, String(id)) }
         favorites = []
         Self.defaults.set(favorites, forKey: Keys.favorites)
     }
