@@ -159,7 +159,7 @@ struct LauncherItem: Identifiable, Codable, Equatable {
     /// When anything about the tile last changed (Phase 16), so the iPhone's and Mac's copies can
     /// be merged tile by tile later, newest change winning. Nil for tiles from before Phase 16.
     var modifiedAt: Date? = nil
-    /// Ways to start this tile on other devices (Phase 17: the Mac app). The fields above are
+    /// Ways to start this tile on other devices (Phase 18: the Mac app). The fields above are
     /// this iPhone's way; these ride along in backups untouched.
     var otherStarts: [TileStart] = []
 

@@ -25,7 +25,7 @@ enum BackupPaths {
     }
 }
 
-/// What goes into a backup, and what's shared with the Mac app later (Phase 17) versus kept to
+/// What goes into a backup, and what's shared with the Mac app later (Phase 18) versus kept to
 /// this device. Everything in a backup is plain JSON or an image or audio file, so a backup made
 /// on the iPhone can be read by the Mac app too.
 ///

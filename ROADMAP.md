@@ -947,7 +947,7 @@ Asked for on Dec 12, 2026, as one phase, from the ideas after Phase 13: backup a
 - That Apple Archive can write into a folder picked in Files (otherwise the archive is made inside DuoHome first, then copied there).
 - That on-device speech recognition works in a sideloaded copy. It should: unlike HomeKit, speech recognition needs no entitlement, only the permission.
 
-**Ready for sync with the Mac** (added Dec 13, 2026, for Phase 17): the backup holds the same data the iPhone and Mac apps will share, so Phase 16 builds it in a way that can be merged later. Nothing syncs yet in Phase 16.
+**Ready for sync with the Mac** (added Dec 13, 2026, for the sync phase, now Phase 18): the backup holds the same data the iPhone and Mac apps will share, so Phase 16 builds it in a way that can be merged later. Nothing syncs yet in Phase 16.
 
 - **Every item has an ID and a last-changed time** (tiles, watch progress, favorites, Wishlist games, bookmarks, themes), so two devices' copies can later be merged item by item, newest change winning.
 - **Shared and device-only data are kept apart** in the backup. Device-only: downloads, caches, the Duo's layout, Shortcuts and CloudGear settings, and anything about this phone's permissions.
@@ -983,9 +983,61 @@ Asked for on Dec 12, 2026, as one phase, from the ideas after Phase 13: backup a
 - **Voice search off:** Settings › Voice search off hides the mic key and L3 does nothing.
 - **Nothing else broke:** Games shelves, Home, Watch, Live TV, the Store and the Browser as before.
 
-## Phase 17: iPhone and Mac in sync (planned, after Phase 16 and the Mac 1 test)
+## Phase 17: Outer display and external displays (planned, next; mockups waiting for approval)
 
-Asked for on Dec 13, 2026: make the iPhone and Mac apps work seamlessly together, shared saves included. Apple's own sync (iCloud and CloudKit) and Handoff need both apps signed by the same paid Apple developer account. Sideloaded and ad-hoc signed copies don't have one (the same reason HomeKit doesn't work), so DuoHome syncs through a folder in iCloud Drive instead. The Mac app is built in its own phases (Mac 1 is PR #14, waiting for a test on the Mac). This phase needs both devices to test.
+Asked for on Dec 15, 2026: a separate layout for the iPhone Duo's outer display, and DuoHome on an external display: the TV (through the dock) or the XREAL One Pro glasses. Chosen the same day:
+
+- The outer display gets **the full app in a compact layout**, not a separate quick launcher.
+- While DuoHome is on a TV or the glasses, **the iPhone's own screen goes nearly black**.
+- **Built on top of Phase 16** (branch `phase-17` from `phase-16`, since Phase 16 isn't tested yet), so iPhone and Mac sync moves to Phase 18.
+- **Mockups first:** https://claude.ai/artifact/AQ9HGMgUfF7TvNSQZt9juM (outer display Home and Games in landscape, Home in portrait, the TV and glasses Home at 1920×1080, and the iPhone while DuoHome is on the TV). Waiting for approval.
+
+**How the iPhone Duo's displays work** (from Apple's iPhone Duo guidance):
+
+- **Outer display:** 5.4-inch, 1398×2034, compact width like other iPhones (compact both ways in landscape). iOS puts tab bars on the side there, and the camera sits in a corner.
+- **Inner display:** 7.6-inch, 1878×2670, regular both ways. It doesn't follow an app's supported orientations.
+- **Folding and unfolding is a resize, not a relaunch:** the app keeps running and keeps its state. So DuoHome picks its layout from the size it's given (and the size class), never from the device or the orientation.
+
+**17a Outer display: the compact layout**
+
+- When DuoHome's window is the outer display's size, every tab switches to a compact layout; unfolding switches back. The tab, shelf, selection and anything open stay as they were.
+- **Tabs move to a rail on the leading side** (icons with short names, your profile at the bottom), under the camera, as iOS does on the outer display. The controller, battery and time sit at the top right, the tab's name at the top left.
+- **Home:** a shorter hero card (friends become a "3 friends playing" chip on it), the Continue row with smaller tiles, and the shortcuts as one row of chips (two columns in portrait). No side panel.
+- **Games:** five box arts across (two or three in portrait), the shelf pills and the sort at the top, and the selected game in a strip along the bottom (art, last played, play time, Play and Game Page) in place of the side panel.
+- **Watch, Music, Store and the Browser:** the same rail; hero cards and side panels shrink the same way (Live Now and Recently Played become a row), and Show all grids, search and pages use fewer columns. The Guide gets narrower and the controller keyboard's keys smaller.
+- **Hint lines** get fewer, shorter hints.
+- **Settings › Display:** Outer display: Compact layout (to start) or Same as the inner display.
+
+**17b External displays: a TV and the XREAL One Pro**
+
+- **Connect a display** (a TV over HDMI through the dock, the XREAL One Pro over USB-C, or AirPlay to the Apple TV): while DuoHome is in front, it shows its own screen there at the display's resolution (1920×1080 at up to 120 Hz on the glasses, up to 4K on a TV), not a mirrored copy of the phone with bars.
+- **A TV layout:** the console layout at 16:9 with bigger type, tiles and focus ring for the distance, and a safe margin for TVs that crop the edges. Settings › Display has the margin and a size (Standard or Larger).
+- **The controller drives it** (a display can't be touched). Movies, shows, Live TV (the quad box too) and Music's Now Playing fill the display. Sound goes where iOS sends it: the TV, the glasses' speakers or AirPods.
+- **The iPhone goes nearly black:** one line ("DuoHome is on LG TV", then the controller, the iPhone's battery and the time) and "Tap to show DuoHome here instead". Black pixels are off on OLED, so it saves battery and heat. The phone doesn't auto-lock while DuoHome is on a display.
+- **Unplugging** brings DuoHome back to the phone, where you were.
+- **Opening a game:** iOS gives the display to whatever is in front. A game or app that supports external displays uses it its own way; anything else is mirrored at the phone's shape, with bars. DuoHome takes the display back when you come back.
+- **Settings › Display** shows what's connected (name, resolution, refresh rate), with Use the display for DuoHome (on) and Phone while on a display: Nearly black or Mirror.
+
+**How it works**
+
+- **iOS 27 needs a scene accessory:** an app's own content goes to a connected display only after it registers one (`UISceneAccessory`, external noninteractive) from a view controller; before iOS 27 the system connected the display's scene by itself. DuoHome is built with Xcode 26 (the iOS 26.5 SDK) and marked as built with iOS 27.1 so it fills the Duo, so that call isn't in its SDK. It's made through the Objective-C runtime when the class is there, with the older scene setup kept as the fallback. If GitHub's Xcode 27 machines are available when this is built, the build moves to them and calls it directly.
+- **One app, two windows:** the display's scene gets a window with the same DuoHome screen (the same library, settings and players). The phone's window switches to the nearly-black screen, so only one copy of DuoHome's screen answers the controller.
+- **One place decides the layout:** inner, outer or TV comes from the window's size and size class, in `ConsoleLayout` plus a display kind every tab reads.
+
+**To check when building:**
+
+- That the scene accessory call works through the runtime in a build from the iOS 26.5 SDK marked as 27.1 (if not, iOS just mirrors).
+- That the XREAL One Pro shows up as 1920×1080 at 120 Hz on the Duo, and what it reports in its ultrawide mode.
+- What CloudGear and RewindBox do with a connected display: use it, or mirror.
+- That closing the Duo while DuoHome is on a display keeps it there.
+- That the dock passes video through to the Duo.
+- That the compact layout switches when the Duo closes and opens, and not at other times.
+
+**Later ideas:** an ultrawide layout for the glasses (32:9), if they offer that mode to the iPhone.
+
+## Phase 18: iPhone and Mac in sync (planned, after Phase 17 and the Mac 1 test)
+
+Asked for on Dec 13, 2026 (as Phase 17; it became Phase 18 on Dec 15, when the outer display and external displays phase went first): make the iPhone and Mac apps work seamlessly together, shared saves included. Apple's own sync (iCloud and CloudKit) and Handoff need both apps signed by the same paid Apple developer account. Sideloaded and ad-hoc signed copies don't have one (the same reason HomeKit doesn't work), so DuoHome syncs through a folder in iCloud Drive instead. The Mac app is built in its own phases (Mac 1 is PR #14, waiting for a test on the Mac). This phase needs both devices to test.
 
 **A shared DuoHome folder in iCloud Drive**
 
