@@ -52,7 +52,10 @@ final class StoreProductSheet: NSObject, ObservableObject, SKStoreProductViewCon
     }
 
     private static func topViewController() -> UIViewController? {
-        let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
+        // The iPhone's own window, never a TV's (Phase 17b): Apple's sheet needs touch.
+        let scenes = UIApplication.shared.connectedScenes
+            .compactMap { $0 as? UIWindowScene }
+            .filter { $0.session.role == .windowApplication }
         let scene = scenes.first { $0.activationState == .foregroundActive } ?? scenes.first
         let window = scene?.windows.first { $0.isKeyWindow } ?? scene?.windows.first
         var top = window?.rootViewController

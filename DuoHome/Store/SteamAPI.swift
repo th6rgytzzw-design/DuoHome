@@ -256,6 +256,33 @@ enum SteamAPI {
         return Set(games.compactMap { $0["appid"] as? Int })
     }
 
+    /// One game on your Steam account, with its name and your hours (Phase 16b).
+    struct OwnedGame: Codable, Hashable {
+        var appID: Int
+        var name: String
+        /// `playtime_forever`: minutes played on Steam anywhere (PC included).
+        var minutes: Int
+        var lastPlayed: Date?
+    }
+
+    /// Every game on a Steam account, with names and play time. Nil if Steam said no (wrong key
+    /// or ID, or game details set to private).
+    static func ownedGamesDetailed(steamID: String, key: String) async -> [OwnedGame]? {
+        guard !key.isEmpty, let resolved = await resolveSteamID(steamID, key: key),
+              let url = URL(string: "https://api.steampowered.com/IPlayerService/GetOwnedGames/v1/?key=\(encode(key))&steamid=\(resolved)&include_appinfo=1&include_played_free_games=1&format=json"),
+              let data = await get(url),
+              let root = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+              let response = root["response"] as? [String: Any] else { return nil }
+        let games = response["games"] as? [[String: Any]] ?? []
+        return games.compactMap { game in
+            guard let appID = game["appid"] as? Int else { return nil }
+            let name = (game["name"] as? String) ?? "App \(appID)"
+            let minutes = game["playtime_forever"] as? Int ?? 0
+            let last = (game["rtime_last_played"] as? Int).flatMap { $0 > 0 ? Date(timeIntervalSince1970: TimeInterval($0)) : nil }
+            return OwnedGame(appID: appID, name: name, minutes: minutes, lastPlayed: last)
+        }
+    }
+
     /// A 17-digit SteamID as is; a custom profile name is looked up.
     static func resolveSteamID(_ text: String, key: String) async -> String? {
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)

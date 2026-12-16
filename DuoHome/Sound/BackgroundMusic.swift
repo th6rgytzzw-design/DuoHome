@@ -26,11 +26,13 @@ final class BackgroundMusic: ObservableObject {
     /// app's own play state.
     enum Hush: Hashable {
         case otherAudio, video, launch, web
+        /// Voice search is listening (Phase 16d).
+        case voice
     }
 
     /// What the music is doing, for Settings › Sound.
     enum Status: Equatable {
-        case off, preparing, playing, otherAudio, video, web, game, away, muted
+        case off, preparing, playing, otherAudio, video, web, game, away, muted, voice
         case failed(String)
 
         var text: String {
@@ -44,6 +46,7 @@ final class BackgroundMusic: ObservableObject {
             case .game: return "Paused while a game is open"
             case .away: return "Paused while DuoHome is in the background"
             case .muted: return "Volume is at zero"
+            case .voice: return "Paused while voice search listens"
             case .failed(let message): return message
             }
         }
@@ -294,6 +297,7 @@ final class BackgroundMusic: ObservableObject {
         if !enabled { return .off }
         if hushes.contains(.launch) { return .game }
         if !appActive { return .away }
+        if hushes.contains(.voice) { return .voice }
         if hushes.contains(.video) { return .video }
         if hushes.contains(.web) { return .web }
         if hushes.contains(.otherAudio) { return .otherAudio }

@@ -12,6 +12,8 @@ enum GuideRow: Identifiable, Equatable {
     case recent(LauncherItem)
     case add
     case settings
+    /// Phase 17b: move DuoHome to the iPhone (on a TV) or back to the connected display.
+    case display(toPhone: Bool, name: String)
 
     var id: String {
         switch self {
@@ -23,6 +25,7 @@ enum GuideRow: Identifiable, Equatable {
         case .recent(let item): return "recent-\(item.id.uuidString)"
         case .add: return "add"
         case .settings: return "settings"
+        case .display(let toPhone, _): return toPhone ? "display-phone" : "display-tv"
         }
     }
 
@@ -36,6 +39,7 @@ enum GuideRow: Identifiable, Equatable {
         case .recent(let item): return item.name
         case .add: return "Add to library"
         case .settings: return "Settings"
+        case .display(let toPhone, let name): return toPhone ? "Show on the iPhone" : "Show on \(name)"
         }
     }
 
@@ -49,6 +53,7 @@ enum GuideRow: Identifiable, Equatable {
         case .recent(let item): return item.category.symbol
         case .add: return "plus.circle.fill"
         case .settings: return "gearshape.fill"
+        case .display(let toPhone, _): return toPhone ? "iphone" : "tv"
         }
     }
 
@@ -71,6 +76,7 @@ enum GuideRow: Identifiable, Equatable {
         case .recent: return Color(red: 0.3, green: 0.34, blue: 0.42)
         case .add: return Color(red: 0.16, green: 0.66, blue: 0.36)
         case .settings: return Color(red: 0.45, green: 0.47, blue: 0.52)
+        case .display: return Color(red: 0.2, green: 0.42, blue: 0.87)
         }
     }
 
@@ -81,7 +87,7 @@ enum GuideRow: Identifiable, Equatable {
         case .section: return "Go to"
         case .discord, .discordApp: return "Social"
         case .recent: return "Recently played"
-        case .add, .settings: return "DuoHome"
+        case .add, .settings, .display: return "DuoHome"
         }
     }
 }

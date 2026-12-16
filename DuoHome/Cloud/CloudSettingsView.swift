@@ -6,6 +6,7 @@ import UIKit
 struct CloudSettingsView: View {
     @EnvironmentObject private var store: LibraryStore
     @ObservedObject private var catalog = GFNCatalog.shared
+    @ObservedObject private var steam = SteamLibrary.shared
 
     @State private var bundleID = CloudGear.bundleID
     @State private var pattern = CloudGear.linkPattern
@@ -41,8 +42,40 @@ struct CloudSettingsView: View {
         catalog.game(named: testName)?.variants ?? []
     }
 
+    private var steamStatus: String {
+        switch steam.status {
+        case .notSetUp: return "Add your Steam account in Settings › Store"
+        case .loading: return "Looking…"
+        case .failed: return "Steam didn't answer"
+        case .idle, .ready:
+            guard !steam.games.isEmpty else { return "Not looked at yet" }
+            let onCloud = steam.candidates(in: store)
+            let added = onCloud.filter(\.added).count
+            return onCloud.isEmpty ? "\(steam.games.count) games" : "\(onCloud.count) on GeForce NOW · \(added) in Cloud"
+        }
+    }
+
     var body: some View {
         Form {
+            Section {
+                Button {
+                    steam.openRequests.send()
+                } label: {
+                    Label("Add your Steam library…", systemImage: "square.stack.3d.down.right")
+                }
+                .disabled(!StoreSettings.hasSteamAccount)
+                LabeledContent("Your Steam games", value: steamStatus)
+                Toggle("Keep it in sync", isOn: $steam.keepInSync)
+                    .disabled(!StoreSettings.hasSteamAccount)
+                if let fetched = steam.fetchedAt {
+                    LabeledContent("Last looked", value: fetched.formatted(.relative(presentation: .named)))
+                }
+            } header: {
+                Text("Your Steam library")
+            } footer: {
+                Text("Every game you own on Steam that's on GeForce NOW, added to Games › Cloud in one go on its Steam copy, so it starts in one press (art from SteamGridDB fills in afterwards). With Keep it in sync on, games you buy later are added once a day, with a message. Cloud games also show your Steam hours, which count PC play too. Uses the SteamID and key in Settings › Store.")
+            }
+
             Section {
                 TextField("Bundle ID", text: $bundleID)
                     .textInputAutocapitalization(.never)
