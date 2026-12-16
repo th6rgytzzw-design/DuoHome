@@ -983,14 +983,14 @@ Asked for on Dec 12, 2026, as one phase, from the ideas after Phase 13: backup a
 - **Voice search off:** Settings › Voice search off hides the mic key and L3 does nothing.
 - **Nothing else broke:** Games shelves, Home, Watch, Live TV, the Store and the Browser as before.
 
-## Phase 17: Outer display and external displays (planned, next; mockups waiting for approval)
+## Phase 17: Outer display and external displays 🔨 Built (Dec 15, 2026), waiting for a test on the Duo
 
 Asked for on Dec 15, 2026: a separate layout for the iPhone Duo's outer display, and DuoHome on an external display: the TV (through the dock) or the XREAL One Pro glasses. Chosen the same day:
 
 - The outer display gets **the full app in a compact layout**, not a separate quick launcher.
 - While DuoHome is on a TV or the glasses, **the iPhone's own screen goes nearly black**.
 - **Built on top of Phase 16** (branch `phase-17` from `phase-16`, since Phase 16 isn't tested yet), so iPhone and Mac sync moves to Phase 18.
-- **Mockups first:** https://claude.ai/artifact/AQ9HGMgUfF7TvNSQZt9juM (outer display Home and Games in landscape, Home in portrait, the TV and glasses Home at 1920×1080, and the iPhone while DuoHome is on the TV). Waiting for approval.
+- **Mockups first:** https://claude.ai/artifact/AQ9HGMgUfF7TvNSQZt9juM (outer display Home and Games in landscape, Home in portrait, the TV and glasses Home at 1920×1080, and the iPhone while DuoHome is on the TV). Approved on Dec 15, 2026.
 
 **How the iPhone Duo's displays work** (from Apple's iPhone Duo guidance):
 
@@ -1024,14 +1024,46 @@ Asked for on Dec 15, 2026: a separate layout for the iPhone Duo's outer display,
 - **One app, two windows:** the display's scene gets a window with the same DuoHome screen (the same library, settings and players). The phone's window switches to the nearly-black screen, so only one copy of DuoHome's screen answers the controller.
 - **One place decides the layout:** inner, outer or TV comes from the window's size and size class, in `ConsoleLayout` plus a display kind every tab reads.
 
-**To check when building:**
+**How it went:** 17a and 17b were built on the `phase-17` branch (from `phase-16`) on Dec 15, 2026, and built on GitHub Actions on the first try, with no new warnings. PR to `main`, stacked on Phase 16 (merge Phase 16 first), not merged until it's tested on the Duo.
+
+**What changed while building:**
+
+- **Outer display detection:** compact width or compact height (the size classes), so it follows the fold, never the device or orientation. RootView keeps one structure for both layouts (the rail and the header are optional parts of it), so folding keeps the tab's own state too: the Games shelf, the selected tile, Home's row.
+- **Outer display, tab by tab:** Home's hero shows "N friends online" when there's no side panel (inner portrait gets it too); Home's shortcuts are chips with This week as "This week · 6 h"; in portrait ↑/↓ move between the chips' rows. Games shows five box arts (six icons on Native) and three in portrait, with the strip's Game Page button dropping first when it's tight. Watch and the Store drop the side panel and use their short hero; Music stacks Now Playing over the shelves (as in portrait). The Guide is narrower. Hint lines drop L2/R2 (the rail shows the tabs) and keep at most five (the first four and the Guide), at a smaller size, and touch hints keep their first part.
+- **Mirror** isn't a second "Phone while on a display" choice: **Use the display for DuoHome** off is the mirror, since a live copy of DuoHome on the iPhone as well would answer the controller twice.
+- **Screens that need touch** (Settings, Manage, Discord, Apple's App Store sheet) open on the iPhone while DuoHome is on a display; B still closes them. Discord opens as a sheet there (a full-screen cover would take the iPhone's main screen away, and iOS gives the display back to mirroring while it's gone).
+- **Moving DuoHome between the iPhone and the display:** tap the iPhone, or the Guide's **Show on the iPhone** (on the display) and **Show on LG TV** (on the iPhone), or Settings › Display. While it's on the iPhone the display shows a card saying so. It's handed over one side at a time (the window giving it up first, the other a fifth of a second later), so the Browser's page and Live TV's video are never in two windows at once.
+- **The TV layout** is the inner display's console layout on a 16:9 screen 720 points tall (600 with Larger), scaled up to the display and drawn at its pixel density, so text should stay sharp. The edge margin is safe area, so backdrops and video still reach the edges. Movie pages and the player are drawn inside that screen on a TV (a full-screen cover would come up at the display's raw size). The header shows a "LG TV · 4K" chip and labels the battery as the iPhone's. With no controller, the hint line says to connect one.
+- **The display's name** comes from where the sound goes (HDMI TVs report their own name, AirPlay the Apple TV's), "your display" otherwise.
+- **The jobs that run once at launch** (automatic backup, the Steam library check, Wishlist prices, the Watch scan, Letterboxd, Downloads, HomeKit for movie mode) and the app-wide hooks moved from RootView to the iPhone window's root, so moving DuoHome to a display and back doesn't run them again. The shared stores are made once (`AppObjects`) instead of belonging to the iPhone's window.
+- **iOS 27's scene accessory** is registered from the iPhone window's root view controller through the Objective-C runtime (`UISceneAccessory` `externalNonInteractiveSceneAccessoryWithConfiguration:`, then `registerSceneAccessory:`), with DuoHome's scene delegate set in code. On iOS 26 the AppDelegate hands the display's scene to the same delegate.
+- **Display settings stay on this device** in a backup.
+
+**Still to check on the Duo** (nothing here can be tried without the hardware):
 
 - That the scene accessory call works through the runtime in a build from the iOS 26.5 SDK marked as 27.1 (if not, iOS just mirrors).
 - That the XREAL One Pro shows up as 1920×1080 at 120 Hz on the Duo, and what it reports in its ultrawide mode.
 - What CloudGear and RewindBox do with a connected display: use it, or mirror.
 - That closing the Duo while DuoHome is on a display keeps it there.
 - That the dock passes video through to the Duo.
-- That the compact layout switches when the Duo closes and opens, and not at other times.
+- That the compact layout switches when the Duo closes and opens, and not at other times (if the inner display ever reports a compact size class, set Outer display to Same as the inner display and say so).
+- That text on the TV is sharp. The Browser's page and VLC video are drawn at DuoHome's layout size and scaled, so they may look a little soft on the TV.
+
+**Known limits:** plugging in a display mid-movie closes the player on the iPhone and opens the movie's page on the display, picking up from the last saved spot. The display can't be touched, so with no controller there's nothing to do there but tap the iPhone.
+
+**What to check on the Duo** (the test checklist sheet: https://claude.ai/artifact/Lo7KMJCvD5pY5Sv2WXhZX2):
+
+- **Outer display:** close the Duo on Home: the rail is on the leading side clear of the camera, the tab's name and status are along the top, the hero is shorter, the shortcuts are chips; open it again: the regular layout, same tab and selection.
+- **Outer display tabs:** Games (five across, the strip with Play and Game Page, the same shelf after folding), Watch, Music, the Store and the Browser all fit; the Guide is narrower; hint lines are shorter; in portrait Home's shortcuts are two columns and ↑/↓ move through them.
+- **Same as the inner display:** Settings › Display › Outer display › Same as the inner display gives the regular layout on the outer display.
+- **TV:** plug the dock into the TV: DuoHome fills it (no bars), the header says the TV's name and resolution, the iPhone says DuoHome is on the TV and doesn't lock; the controller drives everything; a movie, Live TV (and the quad box) and Music's Now Playing play on the TV with sound there.
+- **Touch screens:** open Settings from the Guide on the TV: it opens on the iPhone, B closes it; the same for Manage (Games › X › Manage) and Discord.
+- **Moving it:** tap the iPhone: DuoHome comes back to it and the TV says so; the Guide's Show on the TV sends it back; the TV's Guide › Show on the iPhone; unplug: back on the iPhone where you were.
+- **A game:** open a game from the TV; see what the TV shows; come back to DuoHome: it's on the TV again.
+- **XREAL One Pro:** the same on the glasses; Settings › Display shows what they report; set Edge margin to None.
+- **Size and margin:** Larger makes everything bigger; Edge margin None, Small and Large move things in from the edges.
+- **Use the display for DuoHome off:** the TV mirrors the iPhone; on again: DuoHome's own screen comes back.
+- **Nothing else broke:** the inner display looks as before, in landscape and portrait.
 
 **Later ideas:** an ultrawide layout for the glasses (32:9), if they offer that mode to the iPhone.
 

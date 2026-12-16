@@ -330,6 +330,18 @@ DuoHome looks like a game console's home screen (Phase 15): deep navy, frosted g
 - **Light and Dark:** Light, Dark or Match System. Themes made for only Dark or only Light keep DuoHome in that appearance while they're on. Videos always play on black.
 - **Wallpaper:** pick one of six built-in abstract wallpapers (Graphite, Silk, Contours, Dunes, Dots, Rays) or a photo from Photos, then set **Blur** and **Dim**. Use one wallpaper for everything, or one per tab. It shows behind Home and Games when there's no cover art, behind Music when nothing is playing, behind Watch until a title's art loads, and around the Browser.
 
+## Outer display, TV and glasses
+
+**The outer display** (Phase 17): close the Duo and DuoHome switches to a compact layout made for the 5.4-inch screen. The tabs move to a glass rail on the leading side, under the camera (icons with their names, your avatar at the bottom for the Guide), with the tab's name and the controller, battery and time along the top. Hero cards are shorter, side panels fold away (friends online become a chip on Home's hero), Home's shortcuts are a row of chips (two columns in portrait), Games shows five box arts across with the selected game in a strip along the bottom (art, last played, play time, **Play** and **Game Page**), and hint lines are shorter. Folding or unfolding is a resize, so the tab, shelf and selection stay where they were. **Settings › Display, TV and glasses › Outer display** can keep the inner display's layout there instead.
+
+**A TV or the XREAL One Pro:** plug a TV into the dock (HDMI), connect the glasses over USB-C, or AirPlay to an Apple TV, and while DuoHome is in front it shows its own screen there, laid out as a 16:9 console screen and scaled up to the display (the same layout on a 1080p TV, a 4K TV or the glasses), not a mirrored copy of the phone with bars. The header says what DuoHome is on ("LG TV · 4K") and shows the iPhone's battery. The controller drives it; movies, shows, Live TV and Music fill the display, and sound goes where iOS sends it (the TV, the glasses or AirPods).
+
+- **The iPhone goes nearly black:** "DuoHome is on LG TV", the controller, the iPhone's battery and the time, in dim gray on black (OLED pixels are off, so it saves battery and heat). The iPhone doesn't auto-lock meanwhile. **Tap it** to bring DuoHome back to the phone (the display then says DuoHome is on the iPhone); the Guide's **Show on LG TV** sends it back. On the display, the Guide's **Show on the iPhone** does the same from the controller.
+- **Settings, Manage and Discord open on the iPhone,** since the display can't be touched; **B** still closes them. Apple's App Store sheet (a Store game's Get) does too.
+- **Unplugging** brings DuoHome back to the phone, where you were.
+- **Opening a game** hands the display to it: a game that supports external displays uses it its own way, anything else is mirrored at the phone's shape. DuoHome takes the display back when you return.
+- **Settings › Display, TV and glasses:** what's connected (name, resolution, refresh rate), **Use the display for DuoHome** (off mirrors the iPhone instead), **Size** (Standard, or Larger for a TV across the room) and **Edge margin** (None, Small, Large, for TVs that crop the edges; the glasses don't need one).
+
 ## Sound
 
 **Settings › Sound:**
@@ -449,6 +461,7 @@ DuoHome/
   Cloud/                     CloudGear launching, the GeForce NOW game list, your Steam library (SteamLibrary, SteamLibraryView), Settings › Cloud
   Backup/                    Backup and restore: what goes in (BackupFormat), the archive, automatic backups and restoring (BackupManager), Settings › Backup, and the change ledger for syncing later (SyncLedger)
   PlayTime/                  Play time sessions, totals, this week and the Games sort
+  Display/                   Which display DuoHome is on (inner, outer, TV), the shared stores, a TV's or the glasses' window (scene accessory, scaled 16:9 canvas), the iPhone's nearly-black screen and Settings › Display
   Store/                     The Store tab: App Store and Steam sources (AppStoreAPI, SteamAPI), StoreModel (rows, caches, controller checks, Wishlist, price drops), rows, Show all grids, search, game pages, Apple's App Store sheet, Settings › Store
   Browser/                   The Browser tab: tabs, controller cursor, page script, menus, address bar
   Components.swift           Liquid Glass header, shelves, hero details, tiles, hints, backdrop
@@ -481,6 +494,6 @@ Extras/RewindBox/            Patch that adds play links to RewindBox, with instr
 ## Ideas to vibe-code next
 
 - A grid view for big libraries, plus favorites and folders
-- A compact layout for the outer display, and DuoHome on a TV or the XREAL One Pro glasses (Phase 17 in the roadmap, planned)
+- An ultrawide (32:9) layout for the XREAL One Pro, if the glasses offer that mode to the iPhone
 - Show each tile's controller layout before you launch it
 - iPhone and Mac in sync through iCloud Drive, shared saves included (Phase 18 in the roadmap)
