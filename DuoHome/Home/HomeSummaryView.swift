@@ -17,6 +17,7 @@ struct HomeSummaryView: View {
     @EnvironmentObject private var controller: ControllerInput
     @Environment(\.scenePhase) private var scenePhase
     @ObservedObject private var friends = SteamFriends.shared
+    @Environment(\.displayKind) private var display
     @ObservedObject private var downloads = Downloads.shared
     @ObservedObject private var playTime = PlayTime.shared
 
@@ -24,6 +25,8 @@ struct HomeSummaryView: View {
     @State private var focusedRow = 0
     @State private var continueIndex = 0
     @State private var shortcutIndex = 0
+    /// The shortcuts are a two-column grid (the outer display in portrait), for ↑/↓.
+    @State private var shortcutsInGrid = false
     @State private var launchingID: UUID?
     /// The side panel's height, for how many friends fit.
     @State private var panelHeight: CGFloat = 300
@@ -34,7 +37,7 @@ struct HomeSummaryView: View {
         let focused = entries.indices.contains(clampedContinue(entries)) ? entries[clampedContinue(entries)] : nil
 
         GeometryReader { geo in
-            let layout = ConsoleLayout(size: geo.size)
+            let layout = ConsoleLayout(size: geo.size, display: display)
 
             if entries.isEmpty {
                 WelcomeCard(onGo: { go(to: $0) })
@@ -45,7 +48,7 @@ struct HomeSummaryView: View {
                     HStack(alignment: .top, spacing: layout.gap) {
                         hero(for: focused, layout: layout)
                             .frame(width: layout.heroWidth, height: layout.heroHeight)
-                        if !layout.portrait {
+                        if layout.hasSidePanel {
                             sidePanel
                                 .frame(width: layout.panelWidth, height: layout.heroHeight)
                                 .task(id: layout.heroHeight) { panelHeight = layout.heroHeight }
@@ -53,17 +56,17 @@ struct HomeSummaryView: View {
                     }
                     .padding(.horizontal, layout.margin)
 
-                    Spacer(minLength: 10)
+                    Spacer(minLength: layout.compact ? 6 : 10)
 
                     rowTitle("Continue", trailing: "\(entries.count) recent")
                         .padding(.horizontal, layout.margin)
                     continueRow(entries, layout: layout)
 
-                    Spacer(minLength: 8)
+                    Spacer(minLength: layout.compact ? 4 : 8)
 
                     shortcutRow(shortcuts, layout: layout)
 
-                    Spacer(minLength: 6)
+                    Spacer(minLength: layout.compact ? 4 : 6)
 
                     HintLine(hints: hints(for: focused),
                              touchText: "Tap to select · tap again to play or open",
@@ -71,6 +74,7 @@ struct HomeSummaryView: View {
                         .frame(height: layout.hintHeight)
                 }
                 .frame(width: geo.size.width, height: geo.size.height, alignment: .topLeading)
+                .task(id: layout.compact && layout.portrait) { shortcutsInGrid = layout.compact && layout.portrait }
             }
         }
         .onReceive(nav.sectionEvents) { handle($0, entries: entries, shortcuts: shortcuts) }
@@ -163,15 +167,25 @@ struct HomeSummaryView: View {
         } content: {
             if let entry {
                 ZStack(alignment: .bottomLeading) {
-                    if let badge = heroBadge(for: entry) {
-                        ConsoleChip(text: badge.text, symbol: badge.symbol)
-                            .padding(16)
-                            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
+                    let badge = heroBadge(for: entry)
+                    // With no side panel (the outer display, portrait), friends online are a chip.
+                    let friendsChip = !layout.hasSidePanel && badge?.symbol != "person.2.fill" && !friends.online.isEmpty
+                    if badge != nil || friendsChip {
+                        HStack(spacing: 8) {
+                            if let badge { ConsoleChip(text: badge.text, symbol: badge.symbol) }
+                            if friendsChip {
+                                let count = friends.online.count
+                                ConsoleChip(text: count == 1 ? "\(friends.online[0].name) online" : "\(count) friends online",
+                                            symbol: "person.2.fill")
+                            }
+                        }
+                        .padding(layout.compact ? 12 : 16)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
                     }
                     heroText(for: entry, layout: layout)
-                        .padding(.horizontal, 28)
-                        .padding(.top, 18)
-                        .padding(.bottom, 22)
+                        .padding(.horizontal, layout.heroPadding)
+                        .padding(.top, layout.compact ? 14 : 18)
+                        .padding(.bottom, layout.compact ? 18 : 22)
                 }
             }
         }
@@ -373,7 +387,60 @@ struct HomeSummaryView: View {
         }
     }
 
+    @ViewBuilder
     private func shortcutRow(_ shortcuts: [HomeShortcut], layout: ConsoleLayout) -> some View {
+        if layout.compact {
+            compactShortcuts(shortcuts, layout: layout)
+        } else {
+            tileShortcuts(shortcuts, layout: layout)
+        }
+    }
+
+    /// The outer display (Phase 17a): the shortcuts as chips, in one row (two columns in
+    /// portrait).
+    @ViewBuilder
+    private func compactShortcuts(_ shortcuts: [HomeShortcut], layout: ConsoleLayout) -> some View {
+        if layout.portrait {
+            LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)], spacing: 10) {
+                ForEach(Array(shortcuts.enumerated()), id: \.element) { index, shortcut in
+                    shortcutChip(shortcut, index: index, fill: true)
+                }
+            }
+            .padding(.horizontal, layout.margin)
+            .padding(.vertical, 4)
+        } else {
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 8) {
+                    ForEach(Array(shortcuts.enumerated()), id: \.element) { index, shortcut in
+                        shortcutChip(shortcut, index: index, fill: false)
+                    }
+                }
+                .padding(.horizontal, layout.margin)
+                .padding(.vertical, 6)
+            }
+            .scrollClipDisabled()
+        }
+    }
+
+    private func shortcutChip(_ shortcut: HomeShortcut, index: Int, fill: Bool) -> some View {
+        ShortcutChip(title: chipTitle(shortcut), symbol: shortcut.symbol, tint: shortcut.tint,
+                     focused: focusedRow == 1 && index == shortcutIndex, fill: fill)
+            .onTapGesture {
+                focusedRow = 1
+                shortcutIndex = index
+                open(shortcut)
+            }
+    }
+
+    private func chipTitle(_ shortcut: HomeShortcut) -> String {
+        if shortcut == .thisWeek {
+            let total = thisWeek.total
+            return total > 0 ? "This week · \(PlayTimeFormat.short(total))" : "This week"
+        }
+        return shortcutTitle(shortcut)
+    }
+
+    private func tileShortcuts(_ shortcuts: [HomeShortcut], layout: ConsoleLayout) -> some View {
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: layout.gap) {
                 ForEach(Array(shortcuts.enumerated()), id: \.element) { index, shortcut in
@@ -586,6 +653,20 @@ struct HomeSummaryView: View {
         let current = clampedContinue(entries)
         switch button {
         case .up, .down:
+            // The outer display's portrait has the shortcuts in two columns: ↑/↓ move between
+            // their rows before leaving them.
+            if focusedRow == 1 && shortcutsInGrid {
+                let next = shortcutIndex + (button == .up ? -2 : 2)
+                if shortcuts.indices.contains(next) {
+                    shortcutIndex = next
+                    Haptics.tick()
+                    return
+                }
+                if button == .down {
+                    Haptics.bump()
+                    return
+                }
+            }
             let next = focusedRow + (button == .up ? -1 : 1)
             if (0...1).contains(next) {
                 focusedRow = next
@@ -878,5 +959,40 @@ private struct WelcomeCard: View {
             Spacer(minLength: 0)
         }
         .foregroundStyle(Theme.text)
+    }
+}
+
+/// A shortcut on the outer display (Phase 17a): a small colored square and the name, in a glass
+/// chip.
+private struct ShortcutChip: View {
+    let title: String
+    let symbol: String
+    let tint: Color
+    var focused = false
+    /// Fills its grid column (portrait) instead of hugging its name.
+    var fill = false
+
+    var body: some View {
+        HStack(spacing: 8) {
+            Image(systemName: symbol)
+                .font(.system(size: 12, weight: .semibold))
+                .foregroundStyle(.white)
+                .frame(width: 24, height: 24)
+                .background(RoundedRectangle(cornerRadius: 7, style: .continuous).fill(tint.gradient))
+            Text(title)
+                .font(.themed(size: 13, weight: .medium))
+                .lineLimit(1)
+            if fill { Spacer(minLength: 0) }
+        }
+        .padding(.leading, 9)
+        .padding(.trailing, 13)
+        .frame(height: 42)
+        .frame(maxWidth: fill ? .infinity : nil, alignment: .leading)
+        .foregroundStyle(Theme.text)
+        .glassEffect(Theme.glass.interactive(), in: .rect(cornerRadius: Theme.radius(14)))
+        .consoleFocus(focused, radius: 14)
+        .contentShape(RoundedRectangle(cornerRadius: Theme.radius(14), style: .continuous))
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(.isButton)
     }
 }

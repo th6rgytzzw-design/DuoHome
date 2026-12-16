@@ -69,7 +69,7 @@ enum BackupCatalog {
     static let ownedPrefixes = [
         "profileName", "appearance", "wallpapers.", "theme.", "store.", "letterboxd.", "live.",
         "browser.", "sounds.", "bgm.", "cloud.", "smartHome.", "movieMode.", "downloads.", "media.",
-        "player.", "watch.", "games.", "voice.", "steamLibrary.", "home."
+        "player.", "watch.", "games.", "voice.", "steamLibrary.", "home.", "display."
     ]
 
     /// Never backed up: caches, state that only means something right now, and this install's
@@ -81,10 +81,10 @@ enum BackupCatalog {
     static let skippedPrefixes = ["backup."]
 
     /// Settings that belong to this device: CloudGear's setup, Smart Home and movie mode
-    /// (HomeKit), downloads, and the Browser's open tabs.
+    /// (HomeKit), downloads, the Browser's open tabs, and the displays (Phase 17).
     static let devicePrefixes = [
         "cloud.bundleID", "cloud.linkPattern", "cloud.storeOnlyFallback", "smartHome.", "movieMode.",
-        "downloads.", "browser.tabs", "browser.tabIndex"
+        "downloads.", "browser.tabs", "browser.tabIndex", "display."
     ]
 
     /// Keychain items: the TorBox password, TMDB, SteamGridDB, the Live TV password and the Steam

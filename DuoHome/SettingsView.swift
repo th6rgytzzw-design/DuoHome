@@ -97,6 +97,11 @@ struct SettingsView: View {
                     } label: {
                         Label("Sound", systemImage: "speaker.wave.2")
                     }
+                    NavigationLink {
+                        DisplaySettingsView()
+                    } label: {
+                        Label("Display, TV and glasses", systemImage: "rectangle.on.rectangle")
+                    }
                 }
 
                 Section {

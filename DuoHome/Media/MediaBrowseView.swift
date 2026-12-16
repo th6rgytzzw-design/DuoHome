@@ -20,6 +20,7 @@ struct MediaBrowseView: View {
 
     @EnvironmentObject private var media: MediaLibrary
     @EnvironmentObject private var nav: NavState
+    @Environment(\.displayKind) private var display
 
     /// The focused row, by ID, so focus stays put when rows come and go (like Continue Watching).
     @State private var focusedRowID: String?
@@ -69,6 +70,7 @@ struct MediaBrowseView: View {
             let portrait = size.height > size.width
             let heroHeight = size.height * (portrait ? 0.36 : 0.42)
             let metrics = MediaRowMetrics(size: size, portrait: portrait)
+            let compactHero = (!portrait && size.height < 460) || display == .outer
             let listHeight = max(size.height - heroHeight, metrics.rowHeight)
 
             Group {
@@ -87,25 +89,26 @@ struct MediaBrowseView: View {
                                     HeroCard {
                                         LinearGradient(colors: [Theme.raised, Theme.tileDeep], startPoint: .topTrailing, endPoint: .bottomLeading)
                                     } content: {
-                                        ShowAllHero(row: showAllRow, compact: !portrait && size.height < 460,
+                                        ShowAllHero(row: showAllRow, compact: compactHero,
                                                     onOpen: { openGrid(for: showAllRow) })
-                                            .padding(28)
+                                            .padding(display == .outer ? 20 : 28)
                                     }
                                 } else {
                                     BrowseHero(item: focused, resumeLabel: focused.flatMap { resumeLabel(for: $0) },
-                                               compact: !portrait && size.height < 460,
+                                               compact: compactHero,
                                                onPlay: { if let focused { play(focused) } },
                                                onInfo: { if let focused { openDetail(focused) } })
                                 }
                             }
                             .frame(maxWidth: .infinity, maxHeight: .infinity)
-                            if !portrait {
+                            // Not on the outer display (Phase 17a), as in portrait: Live TV is a pill away.
+                            if !portrait && display != .outer {
                                 LiveNowPanel(rowCount: SidePanel<EmptyView>.rows(forHeight: heroHeight - 10))
                                     .frame(width: min(300, max(240, size.width * 0.24)))
                             }
                         }
                         .frame(height: heroHeight - 10)
-                        .padding(.horizontal, 28)
+                        .padding(.horizontal, display == .outer ? 18 : 28)
                         .padding(.bottom, 10)
 
                         ScrollView(.vertical, showsIndicators: false) {

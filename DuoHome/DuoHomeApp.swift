@@ -4,14 +4,9 @@ import UIKit
 @main
 struct DuoHomeApp: App {
     @UIApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
-    @StateObject private var store = LibraryStore()
-    @StateObject private var controller = ControllerInput()
-    @StateObject private var discord = DiscordWeb()
-    @StateObject private var nav = NavState()
-    @StateObject private var media = MediaLibrary()
-    @StateObject private var music = MusicController()
-    @StateObject private var browser = BrowserModel()
-    @StateObject private var liveTV = LiveTVStore()
+    /// The stores are shared with a TV's window (Phase 17b), so they're made once in AppObjects
+    /// rather than owned by this window.
+    private var objects: AppObjects { AppObjects.shared }
 
     init() {
         // A restore chosen in Settings › Backup goes in now, before the library, settings and
@@ -24,33 +19,35 @@ struct DuoHomeApp: App {
 
     var body: some Scene {
         WindowGroup {
-            RootView()
-                .environmentObject(store)
-                .environmentObject(controller)
-                .environmentObject(discord)
-                .environmentObject(nav)
-                .environmentObject(media)
-                .environmentObject(music)
-                .environmentObject(browser)
-                .environmentObject(liveTV)
-                .environmentObject(liveTV.player)
-                // Light / Dark / Match System is applied to the window by RootView (see Theme.swift).
+            PhoneRoot()
+                .withAppObjects(objects)
+                // Light / Dark / Match System is applied to the windows by AppLifecycleHooks (see Theme.swift).
                 .statusBarHidden(true)
                 .persistentSystemOverlays(.hidden)
                 .onOpenURL { url in
                     // duohome:// just brings the launcher to the front (handy for Shortcuts automations).
                     // A .duotheme file opened from Files or Messages is added to the saved themes.
                     if url.isFileURL {
-                        ThemeFiles.openShared(url, nav: nav)
+                        ThemeFiles.openShared(url, nav: objects.nav)
                     }
                 }
         }
     }
 }
 
-/// Only here for downloads: iOS wakes DuoHome when background downloads finish while it isn't
-/// running, and the download session has to be told so it can wrap up.
+/// Downloads: iOS wakes DuoHome when background downloads finish while it isn't running, and the
+/// download session has to be told so it can wrap up. External displays (Phase 17b): on iOS 26
+/// the system connects a TV's scene by itself and asks here which delegate takes it.
 final class AppDelegate: NSObject, UIApplicationDelegate {
+    func application(_ application: UIApplication, configurationForConnecting connectingSceneSession: UISceneSession,
+                     options: UIScene.ConnectionOptions) -> UISceneConfiguration {
+        if connectingSceneSession.role == .windowExternalDisplayNonInteractive {
+            return ExternalDisplay.sceneConfiguration()
+        }
+        // The iPhone's own window: SwiftUI's WindowGroup, as before.
+        return UISceneConfiguration(name: nil, sessionRole: connectingSceneSession.role)
+    }
+
     func application(_ application: UIApplication, handleEventsForBackgroundURLSession identifier: String,
                      completionHandler: @escaping () -> Void) {
         guard identifier == Downloads.sessionID else {

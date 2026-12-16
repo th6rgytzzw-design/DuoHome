@@ -11,6 +11,7 @@ struct SteamLibraryView: View {
     @EnvironmentObject private var store: LibraryStore
     @EnvironmentObject private var nav: NavState
     @EnvironmentObject private var controller: ControllerInput
+    @Environment(\.displayKind) private var display
     @ObservedObject private var library = SteamLibrary.shared
     @ObservedObject private var catalog = GFNCatalog.shared
 
@@ -25,7 +26,7 @@ struct SteamLibraryView: View {
 
     var body: some View {
         GeometryReader { geo in
-            let layout = ConsoleLayout(size: geo.size)
+            let layout = ConsoleLayout(size: geo.size, display: display)
             ZStack {
                 Theme.background.ignoresSafeArea()
                 VStack(alignment: .leading, spacing: 0) {

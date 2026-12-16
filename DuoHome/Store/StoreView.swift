@@ -11,6 +11,7 @@ import SwiftUI
 struct StoreView: View {
     @EnvironmentObject private var nav: NavState
     @EnvironmentObject private var controller: ControllerInput
+    @Environment(\.displayKind) private var display
     @ObservedObject private var model = StoreModel.shared
 
     @AppStorage("store.kind") private var kindRaw = StoreKind.appStore.rawValue
@@ -163,7 +164,9 @@ struct StoreView: View {
         GeometryReader { geo in
             let size = geo.size
             let portrait = size.height > size.width
-            let compact = !portrait && size.height < 460
+            // The outer display (Phase 17a): the short hero, and no Wishlist panel beside it.
+            let outer = display == .outer
+            let compact = (!portrait && size.height < 460) || outer
             // A little shorter than Watch's, so the bigger store art still leaves room for rows.
             let heroHeight = size.height * (portrait ? 0.32 : 0.4)
             let metrics = StoreRowMetrics(size: size, portrait: portrait, kind: kind)
@@ -199,19 +202,19 @@ struct StoreView: View {
                                               onWishlist: { if let game = current?.game { toggleWishlist(game) } })
                                 }
                             }
-                            .padding(.horizontal, 28)
-                            .padding(.bottom, 22)
-                            .padding(.top, 18)
+                            .padding(.horizontal, outer ? 20 : 28)
+                            .padding(.bottom, outer ? 16 : 22)
+                            .padding(.top, outer ? 14 : 18)
                         }
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
-                        if !portrait {
+                        if !portrait && !outer {
                             wishlistPanel
                                 .frame(width: min(300, max(240, size.width * 0.24)))
                                 .task(id: heroHeight) { wishlistRows = SidePanel<EmptyView>.rows(forHeight: heroHeight - 10, rowHeight: 66) }
                         }
                     }
                     .frame(height: heroHeight - 10)
-                    .padding(.horizontal, 28)
+                    .padding(.horizontal, outer ? 18 : 28)
                     .padding(.bottom, 10)
 
                     ScrollView(.vertical, showsIndicators: false) {

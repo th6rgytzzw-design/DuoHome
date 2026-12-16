@@ -16,7 +16,12 @@ struct RootView: View {
     @EnvironmentObject private var live: LivePlayer
     @AppStorage("profileName") private var profileName = "Player 1"
     @ObservedObject private var themes = ThemeStore.shared
-    @Environment(\.scenePhase) private var scenePhase
+    @ObservedObject private var external = ExternalDisplay.shared
+    /// `.tv` when this RootView is on a TV or the glasses (ExternalRoot says so).
+    @Environment(\.displayKind) private var hostKind
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
+    @Environment(\.verticalSizeClass) private var verticalSizeClass
+    @AppStorage(OuterLayoutChoice.storageKey) private var outerLayoutRaw = OuterLayoutChoice.compact.rawValue
 
     @State private var guideIndex = 0
     /// Something is downloading right now (the Guide's downloads card shows). Kept apart from
@@ -34,6 +39,12 @@ struct RootView: View {
         if music.nowPlaying != nil { rows.append(.nowPlaying) }
         rows += AppSection.shown.map { GuideRow.section($0) } + [.discord, .discordApp]
         rows += recent.map { GuideRow.recent($0) }
+        // Phase 17b: move DuoHome between the iPhone and a connected display.
+        if display == .tv {
+            rows.append(.display(toPhone: true, name: external.displayName))
+        } else if external.isConnected && external.onPhoneInstead {
+            rows.append(.display(toPhone: false, name: external.displayName))
+        }
         rows += [.add, .settings]
         return rows
     }
@@ -46,43 +57,89 @@ struct RootView: View {
     /// The Browser hides the header and tab pills to give the page more room.
     private var chromeHidden: Bool { nav.section == .browser }
 
+    /// Inner, outer or TV (Phase 17). A TV's window says so; the iPhone's comes from the size
+    /// classes (the outer display is compact width), so folding and unfolding switch it.
+    private var display: DisplayKind {
+        if hostKind == .tv { return .tv }
+        return DisplayKind.phone(horizontal: horizontalSizeClass, vertical: verticalSizeClass,
+                                 choice: OuterLayoutChoice(rawValue: outerLayoutRaw) ?? .compact)
+    }
+
+    /// The outer display's rail is showing (not over the Browser, which takes the whole screen).
+    private var railShown: Bool { display == .outer && !chromeHidden }
+
+    /// The section showing.
+    private var sectionContent: some View {
+        Group {
+            switch nav.section {
+            case .home: HomeSummaryView()
+            case .games: LauncherSection()
+            case .store: StoreView()
+            case .watch: WatchView()
+            case .music: MusicView()
+            case .smartHome: SmartHomeView()
+            case .browser: BrowserView()
+            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+
+    /// The Guide slides in narrower on the outer display.
+    private func guideWidth(_ size: CGSize, portrait: Bool) -> CGFloat {
+        if portrait { return size.width * (display == .outer ? 0.86 : 0.84) }
+        return display == .outer ? min(360, size.width * 0.46) : min(430, size.width * 0.42)
+    }
+
     var body: some View {
         GeometryReader { geo in
             let size = geo.size
             let portrait = size.height > size.width
 
             ZStack(alignment: .topLeading) {
-                VStack(alignment: .leading, spacing: 0) {
-                    if !chromeHidden {
-                        ConsoleHeader(
+                // One structure for every display, so folding (a resize between the outer
+                // display's rail and the inner display's header) keeps the section's state.
+                HStack(alignment: .top, spacing: 0) {
+                    if railShown {
+                        // Phase 17a: on the outer display the tabs are a rail on the leading side,
+                        // under the camera, with the tab's name and the status along the top.
+                        ConsoleRail(
                             selected: nav.section,
                             profileName: profileName,
-                            controllerName: controller.controllerName,
-                            wide: size.width >= 900,
+                            controllerConnected: controller.controllerName != nil,
                             onSelect: { switchSection(to: $0) },
                             onProfile: { openGuide() }
                         )
-                        .padding(.top, 4)
-                        .padding(.bottom, 14)
-                        .transition(.move(edge: .top).combined(with: .opacity))
+                        .padding(.leading, 14)
+                        .padding(.top, portrait ? 30 : 22)
+                        .padding(.bottom, 4)
+                        .transition(.move(edge: .leading).combined(with: .opacity))
                     }
-                    Group {
-                        switch nav.section {
-                        case .home: HomeSummaryView()
-                        case .games: LauncherSection()
-                        case .store: StoreView()
-                        case .watch: WatchView()
-                        case .music: MusicView()
-                        case .smartHome: SmartHomeView()
-                        case .browser: BrowserView()
+                    VStack(alignment: .leading, spacing: 0) {
+                        if railShown {
+                            CompactTopBar(title: nav.section.title,
+                                          controllerConnected: controller.controllerName != nil)
+                                .padding(.horizontal, 18)
+                                .padding(.bottom, 8)
+                        } else if !chromeHidden {
+                            ConsoleHeader(
+                                selected: nav.section,
+                                profileName: profileName,
+                                controllerName: controller.controllerName,
+                                wide: size.width >= 900,
+                                onSelect: { switchSection(to: $0) },
+                                onProfile: { openGuide() }
+                            )
+                            .padding(.top, 4)
+                            .padding(.bottom, 14)
+                            .transition(.move(edge: .top).combined(with: .opacity))
                         }
+                        sectionContent
                     }
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
                 }
                 // The Browser's page runs down into the home-indicator strip (it ignores the
                 // bottom safe area itself), so nothing pads it from below.
-                .padding(.top, chromeHidden ? 6 : 12)
-                .padding(.bottom, chromeHidden ? 0 : 12)
+                .padding(.top, chromeHidden ? 6 : (display == .outer ? 8 : 12))
+                .padding(.bottom, chromeHidden ? 0 : (display == .outer ? 6 : 12))
                 .frame(width: size.width, height: size.height, alignment: .topLeading)
 
                 // Live TV's video: in a list's corner, or full screen over everything.
@@ -108,8 +165,8 @@ struct RootView: View {
                             }
                         }
                     )
-                    .frame(width: portrait ? size.width * 0.84 : min(430, size.width * 0.42))
-                    .padding(18)
+                    .frame(width: guideWidth(size, portrait: portrait))
+                    .padding(display == .outer ? 12 : 18)
                     .transition(.move(edge: .leading).combined(with: .opacity))
                 }
 
@@ -190,6 +247,16 @@ struct RootView: View {
                         .transition(.opacity)
                         .zIndex(3)
                 }
+
+                // On a TV, movie pages and the player sit in DuoHome's own (scaled) screen: a
+                // full-screen cover would come up at the display's raw size, tiny.
+                if display == .tv, let route = nav.mediaRoute {
+                    MediaRouteView(route: route)
+                        .id(route.id)
+                        .frame(width: size.width, height: size.height)
+                        .transition(.opacity)
+                        .zIndex(6)
+                }
             }
             .frame(width: size.width, height: size.height)
             .coordinateSpace(.named(LivePlayer.rootSpace))
@@ -209,6 +276,7 @@ struct RootView: View {
                     .padding(.bottom, 14)
             }
         }
+        .environment(\.displayKind, display)
         .onReceive(controller.events) { route($0) }
         .onReceive(SteamLibrary.shared.openRequests) { _ in
             // From Settings › Cloud or Add's Cloud tab: close those, then show the library.
@@ -217,13 +285,6 @@ struct RootView: View {
             nav.showAddApps = false
             DispatchQueue.main.asyncAfter(deadline: .now() + (fromSettings ? 0.45 : 0.05)) {
                 withAnimation(.easeInOut(duration: 0.2)) { nav.showSteamLibrary = true }
-            }
-        }
-        .onChange(of: scenePhase) { _, phase in
-            guard phase == .active else { return }
-            Task { @MainActor in
-                // At most once a day; quick to check.
-                await BackupManager.shared.autoBackupIfDue(downloads: BackupDownload.current(media: media))
             }
         }
         .onReceive(InAppLinks.browserRequests) { url in
@@ -265,88 +326,14 @@ struct RootView: View {
             browser.newTab(url: url)
             switchSection(to: .browser)
         }
-        .modifier(AppLifecycleHooks())
-        .sheet(item: $nav.editing) { item in
-            EditorView(item: item, isNew: !store.contains(item.id), initialArt: store.art(for: item))
-                .environmentObject(store)
-        }
-        .sheet(isPresented: $nav.showSettings) {
-            SettingsView()
-                .environmentObject(store)
-                .environmentObject(controller)
-                .environmentObject(media)
-                .environmentObject(music)
-                .environmentObject(browser)
-                .environmentObject(liveTV)
-        }
-        .fullScreenCover(isPresented: $nav.showDiscord) {
-            DiscordPanel()
-                .environmentObject(discord)
-        }
-        .fullScreenCover(item: $nav.mediaRoute) { route in
+        // Settings, Manage and Discord need touch: on a TV they open on the iPhone instead
+        // (PhoneOnDisplayView), and B still closes them from here.
+        .modifier(TouchSheets(enabled: display != .tv))
+        .fullScreenCover(item: display != .tv ? $nav.mediaRoute : .constant(nil)) { route in
             MediaRouteView(route: route)
                 .environmentObject(media)
                 .environmentObject(controller)
                 .environmentObject(nav)
-        }
-        .task {
-            // Holding B while DuoHome opens starts it on the Default theme.
-            themes.watchForSafeStart {
-                nav.showToast("B was held, so DuoHome started on the Default theme. Your themes are still in Settings.")
-            }
-        }
-        .task {
-            // Cloud games added before the catalog had game-ids get them (no-op otherwise).
-            await CloudGear.fillMissingIDs(in: store)
-        }
-        .task {
-            // Downloads still running from before carry on; ones that were cut off start again.
-            await Downloads.shared.reconnect()
-        }
-        .task {
-            // Your Letterboxd diary feed: now, then every few hours while DuoHome is open.
-            Letterboxd.shared.media = media
-            await Letterboxd.shared.keepFeedFresh()
-        }
-        .task {
-            // Movie mode runs scenes as soon as something plays, so HomeKit starts at launch when
-            // it's set up (otherwise only when Smart Home opens).
-            SmartHome.shared.startForMovieModeIfNeeded()
-        }
-        .task {
-            // A backup restored at launch says so.
-            if let notice = BackupManager.shared.takeRestoreNotice() {
-                try? await Task.sleep(nanoseconds: 800_000_000)
-                nav.showToast(notice)
-            }
-            // Automatic backup (Settings › Backup): when DuoHome opens, at most once a day.
-            try? await Task.sleep(nanoseconds: 4_000_000_000)
-            await BackupManager.shared.autoBackupIfDue(downloads: BackupDownload.current(media: media))
-        }
-        .task {
-            // Your Steam library (Cloud): Steam's hours once a day, and with Keep it in sync, games
-            // bought since last time are added.
-            try? await Task.sleep(nanoseconds: 9_000_000_000)
-            let added = await SteamLibrary.shared.dailyCheck(store: store)
-            if let first = added.first {
-                nav.showToast(added.count == 1 ? "Added \(first) from your Steam library to Cloud."
-                              : "Added \(added.count) games from your Steam library to Cloud.")
-            }
-        }
-        .task {
-            // Store: the Wishlist's prices, once a day; a drop shows as a toast.
-            try? await Task.sleep(nanoseconds: 5_000_000_000)
-            let drops = await StoreModel.shared.checkWishlistIfDue()
-            if let first = drops.first {
-                nav.showToast(drops.count > 1 ? "\(first), and \(drops.count - 1) more on your Wishlist" : first)
-            }
-        }
-        .task {
-            if media.isConfigured && media.needsRefresh {
-                await media.scan()
-            } else if media.isConfigured {
-                await media.runBackgroundPasses()
-            }
         }
     }
 
@@ -538,6 +525,8 @@ struct RootView: View {
         case .settings:
             Haptics.select()
             nav.showSettings = true
+        case .display(let toPhone, _):
+            if toPhone { external.showOnPhone() } else { external.showOnDisplay() }
         }
     }
 }
@@ -650,7 +639,7 @@ struct MediaRouteView: View {
 
 /// App-wide hooks: applies the theme, and tells UI sounds and background music what the app is
 /// doing (in the foreground or not, Apple Music playing or not).
-private struct AppLifecycleHooks: ViewModifier {
+struct AppLifecycleHooks: ViewModifier {
     @EnvironmentObject private var music: MusicController
     @EnvironmentObject private var live: LivePlayer
     @Environment(\.scenePhase) private var scenePhase
