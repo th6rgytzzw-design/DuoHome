@@ -56,17 +56,32 @@ final class LibraryStore: ObservableObject {
     }
 
     /// The tiles on a shelf (see `Shelf.contains`). The Games tab's shelves are sorted by most
-    /// recently played, like a console home; the app, media and emulator kinds A–Z.
-    func items(in shelf: Shelf) -> [LauncherItem] {
+    /// recently played, like a console home (or by play time, with Most played); the app, media
+    /// and emulator kinds A–Z.
+    func items(in shelf: Shelf, sort: GamesSort = .recent) -> [LauncherItem] {
         let matching = items.filter { shelf.contains($0) }
         switch shelf {
         case .category(let category) where category != .game && category != .cloud:
             // Apps, media and emulators: A–Z.
             return matching.sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
         default:
-            // The Games shelves (and games and cloud games anywhere): most recently played
-            // first, like a console.
-            return matching.sorted(by: Self.recentFirst)
+            switch sort {
+            case .recent:
+                // The Games shelves (and games and cloud games anywhere): most recently played
+                // first, like a console.
+                return matching.sorted(by: Self.recentFirst)
+            case .mostPlayed:
+                // Most played (Phase 16c): DuoHome's play time, then how often it was opened,
+                // then most recent.
+                let totals = PlayTime.shared.totals
+                return matching.sorted { a, b in
+                    let ta = totals[a.id] ?? 0
+                    let tb = totals[b.id] ?? 0
+                    if ta != tb { return ta > tb }
+                    if a.launchCount != b.launchCount { return a.launchCount > b.launchCount }
+                    return Self.recentFirst(a, b)
+                }
+            }
         }
     }
 
@@ -84,25 +99,48 @@ final class LibraryStore: ObservableObject {
     // MARK: Edits
 
     func upsert(_ item: LauncherItem) {
+        var changed = item
+        changed.modifiedAt = Date()
         if let i = items.firstIndex(where: { $0.id == item.id }) {
-            items[i] = item
+            items[i] = changed
         } else {
-            items.append(item)
+            items.append(changed)
         }
+        SyncLedger.shared.touch(.tile, item.id.uuidString)
         save()
+    }
+
+    /// Adds several new tiles with one save (your Steam library, Phase 16b). Tiles already in the
+    /// library are left alone.
+    func addMany(_ newItems: [LauncherItem]) {
+        let now = Date()
+        var added = 0
+        for var item in newItems where !items.contains(where: { $0.id == item.id }) {
+            item.modifiedAt = now
+            items.append(item)
+            SyncLedger.shared.touch(.tile, item.id.uuidString)
+            added += 1
+        }
+        if added > 0 { save() }
     }
 
     func delete(_ id: UUID) {
         items.removeAll { $0.id == id }
         removeAllArt(for: id)
+        SyncLedger.shared.remove(.tile, id.uuidString)
         save()
     }
 
+    /// A tile was opened from DuoHome: last played, times played, and the start of a play time
+    /// session (it ends when you come back to DuoHome).
     func markLaunched(_ id: UUID) {
         guard let i = items.firstIndex(where: { $0.id == id }) else { return }
         items[i].lastLaunched = Date()
         items[i].launchCount += 1
+        items[i].modifiedAt = Date()
+        SyncLedger.shared.touch(.tile, id.uuidString)
         save()
+        PlayTime.shared.began(id)
     }
 
     func resetToSamples() {
@@ -127,6 +165,7 @@ final class LibraryStore: ObservableObject {
         }
         items = decoded
         artCache.removeAll()
+        for item in decoded { SyncLedger.shared.touch(.tile, item.id.uuidString) }
         save()
         return true
     }
@@ -197,13 +236,20 @@ final class LibraryStore: ObservableObject {
         guard let i = items.firstIndex(where: { $0.id == itemID }) else { return }
         setArt(image, for: itemID, kind: kind)
         items[i].setHas(kind, image != nil)
+        items[i].modifiedAt = Date()
+        SyncLedger.shared.touch(.tile, itemID.uuidString)
         save()
     }
 
     /// Updates a saved tile in place (for example its SteamGridDB match).
     func modify(_ id: UUID, _ change: (inout LauncherItem) -> Void) {
         guard let i = items.firstIndex(where: { $0.id == id }) else { return }
-        change(&items[i])
+        var updated = items[i]
+        change(&updated)
+        guard updated != items[i] else { return }
+        updated.modifiedAt = Date()
+        items[i] = updated
+        SyncLedger.shared.touch(.tile, id.uuidString)
         save()
     }
 }

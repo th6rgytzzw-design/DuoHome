@@ -9,6 +9,9 @@ struct GamePageView: View {
     @EnvironmentObject private var store: LibraryStore
     @EnvironmentObject private var nav: NavState
     @EnvironmentObject private var controller: ControllerInput
+    @Environment(\.displayKind) private var display
+    @ObservedObject private var playTime = PlayTime.shared
+    @ObservedObject private var steam = SteamLibrary.shared
 
     /// 0: the buttons, 1: the shelf row.
     @State private var focusRow = 0
@@ -32,7 +35,7 @@ struct GamePageView: View {
 
     var body: some View {
         GeometryReader { geo in
-            let layout = ConsoleLayout(size: geo.size)
+            let layout = ConsoleLayout(size: geo.size, display: display)
             ZStack(alignment: .topLeading) {
                 HeroBackdrop(backdrop: Backdrop(id: "game-page-\(itemID.uuidString)",
                                                 image: item.flatMap { store.backdropImage(for: $0) }, url: nil))
@@ -162,10 +165,25 @@ struct GamePageView: View {
     private func facts(_ item: LauncherItem) -> some View {
         HStack(spacing: 16) {
             fact("Last played", item.lastLaunched.map { $0.formatted(.relative(presentation: .named)) } ?? "Not yet")
-            fact("Times played", item.launchCount > 0 ? "\(item.launchCount)" : "None yet")
+            fact("Play time", playTimeLine(item))
+            if let minutes = steam.minutes(for: item) {
+                fact("On Steam", PlayTimeFormat.steam(minutes: minutes))
+            } else {
+                fact("Times played", item.launchCount > 0 ? "\(item.launchCount)" : "None yet")
+            }
             fact("Opens with", opensWith(item))
             fact("Shelf", shelf.title)
         }
+    }
+
+    /// DuoHome's play time (Phase 16c), with this week's when there is some.
+    private func playTimeLine(_ item: LauncherItem) -> String {
+        let total = playTime.total(for: item.id)
+        guard total > 0 else { return "Not yet" }
+        let week = playTime.thisWeek(for: item.id)
+        return week > 0 && week < total
+            ? "\(PlayTimeFormat.short(total)) · \(PlayTimeFormat.short(week)) this week"
+            : PlayTimeFormat.short(total)
     }
 
     private func fact(_ label: String, _ value: String) -> some View {

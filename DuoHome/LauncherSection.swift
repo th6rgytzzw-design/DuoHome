@@ -3,12 +3,17 @@ import UIKit
 
 /// The Games section (Phase 15): the shelves in one pill bar (All Games, Native, Cloud, Switch,
 /// PS2, Wii, GameCube; L1/R1 move between them), a grid of box art, and the selected game's panel.
-/// A plays, X opens the game's page (Manage is there), Y adds.
+/// A plays, X opens the game's page (Manage is there), Y adds, R3 sorts (Recently played or
+/// Most played, Phase 16c).
 struct LauncherSection: View {
     @EnvironmentObject private var store: LibraryStore
     @EnvironmentObject private var controller: ControllerInput
     @EnvironmentObject private var nav: NavState
     @Environment(\.scenePhase) private var scenePhase
+    @AppStorage(GamesSort.storageKey) private var sortRaw = GamesSort.recent.rawValue
+    @ObservedObject private var playTime = PlayTime.shared
+    @ObservedObject private var steam = SteamLibrary.shared
+    @Environment(\.displayKind) private var display
 
     @State private var shelfIndex = 0
     @State private var selectedID: UUID?
@@ -18,11 +23,16 @@ struct LauncherSection: View {
     /// How many cards a grid row has (for ↑/↓).
     @State private var gridColumns = 4
 
-    private let shelves = Shelf.allShelves
-    private var shelf: Shelf { shelves[shelfIndex] }
+    /// The fixed shelves, plus one for each other console that has games (Phase 18).
+    private var shelves: [Shelf] { Shelf.gameShelves(in: store.items) }
+    private var shelf: Shelf {
+        let list = shelves
+        return list[min(shelfIndex, list.count - 1)]
+    }
     /// Game shelves show big box art and when you last played; Native shows app icons.
     private var usesBoxArt: Bool { shelf != .native }
-    private var visible: [LauncherItem] { store.items(in: shelf) }
+    private var sort: GamesSort { GamesSort(rawValue: sortRaw) ?? .recent }
+    private var visible: [LauncherItem] { store.items(in: shelf, sort: sort) }
 
     private var selectedIndex: Int? {
         let list = visible
@@ -38,17 +48,17 @@ struct LauncherSection: View {
 
     var body: some View {
         GeometryReader { geo in
-            let layout = ConsoleLayout(size: geo.size)
-            let columns = layout.portrait ? 3 : (usesBoxArt ? 4 : 5)
-            let gridWidth = layout.portrait ? geo.size.width - layout.margin * 2 : layout.heroWidth
+            let layout = ConsoleLayout(size: geo.size, display: display)
+            let columns = Self.columns(layout: layout, boxArt: usesBoxArt)
+            let gridWidth = layout.hasSidePanel ? layout.heroWidth : geo.size.width - layout.margin * 2
 
             VStack(alignment: .leading, spacing: 0) {
                 shelfBar
                     .padding(.horizontal, layout.margin)
                 HStack(alignment: .top, spacing: layout.gap) {
-                    grid(columns: columns, width: gridWidth)
+                    grid(columns: columns, width: gridWidth, spacing: layout.compact ? 12 : 16)
                         .frame(width: gridWidth)
-                    if !layout.portrait {
+                    if layout.hasSidePanel {
                         selectedPanel
                             .frame(width: layout.panelWidth)
                             .padding(.top, 8)
@@ -56,10 +66,18 @@ struct LauncherSection: View {
                     }
                 }
                 .padding(.horizontal, layout.margin)
-                .padding(.top, 12)
+                .padding(.top, layout.compact ? 8 : 12)
                 .frame(maxHeight: .infinity, alignment: .top)
+                // The outer display (Phase 17a): the selected game in a strip along the bottom.
+                if layout.compact {
+                    selectedStrip(portrait: layout.portrait)
+                        .padding(.horizontal, layout.margin)
+                        .padding(.top, 6)
+                        .padding(.bottom, 2)
+                }
                 HintLine(hints: [("A", selectedItem?.category.isPlayable == false ? "Open" : "Play"), ("X", "Game Page"),
-                                 ("Y", "Add"), ("L1 R1", "Shelf"), ("≡", "Guide")],
+                                 ("Y", "Add"), ("L1 R1", "Shelf"), ("R3", sort == .recent ? "Most played" : "Recent"),
+                                 ("≡", "Guide")],
                          touchText: "Tap to select · tap again to play · touch and hold to manage",
                          controllerConnected: controller.controllerName != nil)
                     .frame(height: layout.hintHeight)
@@ -85,6 +103,12 @@ struct LauncherSection: View {
         .onChange(of: scenePhase) { _, phase in
             if phase == .active { scrollTick += 1 }
         }
+    }
+
+    /// Cards across: fewer in portrait, more on the outer display's wide grid (no side panel).
+    private static func columns(layout: ConsoleLayout, boxArt: Bool) -> Int {
+        if layout.compact { return layout.portrait ? (boxArt ? 3 : 4) : (boxArt ? 5 : 6) }
+        return layout.portrait ? 3 : (boxArt ? 4 : 5)
     }
 
     // MARK: Shelves
@@ -127,6 +151,21 @@ struct LauncherSection: View {
                     .foregroundStyle(Theme.text.opacity(0.6))
                     .fixedSize()
             }
+            Spacer(minLength: 0)
+            // The sort (Phase 16c): R3, or tap.
+            Button { toggleSort() } label: {
+                HStack(spacing: 6) {
+                    Image(systemName: "arrow.up.arrow.down")
+                    Text(sort.title)
+                    if controller.controllerName != nil { ButtonGlyph("R3").opacity(0.7) }
+                }
+                .font(.themed(size: 13, weight: .semibold))
+                .padding(.horizontal, 12)
+                .padding(.vertical, 7)
+                .glassEffect(Theme.glass.interactive(), in: .capsule)
+            }
+            .buttonStyle(.plain)
+            .fixedSize()
         }
         .foregroundStyle(Theme.text)
         .animation(.easeInOut(duration: 0.2), value: shelfIndex)
@@ -134,10 +173,9 @@ struct LauncherSection: View {
 
     // MARK: Grid
 
-    private func grid(columns: Int, width: CGFloat) -> some View {
+    private func grid(columns: Int, width: CGFloat, spacing: CGFloat) -> some View {
         let list = visible
         let currentID = selectedItem?.id
-        let spacing: CGFloat = 16
         let cardWidth = (width - spacing * CGFloat(columns - 1)) / CGFloat(columns)
         let cardHeight = usesBoxArt ? cardWidth * 4 / 3 : cardWidth
         return ScrollViewReader { proxy in
@@ -199,6 +237,10 @@ struct LauncherSection: View {
 
     private func cardLine(_ item: LauncherItem) -> String {
         let kind = item.category == .cloud ? "Cloud" : (item.console?.title ?? item.category.singular)
+        if sort == .mostPlayed {
+            let total = playTime.total(for: item.id)
+            return total > 0 ? "\(kind) · \(PlayTimeFormat.short(total))" : kind
+        }
         guard let last = item.lastLaunched else { return kind }
         return "\(kind) · \(last.formatted(.relative(presentation: .named)))"
     }
@@ -231,7 +273,13 @@ struct LauncherSection: View {
                 }
                 HStack(spacing: 8) {
                     panelFact("Last played", item.lastLaunched.map { $0.formatted(.relative(presentation: .named)) } ?? "Not yet")
-                    panelFact("Played", item.launchCount == 1 ? "Once" : "\(item.launchCount) times")
+                    panelFact("Play time", playTimeText(item))
+                }
+                if let minutes = steam.minutes(for: item) {
+                    HStack(spacing: 8) {
+                        panelFact("On Steam", PlayTimeFormat.steam(minutes: minutes))
+                        panelFact("This week", weekText(item))
+                    }
                 }
                 Spacer(minLength: 0)
                 Button { launch(item) } label: {
@@ -260,6 +308,91 @@ struct LauncherSection: View {
         } else {
             Color.clear
         }
+    }
+
+    /// The outer display's version of the panel: art, name, one line of facts, Play and Game Page.
+    @ViewBuilder
+    private func selectedStrip(portrait: Bool) -> some View {
+        if let item = selectedItem {
+            HStack(spacing: 12) {
+                TileArt(image: store.backdropImage(for: item) ?? store.art(for: item, kind: .box), symbol: item.category.symbol)
+                    .frame(width: portrait ? 92 : 112, height: portrait ? 54 : 64)
+                    .background(Theme.tile)
+                    .clipShape(RoundedRectangle(cornerRadius: Theme.radius(12), style: .continuous))
+                    .id(item.id)
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(item.name.uppercased())
+                        .font(.themed(size: 17, weight: .heavy))
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.7)
+                    Text(stripLine(item))
+                        .font(.themed(size: 12, weight: .medium))
+                        .foregroundStyle(Theme.text.opacity(0.7))
+                        .lineLimit(portrait ? 2 : 1)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: 8) {
+                        stripPlayButton(item)
+                        stripPageButton(item)
+                    }
+                    stripPlayButton(item)
+                }
+                .fixedSize(horizontal: false, vertical: true)
+            }
+            .padding(.horizontal, 12)
+            .frame(height: portrait ? 80 : 86)
+            .foregroundStyle(Theme.text)
+            .glassEffect(Theme.glass, in: .rect(cornerRadius: Theme.radius(20)))
+        }
+    }
+
+    private func stripPlayButton(_ item: LauncherItem) -> some View {
+        Button { launch(item) } label: {
+            Label(item.category.isPlayable ? "Play" : "Open", systemImage: "play.fill")
+                .font(.themed(size: 14, weight: .semibold))
+                .foregroundStyle(Theme.onProminent)
+                .padding(.horizontal, 16)
+                .frame(height: 38)
+                .background(Capsule().fill(Theme.prominent))
+                .fixedSize()
+        }
+        .buttonStyle(.plain)
+    }
+
+    private func stripPageButton(_ item: LauncherItem) -> some View {
+        Button { nav.openGamePage(item.id) } label: {
+            Text("Game Page")
+                .font(.themed(size: 14, weight: .semibold))
+                .padding(.horizontal, 15)
+                .frame(height: 38)
+                .glassEffect(Theme.glass.interactive(), in: .capsule)
+                .fixedSize()
+        }
+        .buttonStyle(.plain)
+    }
+
+    /// "Wii · RewindBox · last played 2 hours ago · 31 h played · 4 h this week".
+    private func stripLine(_ item: LauncherItem) -> String {
+        var parts = [panelLine(item)]
+        if let last = item.lastLaunched {
+            parts.append("last played \(last.formatted(.relative(presentation: .named)))")
+        }
+        let total = playTime.total(for: item.id)
+        if total > 0 { parts.append("\(PlayTimeFormat.short(total)) played") }
+        let week = playTime.thisWeek(for: item.id)
+        if week > 0 { parts.append("\(PlayTimeFormat.short(week)) this week") }
+        return parts.joined(separator: " · ")
+    }
+
+    private func playTimeText(_ item: LauncherItem) -> String {
+        let total = playTime.total(for: item.id)
+        return total > 0 ? PlayTimeFormat.short(total) : "Not yet"
+    }
+
+    private func weekText(_ item: LauncherItem) -> String {
+        let week = playTime.thisWeek(for: item.id)
+        return week > 0 ? PlayTimeFormat.short(week) : "None"
     }
 
     private func panelLine(_ item: LauncherItem) -> String {
@@ -343,8 +476,17 @@ struct LauncherSection: View {
         case .a: if let item = selectedItem { launch(item) }
         case .x: if let item = selectedItem { nav.openGamePage(item.id) }
         case .y: startAdding()
+        case .r3: toggleSort()
         default: break
         }
+    }
+
+    /// Recently played ⇄ Most played. The selected game stays selected.
+    private func toggleSort() {
+        withAnimation(.easeInOut(duration: 0.2)) {
+            sortRaw = (sort == .recent ? GamesSort.mostPlayed : .recent).rawValue
+        }
+        Haptics.tick()
     }
 
     private func tap(_ item: LauncherItem) {
@@ -385,7 +527,7 @@ struct LauncherSection: View {
     private func switchShelf(to index: Int) {
         guard index != shelfIndex, shelves.indices.contains(index) else { return }
         if let current = selectedItem?.id { shelfMemory[shelfIndex] = current }
-        let list = store.items(in: shelves[index])
+        let list = store.items(in: shelves[index], sort: sort)
         let remembered = shelfMemory[index].flatMap { id in list.contains { $0.id == id } ? id : nil }
         withAnimation(.easeInOut(duration: 0.2)) {
             shelfIndex = index

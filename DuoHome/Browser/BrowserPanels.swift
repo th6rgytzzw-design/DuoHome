@@ -249,6 +249,7 @@ struct BrowserKeyboardPanel: View {
                     Hint(glyph: "B", text: "Delete")
                     Hint(glyph: "X", text: "Space")
                     Hint(glyph: "≡", text: "Caps / #+=")
+                    if VoiceInput.shared.enabled { Hint(glyph: "L3", text: "Voice") }
                 }
                 .font(.themed(size: 12, weight: .semibold, design: .rounded))
                 .foregroundStyle(Theme.text.opacity(0.8))

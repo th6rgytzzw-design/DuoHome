@@ -1,16 +1,16 @@
 diff --git a/lib/main.dart b/lib/main.dart
-index f37887d..546ce7d 100644
+index 47e8346a..5b2239eb 100644
 --- a/lib/main.dart
 +++ b/lib/main.dart
-@@ -51,6 +51,7 @@ import 'package:external_folder_access/external_folder_access.dart';
+@@ -52,6 +52,7 @@ import 'package:external_folder_access/external_folder_access.dart';
  import 'package:path_provider/path_provider.dart';
  import 'package:path/path.dart' as path;
  import 'package:neostation/services/retroarch_library_service.dart';
 +import 'package:neostation/services/play_link_service.dart';
  // LIBRARY_RELOCATION_BEGIN: imports
  import 'package:neostation/services/ios_library_root_relocation.dart';
- // LIBRARY_RELOCATION_END: imports
-@@ -411,6 +412,8 @@ void main() async {
+ import 'package:neostation/services/ios_linked_library_folders.dart';
+@@ -462,6 +463,8 @@ void main() async {
      // left untouched; Nintendo Switch games must be imported for the embedded
      // engine. RetroArch retains its own callback.
      ExternalFolderAccess.setIncomingUrlListener((uri) async {
@@ -21,14 +21,15 @@ index f37887d..546ce7d 100644
    }
 diff --git a/lib/services/play_link_service.dart b/lib/services/play_link_service.dart
 new file mode 100644
-index 0000000..1105d80
+index 00000000..324638b8
 --- /dev/null
 +++ b/lib/services/play_link_service.dart
-@@ -0,0 +1,163 @@
+@@ -0,0 +1,193 @@
 +import 'dart:async';
 +
 +import 'package:flutter/widgets.dart';
 +import 'package:provider/provider.dart';
++import 'package:url_launcher/url_launcher.dart';
 +
 +import 'package:neostation/data/datasources/sqlite_service.dart';
 +import 'package:neostation/main.dart' show rootNavigatorKey;
@@ -48,7 +49,11 @@ index 0000000..1105d80
 +///   ignoring case, punctuation and tags like "(USA)".
 +/// - `file` matches the ROM file name exactly (ignoring case).
 +/// - `system` (optional) narrows it to one console by id or short name:
-+///   gc, wii, ps2, ds, 3ds, switch, ps3, psp.
++///   gc, wii, ps2, ds, 3ds, switch, switch2, ps3, xbox360, psp, ps1.
++/// - `return` (optional) is where to go when the game closes:
++///   `return=duohome://` brings DuoHome back to the front. Only DuoHome's
++///   own scheme is accepted, so a link can't send RewindBox anywhere else.
++///   A launch that fails stays in RewindBox, so its error can be read.
 +///
 +/// If nothing matches, RewindBox just opens normally.
 +class PlayLinkService {
@@ -87,6 +92,7 @@ index 0000000..1105d80
 +    final title = _normalize(uri.queryParameters['title']);
 +    final file = (uri.queryParameters['file'] ?? '').trim().toLowerCase();
 +    final system = _normalize(uri.queryParameters['system']);
++    final back = _returnUri(uri.queryParameters['return']);
 +    if (title.isEmpty && file.isEmpty) return;
 +
 +    final ready = await _waitForNavigator();
@@ -113,9 +119,33 @@ index 0000000..1105d80
 +      game: GameModel.fromDatabaseModel(game),
 +      system: systemModel,
 +      fileProvider: fileProvider,
-+      onGameClosed: GamepadNavigationManager.reactivate,
++      onGameClosed: () {
++        GamepadNavigationManager.reactivate();
++        if (back != null) unawaited(_goBack(back));
++      },
 +      onLaunchFailed: (_, __) async => GamepadNavigationManager.reactivate(),
 +    );
++  }
++
++  /// The `return` link, if it's DuoHome's (`duohome://...`); anything else is
++  /// ignored.
++  static Uri? _returnUri(String? value) {
++    final text = (value ?? '').trim();
++    if (text.isEmpty) return null;
++    final uri = Uri.tryParse(text);
++    if (uri == null || uri.scheme.toLowerCase() != 'duohome') return null;
++    return uri;
++  }
++
++  /// Gives RewindBox a moment to finish closing the game, then opens the
++  /// launcher.
++  static Future<void> _goBack(Uri uri) async {
++    await Future<void>.delayed(const Duration(milliseconds: 400));
++    try {
++      await launchUrl(uri, mode: LaunchMode.externalApplication);
++    } catch (_) {
++      // DuoHome isn't installed, or iOS refused: stay in RewindBox.
++    }
 +  }
 +
 +  /// Waits (up to 20 seconds) for the app's navigator, then gives a cold start

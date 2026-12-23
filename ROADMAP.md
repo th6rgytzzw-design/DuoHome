@@ -908,7 +908,7 @@ Asked for on Dec 12, 2026: a full UI overhaul before the backup phase, as if App
 - **Themes:** Classic brings the old colors back (on the new layout); an AI theme still restyles everything; hold B at launch still starts on Default.
 - **Portrait:** each tab turned (the side panels hide, the tabs go on a second line).
 
-## Phase 16: Backup, your Steam library, play time, voice search (planned, next)
+## Phase 16: Backup, your Steam library, play time, voice search 🔨 Built (Dec 13, 2026), waiting for a test on the Duo
 
 Asked for on Dec 12, 2026, as one phase, from the ideas after Phase 13: backup and restore, your Steam library added to Cloud in one go with Steam friends in the Guide, play time, and voice search. It was planned as Phase 14, then moved after the AI themes (Phase 14) the same day, and again after the UI overhaul (Phase 15). Steam friends moved into Phase 15, since the new Home and Guide show them. It uses the SteamID and Web API key from Settings › Store, so it starts from `main` once Phases 13 and 14 are merged.
 
@@ -946,6 +946,193 @@ Asked for on Dec 12, 2026, as one phase, from the ideas after Phase 13: backup a
 
 - That Apple Archive can write into a folder picked in Files (otherwise the archive is made inside DuoHome first, then copied there).
 - That on-device speech recognition works in a sideloaded copy. It should: unlike HomeKit, speech recognition needs no entitlement, only the permission.
+
+**Ready for sync with the Mac** (added Dec 13, 2026, for the sync phase, now Phase 19): the backup holds the same data the iPhone and Mac apps will share, so Phase 16 builds it in a way that can be merged later. Nothing syncs yet in Phase 16.
+
+- **Every item has an ID and a last-changed time** (tiles, watch progress, favorites, Wishlist games, bookmarks, themes), so two devices' copies can later be merged item by item, newest change winning.
+- **Shared and device-only data are kept apart** in the backup. Device-only: downloads, caches, the Duo's layout, Shortcuts and CloudGear settings, and anything about this phone's permissions.
+- **Play time (16c) is kept as sessions** (when, how long, on which device), not one running total, so hours played on the iPhone and the Mac add up.
+- **A tile can hold more than one way to start** (one for the iPhone, one for the Mac), even though only the iPhone's is used for now.
+- **No iPhone-only types in the backup file** (plain JSON, images as files), so a backup restores on the Mac app too.
+
+**How it went:** all four parts (16a to 16d) and the sync groundwork were built on the `phase-16` branch on Dec 13, 2026, and built on GitHub Actions on the first try. A second commit (78de875, the build in Releases › latest) fixed two things found reading it over: play time missed games that take over before DuoHome's launch call returns (CloudGear, RewindBox and Shortcuts links), and voice search asked iOS for an audio option the recording session doesn't allow. PR to `main`, not merged until it's tested on the Duo.
+
+**What changed while building:**
+
+- **Only the keys and passwords are locked** with the passcode; the rest of the backup is plain JSON and images, so the restore preview can show what's in a backup before you type anything. The passcode is kept on this iPhone (in the Keychain, never in a backup) so automatic backups can include keys too.
+- **A restore goes in the next time DuoHome opens,** before the library, settings or anything else loads, instead of replacing files under the running app (whose libraries could write their old copies back before you closed it). The restore screen has **Close DuoHome now**, and Settings › Backup can call off a waiting restore.
+- **The archive is always made inside DuoHome first, then copied** to the folder you picked (so "Can Apple Archive write into a folder picked in Files?" never comes up). Automatic backups are named `DuoHome Auto 2026-12-13.duohome`, so pruning to the last 5 only ever touches those; ones you save yourself are `DuoHome 2026-12-13.duohome`.
+- **Device-only settings** are CloudGear's bundle ID, link pattern and store-only fallback, Smart Home and movie mode, the downloads settings and the Browser's open tabs. They come back only from a backup made on the same kind of device (iPhone to iPhone).
+- **Ready for sync:** tiles carry a last-changed time and a list of other devices' ways to start (`otherStarts`, empty for now); `sync-ledger.json` records when each tile, watch progress, Live TV favorite, Wishlist game, bookmark and theme last changed, with removals kept as marks so a delete can win a merge; play time is sessions with the device on each, and a reset is a date (sessions before it don't count).
+- **16b:** Your Steam library is the Cloud tab's first card before you type (and in Settings › Cloud). **Keep it in sync** takes what you own when it's turned on as the starting point, so it only adds games bought after that, never ones you left unticked. Steam's hours refresh once a day. SteamGridDB art is found by Steam app ID for these games, so it's the right game.
+- **16c:** **Most played** is **R3** (or the sort button at the top right of Games) and applies to every game shelf; with it, cards show play time instead of when you last played. **This week** is the first card in Home's shortcut row once there's any play time; A opens Games sorted by Most played. A launch where DuoHome is still in front 8 seconds later doesn't start a session. Game pages show **On Steam** for Cloud games with Steam hours, in place of Times played.
+- **16d:** the mic key sits between Shift and the space bar (the space bar is a little shorter). A line above the keyboard says Listening… with the mic glowing with your voice. While listening, **L3, A or Y** stop and search, **B** cancels. It gives up after 8 seconds with nothing heard, and stops at 30 seconds. In the Browser's text boxes it only types the words (Enter could send a form). The first time, iOS may download the language for SpeechAnalyzer; if SpeechAnalyzer doesn't support the phone's language, the older recognizer is used, on-device only (it refuses rather than send audio to Apple).
+
+**What to check on the Duo** (the test checklist sheet: https://claude.ai/artifact/C2K5U2gszMbiHoPotvU4Fv):
+
+- **Backup now:** Settings › Backup and restore › Back up now; Files' Save sheet opens; save to iCloud Drive; the file's size looks right (art and wallpapers make it a few MB or more).
+- **Keys:** turn on Include keys and passwords, set a passcode, back up again; the restore preview says "Keys and passwords: Yes, locked".
+- **Automatic backups:** choose a folder in iCloud Drive; Back up there now; a `DuoHome Auto <date>.duohome` appears; reopening DuoHome the same day doesn't make another.
+- **Restore preview:** pick a backup; the date, device and counts (tiles, games with art, Watch titles, Wishlist, themes, bookmarks, favorites, play sessions) match.
+- **Restore for real:** change something small (rename a tile, add a bookmark), restore the earlier backup with its keys (passcode), Close DuoHome now, open it: the change is undone, a toast says it was restored, art, wallpapers, theme, Watch library (no re-matching), progress, Letterboxd, Wishlist and Live TV favorites are all there, and the TorBox and Live TV logins still work. A wrong passcode says so.
+- **Your Steam library:** Games › Cloud › Y; the first card is Your Steam library; the list shows your GeForce NOW games with Steam hours, ones already in Cloud marked; untick one, Y adds the rest; they land on Cloud, start in one press, and get art.
+- **Keep it in sync:** turn it on in Settings › Cloud (nothing is added right away).
+- **Steam hours:** a Cloud game's panel and game page show On Steam.
+- **Play time:** play a game for a couple of minutes, come back; its panel shows Play time; under a minute doesn't count; R3 sorts by Most played; Home's This week card shows the hours and top three, A opens Games sorted that way; Manage shows Play time, This week, Sessions and Reset play time.
+- **Voice search:** in Watch search press L3, allow the microphone and speech recognition, say a title; the words appear as you speak, it searches after a pause; B cancels and puts the old text back; L3 again stops early; the mic key works too; background music and Apple Music go quiet and come back. Also Music, Store and Add search, the Browser's address bar, and a Browser text box (types, doesn't press Enter).
+- **Voice search off:** Settings › Voice search off hides the mic key and L3 does nothing.
+- **Nothing else broke:** Games shelves, Home, Watch, Live TV, the Store and the Browser as before.
+
+## Phase 17: Outer display and external displays 🔨 Built (Dec 15, 2026), waiting for a test on the Duo
+
+Asked for on Dec 15, 2026: a separate layout for the iPhone Duo's outer display, and DuoHome on an external display: the TV (through the dock) or the XREAL One Pro glasses. Chosen the same day:
+
+- The outer display gets **the full app in a compact layout**, not a separate quick launcher.
+- While DuoHome is on a TV or the glasses, **the iPhone's own screen goes nearly black**.
+- **Built on top of Phase 16** (branch `phase-17` from `phase-16`, since Phase 16 isn't tested yet), so iPhone and Mac sync moves to Phase 18 (then to Phase 19 on Dec 23, when the RewindBox 0.0.12 phase went first).
+- **Mockups first:** https://claude.ai/artifact/AQ9HGMgUfF7TvNSQZt9juM (outer display Home and Games in landscape, Home in portrait, the TV and glasses Home at 1920×1080, and the iPhone while DuoHome is on the TV). Approved on Dec 15, 2026.
+
+**How the iPhone Duo's displays work** (from Apple's iPhone Duo guidance):
+
+- **Outer display:** 5.4-inch, 1398×2034, compact width like other iPhones (compact both ways in landscape). iOS puts tab bars on the side there, and the camera sits in a corner.
+- **Inner display:** 7.6-inch, 1878×2670, regular both ways. It doesn't follow an app's supported orientations.
+- **Folding and unfolding is a resize, not a relaunch:** the app keeps running and keeps its state. So DuoHome picks its layout from the size it's given (and the size class), never from the device or the orientation.
+
+**17a Outer display: the compact layout**
+
+- When DuoHome's window is the outer display's size, every tab switches to a compact layout; unfolding switches back. The tab, shelf, selection and anything open stay as they were.
+- **Tabs move to a rail on the leading side** (icons with short names, your profile at the bottom), under the camera, as iOS does on the outer display. The controller, battery and time sit at the top right, the tab's name at the top left.
+- **Home:** a shorter hero card (friends become a "3 friends playing" chip on it), the Continue row with smaller tiles, and the shortcuts as one row of chips (two columns in portrait). No side panel.
+- **Games:** five box arts across (two or three in portrait), the shelf pills and the sort at the top, and the selected game in a strip along the bottom (art, last played, play time, Play and Game Page) in place of the side panel.
+- **Watch, Music, Store and the Browser:** the same rail; hero cards and side panels shrink the same way (Live Now and Recently Played become a row), and Show all grids, search and pages use fewer columns. The Guide gets narrower and the controller keyboard's keys smaller.
+- **Hint lines** get fewer, shorter hints.
+- **Settings › Display:** Outer display: Compact layout (to start) or Same as the inner display.
+
+**17b External displays: a TV and the XREAL One Pro**
+
+- **Connect a display** (a TV over HDMI through the dock, the XREAL One Pro over USB-C, or AirPlay to the Apple TV): while DuoHome is in front, it shows its own screen there at the display's resolution (1920×1080 at up to 120 Hz on the glasses, up to 4K on a TV), not a mirrored copy of the phone with bars.
+- **A TV layout:** the console layout at 16:9 with bigger type, tiles and focus ring for the distance, and a safe margin for TVs that crop the edges. Settings › Display has the margin and a size (Standard or Larger).
+- **The controller drives it** (a display can't be touched). Movies, shows, Live TV (the quad box too) and Music's Now Playing fill the display. Sound goes where iOS sends it: the TV, the glasses' speakers or AirPods.
+- **The iPhone goes nearly black:** one line ("DuoHome is on LG TV", then the controller, the iPhone's battery and the time) and "Tap to show DuoHome here instead". Black pixels are off on OLED, so it saves battery and heat. The phone doesn't auto-lock while DuoHome is on a display.
+- **Unplugging** brings DuoHome back to the phone, where you were.
+- **Opening a game:** iOS gives the display to whatever is in front. A game or app that supports external displays uses it its own way; anything else is mirrored at the phone's shape, with bars. DuoHome takes the display back when you come back.
+- **Settings › Display** shows what's connected (name, resolution, refresh rate), with Use the display for DuoHome (on) and Phone while on a display: Nearly black or Mirror.
+
+**How it works**
+
+- **iOS 27 needs a scene accessory:** an app's own content goes to a connected display only after it registers one (`UISceneAccessory`, external noninteractive) from a view controller; before iOS 27 the system connected the display's scene by itself. DuoHome is built with Xcode 26 (the iOS 26.5 SDK) and marked as built with iOS 27.1 so it fills the Duo, so that call isn't in its SDK. It's made through the Objective-C runtime when the class is there, with the older scene setup kept as the fallback. If GitHub's Xcode 27 machines are available when this is built, the build moves to them and calls it directly.
+- **One app, two windows:** the display's scene gets a window with the same DuoHome screen (the same library, settings and players). The phone's window switches to the nearly-black screen, so only one copy of DuoHome's screen answers the controller.
+- **One place decides the layout:** inner, outer or TV comes from the window's size and size class, in `ConsoleLayout` plus a display kind every tab reads.
+
+**How it went:** 17a and 17b were built on the `phase-17` branch (from `phase-16`) on Dec 15, 2026, and built on GitHub Actions on the first try, with no new warnings. PR to `main`, stacked on Phase 16 (merge Phase 16 first), not merged until it's tested on the Duo.
+
+**What changed while building:**
+
+- **Outer display detection:** compact width or compact height (the size classes), so it follows the fold, never the device or orientation. RootView keeps one structure for both layouts (the rail and the header are optional parts of it), so folding keeps the tab's own state too: the Games shelf, the selected tile, Home's row.
+- **Outer display, tab by tab:** Home's hero shows "N friends online" when there's no side panel (inner portrait gets it too); Home's shortcuts are chips with This week as "This week · 6 h"; in portrait ↑/↓ move between the chips' rows. Games shows five box arts (six icons on Native) and three in portrait, with the strip's Game Page button dropping first when it's tight. Watch and the Store drop the side panel and use their short hero; Music stacks Now Playing over the shelves (as in portrait). The Guide is narrower. Hint lines drop L2/R2 (the rail shows the tabs) and keep at most five (the first four and the Guide), at a smaller size, and touch hints keep their first part.
+- **Mirror** isn't a second "Phone while on a display" choice: **Use the display for DuoHome** off is the mirror, since a live copy of DuoHome on the iPhone as well would answer the controller twice.
+- **Screens that need touch** (Settings, Manage, Discord, Apple's App Store sheet) open on the iPhone while DuoHome is on a display; B still closes them. Discord opens as a sheet there (a full-screen cover would take the iPhone's main screen away, and iOS gives the display back to mirroring while it's gone).
+- **Moving DuoHome between the iPhone and the display:** tap the iPhone, or the Guide's **Show on the iPhone** (on the display) and **Show on LG TV** (on the iPhone), or Settings › Display. While it's on the iPhone the display shows a card saying so. It's handed over one side at a time (the window giving it up first, the other a fifth of a second later), so the Browser's page and Live TV's video are never in two windows at once.
+- **The TV layout** is the inner display's console layout on a 16:9 screen 720 points tall (600 with Larger), scaled up to the display and drawn at its pixel density, so text should stay sharp. The edge margin is safe area, so backdrops and video still reach the edges. Movie pages and the player are drawn inside that screen on a TV (a full-screen cover would come up at the display's raw size). The header shows a "LG TV · 4K" chip and labels the battery as the iPhone's. With no controller, the hint line says to connect one.
+- **The display's name** comes from where the sound goes (HDMI TVs report their own name, AirPlay the Apple TV's), "your display" otherwise.
+- **The jobs that run once at launch** (automatic backup, the Steam library check, Wishlist prices, the Watch scan, Letterboxd, Downloads, HomeKit for movie mode) and the app-wide hooks moved from RootView to the iPhone window's root, so moving DuoHome to a display and back doesn't run them again. The shared stores are made once (`AppObjects`) instead of belonging to the iPhone's window.
+- **iOS 27's scene accessory** is registered from the iPhone window's root view controller through the Objective-C runtime (`UISceneAccessory` `externalNonInteractiveSceneAccessoryWithConfiguration:`, then `registerSceneAccessory:`), with DuoHome's scene delegate set in code. On iOS 26 the AppDelegate hands the display's scene to the same delegate.
+- **Display settings stay on this device** in a backup.
+
+**Still to check on the Duo** (nothing here can be tried without the hardware):
+
+- That the scene accessory call works through the runtime in a build from the iOS 26.5 SDK marked as 27.1 (if not, iOS just mirrors).
+- That the XREAL One Pro shows up as 1920×1080 at 120 Hz on the Duo, and what it reports in its ultrawide mode.
+- What CloudGear and RewindBox do with a connected display: use it, or mirror. (RewindBox 0.0.12 registers iOS 27's scene accessory itself, so it should use it: see Phase 18.)
+- That closing the Duo while DuoHome is on a display keeps it there.
+- That the dock passes video through to the Duo.
+- That the compact layout switches when the Duo closes and opens, and not at other times (if the inner display ever reports a compact size class, set Outer display to Same as the inner display and say so).
+- That text on the TV is sharp. The Browser's page and VLC video are drawn at DuoHome's layout size and scaled, so they may look a little soft on the TV.
+
+**Known limits:** plugging in a display mid-movie closes the player on the iPhone and opens the movie's page on the display, picking up from the last saved spot. The display can't be touched, so with no controller there's nothing to do there but tap the iPhone.
+
+**What to check on the Duo** (the test checklist sheet: https://claude.ai/artifact/Lo7KMJCvD5pY5Sv2WXhZX2):
+
+- **Outer display:** close the Duo on Home: the rail is on the leading side clear of the camera, the tab's name and status are along the top, the hero is shorter, the shortcuts are chips; open it again: the regular layout, same tab and selection.
+- **Outer display tabs:** Games (five across, the strip with Play and Game Page, the same shelf after folding), Watch, Music, the Store and the Browser all fit; the Guide is narrower; hint lines are shorter; in portrait Home's shortcuts are two columns and ↑/↓ move through them.
+- **Same as the inner display:** Settings › Display › Outer display › Same as the inner display gives the regular layout on the outer display.
+- **TV:** plug the dock into the TV: DuoHome fills it (no bars), the header says the TV's name and resolution, the iPhone says DuoHome is on the TV and doesn't lock; the controller drives everything; a movie, Live TV (and the quad box) and Music's Now Playing play on the TV with sound there.
+- **Touch screens:** open Settings from the Guide on the TV: it opens on the iPhone, B closes it; the same for Manage (Games › X › Manage) and Discord.
+- **Moving it:** tap the iPhone: DuoHome comes back to it and the TV says so; the Guide's Show on the TV sends it back; the TV's Guide › Show on the iPhone; unplug: back on the iPhone where you were.
+- **A game:** open a game from the TV; see what the TV shows; come back to DuoHome: it's on the TV again.
+- **XREAL One Pro:** the same on the glasses; Settings › Display shows what they report; set Edge margin to None.
+- **Size and margin:** Larger makes everything bigger; Edge margin None, Small and Large move things in from the edges.
+- **Use the display for DuoHome off:** the TV mirrors the iPhone; on again: DuoHome's own screen comes back.
+- **Nothing else broke:** the inner display looks as before, in landscape and portrait.
+
+**Later ideas:** an ultrawide layout for the glasses (32:9), if they offer that mode to the iPhone.
+
+## Phase 18: RewindBox 0.0.12 🔨 Built (Dec 23, 2026), waiting for a test on the Duo
+
+Asked for on Dec 23, 2026, the day RewindBox 0.0.12 (Build 968) came out. The user also asked whether it would make more sense to fork RewindBox and build Watch (TorBox), Live TV (Xtream) and a GeForce NOW section into it. They chose to keep DuoHome as the hub and RewindBox as the engine it opens. A fork would mean rewriting DuoHome in Flutter, building with Xcode 27 and RewindBox's own engine workflows, and merging every RewindBox update (0.0.12 touched nearly everything). Video, web views and Live TV would also share memory with the emulators, and GeForce NOW would still go through CloudGear. They also asked whether to move off Swift once they have the Mac mini: no. DuoHome is mostly Apple-only features that Swift reaches directly, and the Mac app shares its Swift code; the Mac changes the workflow (fast local builds, the Simulator, the iOS 27 SDK), not the language.
+
+**What RewindBox 0.0.12 changes for DuoHome:**
+
+- **It fills the Duo by itself:** built with the iOS 27.1 SDK and `UIRequiresFullScreen = false`, with hinge-aware layouts, so the user's own Duo changes to RewindBox aren't needed. Its notes say it hasn't been tested on a physical Duo yet.
+- **Its own screen on a TV or the glasses:** it registers iOS 27's scene accessory itself, with its menu on the TV and the game in Fit, Fill or Original (or off, to mirror). So a RewindBox game opened from DuoHome on a display should show RewindBox's own screen, not a mirror. That answers Phase 17's question for RewindBox, still to check on the Duo.
+- **Every pause menu works with a controller,** and the screen stays awake while you play with one.
+- **New consoles:** Xbox 360 (XeniOS), Switch 2 (experimental, iPhone 16 Pro Max and newer) and RewindBox's own PS1, DS and 3DS engines.
+- **Still no play links of its own:** `neostation://` only takes RetroArch's library callback, so DuoHome's RewindBox tiles still need the patch. The bundle ID and scheme are unchanged, so existing tiles keep working.
+- **Back up RewindBox's saves before updating:** its notes warn that re-signing can reset its container, and DuoHome's backups don't include them.
+
+**What Phase 18 does:**
+
+- **The play-link patch is rebased onto 0.0.12** (`Extras/RewindBox`): the 0.0.11 version failed on one line, an import 0.0.12 added in the same block. Checked with `git apply` against a clean 0.0.12 checkout; everything the patch calls (the game lookup, `launchGameWithDialog`, the gamepad manager) is unchanged.
+- **Back to DuoHome when the game closes:** DuoHome's play links add `return=duohome://`, and the patch opens it when the game closes, so RewindBox games no longer need a Shortcuts automation, and play time is counted right away. Only a `duohome://` link is accepted. A game that fails to start stays in RewindBox, so its error can be read. **Settings › Come back here after a game › Back to DuoHome after RewindBox games** turns it off.
+- **Xbox 360, Switch 2 and PS1** are consoles in DuoHome (Add › RewindBox game, a tile's Console), with RewindBox's ids (`xbox360`, `switch2`, `ps1`), so play links reach them.
+- **A shelf for any other console with games:** Switch, PS2, Wii and GameCube always have shelves; Xbox 360, PS3, Switch 2, DS, 3DS, PSP and PS1 get one after them once they have a game, and it goes away with the last one.
+- **iPhone and Mac sync moves to Phase 19.**
+
+**How it went:** built on the `phase-18` branch (from `phase-17`, since Phases 16 and 17 aren't tested yet) on Dec 23, 2026, and built on GitHub Actions on the first try (commit 8fa197b, in Releases › latest), with no new warnings. The RewindBox patch can't be compiled here (no Flutter), so its first compile is the first build on the Mac. PR to `main`, stacked on Phase 17 (merge Phases 16 and 17 first), not merged until it's tested on the Duo.
+
+**What to check on the Duo** (the test checklist sheet: https://claude.ai/artifact/NMgK7Mpk9Zv1jGV5v7MsVM):
+
+- **DuoHome:** install it; RewindBox tiles still open RewindBox (to its library until the patched build is installed).
+- **RewindBox 0.0.12:** back up its saves, update it; it fills both displays (note whether the status bar pill is gone), and its pause menus work with the DualSense.
+- **New consoles:** add an Xbox 360 game (Add › RewindBox game › Xbox 360): an Xbox 360 shelf appears after GameCube, L1/R1 reach it, Y there opens Add on Xbox 360; remove the game and the shelf goes. Switch 2 and PS1 are in the console list.
+- **With the patched RewindBox** (on the Mac): a tile opens its game; quitting the game comes back to DuoHome, and the game's play time counts; with Back to DuoHome after RewindBox games off, it stays in RewindBox; a name RewindBox doesn't have opens RewindBox's library.
+- **On the TV:** a RewindBox game opened from DuoHome while docked shows RewindBox's own screen; quitting brings DuoHome's screen back.
+
+## Phase 19: iPhone and Mac in sync (planned, after Phases 17 and 18 and the Mac 1 test)
+
+Asked for on Dec 13, 2026 (as Phase 17; it became Phase 18 on Dec 15, when the outer display and external displays phase went first, then Phase 19 on Dec 23, for the RewindBox 0.0.12 phase): make the iPhone and Mac apps work seamlessly together, shared saves included. Apple's own sync (iCloud and CloudKit) and Handoff need both apps signed by the same paid Apple developer account. Sideloaded and ad-hoc signed copies don't have one (the same reason HomeKit doesn't work), so DuoHome syncs through a folder in iCloud Drive instead. The Mac app is built in its own phases (Mac 1 is PR #14, waiting for a test on the Mac). This phase needs both devices to test.
+
+**A shared DuoHome folder in iCloud Drive**
+
+- **Settings › Sync:** pick a folder in iCloud Drive once on each device. Any app can use a folder picked in Files, with no entitlement needed. The Mac app isn't sandboxed and reads it directly.
+- Each app writes what's shareable there and merges in the other's changes. Where both changed the same item, the newest change wins.
+- **Limits:** it isn't live (iCloud Drive takes seconds to a minute), and both devices need the same Apple ID.
+- **Shared:** keys and passwords (locked with the backup passcode), shared settings, watch progress and watched marks, the Watch library's matches (so the Mac doesn't redo them), Live TV favorites, the Letterboxd import, the Store's Wishlist, Browser bookmarks, themes, wallpapers, play time and last played.
+- **Per device:** downloads, caches and device-only settings (full screen on the Mac, the Duo's layout, Shortcuts and CloudGear).
+- **One tile, a way to start on each device.** Cloud games work on both as they are (CloudGear on the iPhone, the GeForce NOW app on the Mac). A Wii game is a RewindBox link on the iPhone and a game file in Dolphin on the Mac. A tile with no way to start on a device is hidden there, until one is added from that device.
+- **Continue where you left off:** Home's Continue row shows what was paused on the other device ("Paused on iPhone · 38 min left") and resumes from there.
+
+**Shared saves**
+
+- **Cloud and Steam games: nothing to build.** Saves live with GeForce NOW and Steam Cloud. A game played on the Mac (natively or through NotProton) and through GeForce NOW on the iPhone shares Steam Cloud saves, where the game uses Steam Cloud.
+- **App Store games on both:** the game's own iCloud saves, where it has them.
+- **Emulated games:** in-game saves (memory cards, Wii saves, battery saves) can be shared where both emulators use the same format. Save states can't, since they only load in the emulator build that made them. RewindBox runs GameCube and Wii on Dolphin (DolphiniOS) and PS2 on ARMSX2 (built from PCSX2), the same emulators as the Mac's. DS and 3DS run on Libretro cores.
+  - **GameCube:** memory cards (Dolphin's `.raw` cards or GCI folders).
+  - **Wii:** the game's save in Dolphin's Wii NAND.
+  - **PS2:** PCSX2 memory cards (`.ps2`).
+  - **DS:** the battery save (Libretro's `.srm` and melonDS's `.sav`, probably just a rename).
+  - **3DS:** the game's save folder (Libretro's Citra core and Azahar).
+  - **Switch:** nx2apple games and Ryujinx, unknown.
+  - **How:** DuoHome starts the games, so it knows when they start and stop. When a game quits, its save is copied into the sync folder; before a game starts, the newest save is copied back. If a game was played on both devices with no sync in between, both saves are kept and DuoHome asks which to use.
+  - **iPhone:** RewindBox's folder shows in Files (On My iPhone › RewindBox), so DuoHome can be given access to it once. **Mac:** the emulators' save folders are ordinary folders, and Mac 4's emulator settings know where they are.
+
+**To check when building:**
+
+- Where RewindBox keeps each console's saves, and in which format.
+- That RewindBox isn't still holding the old save in memory when DuoHome copies a new one in. It sits suspended in the background after a game, so it may need to be closed first.
+- The DS and 3DS save formats, and nx2apple's saves.
+
+**Later ideas:** Trakt for watch progress (Infuse on the Apple TV can sync with Trakt too, so all three would stay in step), and the iPhone as a remote for the Mac on the same Wi-Fi (send a movie, channel or game to the Mac on the TV).
 
 ## Work in progress
 

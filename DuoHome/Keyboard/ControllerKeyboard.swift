@@ -17,6 +17,8 @@ final class KeyboardModel: ObservableObject {
         case space
         case delete
         case submit
+        /// Voice search (Phase 16d).
+        case mic
     }
 
     /// One key on the board. `span` is how many of the 10 columns it covers.
@@ -41,16 +43,26 @@ final class KeyboardModel: ObservableObject {
     let submitLabel: String
     let submitSymbol: String
 
-    init(submitLabel: String = "Search", submitSymbol: String = "magnifyingglass") {
+    /// Voice search is listening into this keyboard (Phase 16d).
+    @Published var listening = false
+    /// A short line about voice search ("Listening…", "Didn't catch that").
+    @Published var voiceMessage: String?
+    /// Voice search finished: the keyboard's owner submits, as if its Search key were pressed.
+    let voiceSubmitted = PassthroughSubject<Void, Never>()
+    /// Search boxes search when you stop talking; the Browser's text boxes just get the words.
+    let voiceSubmits: Bool
+
+    init(submitLabel: String = "Search", submitSymbol: String = "magnifyingglass", voiceSubmits: Bool = true) {
         self.submitLabel = submitLabel
         self.submitSymbol = submitSymbol
+        self.voiceSubmits = voiceSubmits
     }
 
     // MARK: Layout
 
-    var rows: [[Cap]] { Self.layout(for: layer) }
+    var rows: [[Cap]] { Self.layout(for: layer, mic: VoiceInput.shared.enabled) }
 
-    static func layout(for layer: Layer) -> [[Cap]] {
+    static func layout(for layer: Layer, mic: Bool = false) -> [[Cap]] {
         let lines: [String]
         switch layer {
         case .lower:
@@ -63,12 +75,22 @@ final class KeyboardModel: ObservableObject {
         var rows: [[Cap]] = lines.map { line in
             line.map { Cap(key: .character(String($0)), span: 1) }
         }
-        rows.append([
-            Cap(key: .shift, span: 2),
-            Cap(key: .space, span: 4),
-            Cap(key: .delete, span: 2),
-            Cap(key: .submit, span: 2)
-        ])
+        if mic {
+            rows.append([
+                Cap(key: .shift, span: 2),
+                Cap(key: .mic, span: 1),
+                Cap(key: .space, span: 3),
+                Cap(key: .delete, span: 2),
+                Cap(key: .submit, span: 2)
+            ])
+        } else {
+            rows.append([
+                Cap(key: .shift, span: 2),
+                Cap(key: .space, span: 4),
+                Cap(key: .delete, span: 2),
+                Cap(key: .submit, span: 2)
+            ])
+        }
         return rows
     }
 
@@ -99,10 +121,23 @@ final class KeyboardModel: ObservableObject {
     // MARK: Controller
 
     /// A: type the highlighted key · B: delete (or close when empty) · X: space · Y: submit ·
-    /// L1/R1: move the cursor · Menu: caps, then symbols · d-pad / stick: move between keys.
+    /// L1/R1: move the cursor · Menu: caps, then symbols · d-pad / stick: move between keys ·
+    /// L3: voice search (while it listens, L3, A or Y stop and search, B cancels).
     @discardableResult
     func handle(_ button: PadButton) -> Outcome {
+        if listening {
+            switch button {
+            case .b: VoiceInput.shared.cancel()
+            case .l3, .a, .y: VoiceInput.shared.stop(submit: true)
+            default: break
+            }
+            return .handled
+        }
+        if voiceMessage != nil { voiceMessage = nil }
         switch button {
+        case .l3:
+            guard VoiceInput.shared.enabled else { return .ignored }
+            VoiceInput.shared.start(for: self)
         case .up: moveRow(by: -1)
         case .down: moveRow(by: 1)
         case .left: moveKey(by: -1)
@@ -139,6 +174,7 @@ final class KeyboardModel: ObservableObject {
         case .space: insert(" ")
         case .delete: backspace()
         case .submit: return .submit
+        case .mic: VoiceInput.shared.toggle(for: self)
         }
         return .handled
     }
@@ -236,7 +272,8 @@ struct ControllerKeyboard: View {
                         let cap = rows[r][i]
                         let focused = showsFocus && model.isFocused(row: r, index: i)
                         KeyCapView(cap: cap, layer: model.layer, submitLabel: model.submitLabel,
-                                   submitSymbol: model.submitSymbol, compact: unitWidth < 34, focused: focused)
+                                   submitSymbol: model.submitSymbol, compact: unitWidth < 34, focused: focused,
+                                   listening: model.listening)
                             .frame(width: capWidth(cap.span), height: keyHeight)
                             .zIndex(focused ? 1 : 0)
                             .contentShape(Rectangle())
@@ -251,6 +288,45 @@ struct ControllerKeyboard: View {
         .frame(width: width, height: Self.height(keyHeight: keyHeight))
         .glassEffect(Theme.glass, in: .rect(cornerRadius: Theme.radius(24)))
         .foregroundStyle(Theme.text)
+        .overlay(alignment: .top) {
+            // Voice search's line, just above the keys.
+            if let message = model.voiceMessage ?? (model.listening ? "Listening…" : nil) {
+                VoiceStatusPill(text: message, listening: model.listening)
+                    .offset(y: -22)
+                    .transition(.opacity)
+            }
+        }
+        .animation(.easeInOut(duration: 0.2), value: model.voiceMessage)
+        .animation(.easeInOut(duration: 0.2), value: model.listening)
+        // Voice search finished: search as if the Search key were pressed.
+        .onReceive(model.voiceSubmitted) { _ in onSubmit() }
+        .onDisappear {
+            if model.listening { VoiceInput.shared.cancel() }
+        }
+    }
+}
+
+/// "Listening…" with a glowing mic, over the keyboard.
+private struct VoiceStatusPill: View {
+    let text: String
+    let listening: Bool
+    @ObservedObject private var voice = VoiceInput.shared
+
+    var body: some View {
+        HStack(spacing: 8) {
+            Image(systemName: listening ? "mic.fill" : "mic")
+                .foregroundStyle(listening ? Color.red : Theme.text)
+                .shadow(color: .red.opacity(listening ? 0.4 + voice.level * 0.6 : 0), radius: 4 + voice.level * 10)
+                .scaleEffect(listening ? 1 + voice.level * 0.25 : 1)
+                .animation(.easeOut(duration: 0.1), value: voice.level)
+            Text(text)
+                .lineLimit(1)
+        }
+        .font(.themed(size: 14, weight: .semibold, design: .rounded))
+        .foregroundStyle(Theme.text)
+        .padding(.horizontal, 14)
+        .padding(.vertical, 7)
+        .glassEffect(Theme.glass, in: .capsule)
     }
 }
 
@@ -261,14 +337,16 @@ private struct KeyCapView: View {
     let submitSymbol: String
     let compact: Bool
     let focused: Bool
+    var listening = false
 
     private var fill: Color {
+        if cap.key == .mic && listening { return Color.red.opacity(0.85) }
         if focused { return Theme.text }
         switch cap.key {
         case .character, .space: return Theme.text.opacity(0.12)
         case .submit: return Theme.text.opacity(0.3)
         case .shift: return Theme.text.opacity(layer == .lower ? 0.2 : 0.38)
-        case .delete: return Theme.text.opacity(0.2)
+        case .delete, .mic: return Theme.text.opacity(0.2)
         }
     }
 
@@ -277,7 +355,7 @@ private struct KeyCapView: View {
             RoundedRectangle(cornerRadius: Theme.radius(10), style: .continuous)
                 .fill(fill)
             label
-                .foregroundStyle(focused ? Theme.inverseText : Theme.text)
+                .foregroundStyle(cap.key == .mic && listening ? Color.white : (focused ? Theme.inverseText : Theme.text))
                 .lineLimit(1)
                 .minimumScaleFactor(0.6)
                 .padding(.horizontal, 4)
@@ -306,6 +384,8 @@ private struct KeyCapView: View {
             Text("space").font(.themed(size: 15, weight: .semibold, design: .rounded))
         case .delete:
             Image(systemName: "delete.left").font(.themed(size: 17, weight: .semibold))
+        case .mic:
+            Image(systemName: listening ? "mic.fill" : "mic").font(.themed(size: 17, weight: .semibold))
         case .submit:
             HStack(spacing: 5) {
                 Image(systemName: submitSymbol)
@@ -341,9 +421,10 @@ struct KeyboardTextField: View {
 
     var body: some View {
         HStack(spacing: 10) {
-            Image(systemName: symbol)
+            Image(systemName: model.listening ? "mic.fill" : symbol)
                 .font(.themed(size: 17, weight: .semibold))
-                .opacity(0.8)
+                .foregroundStyle(model.listening ? Color.red : Theme.text)
+                .opacity(model.listening ? 1 : 0.8)
             ZStack(alignment: .leading) {
                 systemField
                     .focused($focused)
@@ -415,7 +496,7 @@ struct KeyboardTextField: View {
         HStack(spacing: 0) {
             if model.text.isEmpty {
                 if active { BlinkingCaret() }
-                Text(placeholder)
+                Text(model.listening ? "Listening…" : placeholder)
                     .foregroundStyle(Theme.text.opacity(0.5))
             } else {
                 Text(shown(model.textBeforeCursor))
@@ -445,6 +526,7 @@ private struct BlinkingCaret: View {
 /// Button hints for the keyboard.
 struct ControllerKeyboardHints: View {
     var submitLabel: String = "Search"
+    @ObservedObject private var voice = VoiceInput.shared
 
     var body: some View {
         HStack(spacing: 14) {
@@ -455,6 +537,7 @@ struct ControllerKeyboardHints: View {
             Hint(glyph: "L1", text: "◀︎")
             Hint(glyph: "R1", text: "▶︎")
             Hint(glyph: "≡", text: "Caps / #+=")
+            if voice.enabled { Hint(glyph: "L3", text: "Voice") }
         }
         .font(.themed(size: 12, weight: .semibold, design: .rounded))
         .foregroundStyle(Theme.text.opacity(0.85))

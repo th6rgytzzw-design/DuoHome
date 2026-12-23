@@ -117,9 +117,12 @@ struct AddAppsView: View {
         case .appStore: return storeResults.count
         case .installed: return installedMatches.count
         case .rewindBox: return rewindConsoles.count
-        case .cloud: return cloudResults.count
+        case .cloud: return showsSteamLibraryCard ? 1 : cloudResults.count
         }
     }
+
+    /// Cloud with nothing typed: one card, Your Steam library (Phase 16b).
+    private var showsSteamLibraryCard: Bool { tab == .cloud && query.isEmpty }
 
     var body: some View {
         SearchScreen(
@@ -188,7 +191,7 @@ struct AddAppsView: View {
             if query.isEmpty { return "Type the game's name" }
             return console.map { "Add “\(query)” to \($0.title)" } ?? "Add “\(query)” for…"
         case .cloud:
-            if query.isEmpty { return "Search GeForce NOW games" }
+            if query.isEmpty { return "Search GeForce NOW games, or add your Steam library" }
             if catalog.state == .loading && cloudMatches.isEmpty { return "Loading GeForce NOW's games…" }
             return cloudMatches.isEmpty ? "Not in GeForce NOW's list" : "\(cloudMatches.count) GeForce NOW games"
         }
@@ -206,13 +209,13 @@ struct AddAppsView: View {
         case .rewindBox:
             let switchNote = console == .nintendoSwitch
                 ? " nx2apple games are their own apps: add them from Installed and they'll go on Switch." : ""
-            return "Type the game's name as RewindBox's library shows it, then press A. The tile opens it straight in RewindBox once your RewindBox build has the DuoHome play-link patch (see the README); until then it opens RewindBox.\(switchNote)"
+            return "Type the game's name as RewindBox's library shows it, then press A. The tile opens it straight in RewindBox once your RewindBox build has the DuoHome play-link patch (see the README), and quitting the game brings you back here; until then it opens RewindBox.\(switchNote)"
         case .cloud:
             if catalog.state == .failed {
                 return "Couldn't load GeForce NOW's game list. You can still add any name: type it and press A."
             }
             return query.isEmpty
-                ? "Cloud games go to the Cloud tab and open in CloudGear, with box art from SteamGridDB. To start one straight away, paste its GeForce NOW link (Cloud › X). Not in the list? Type its name and add it anyway."
+                ? "Cloud games go to the Cloud tab and open in CloudGear, with box art from SteamGridDB. Your Steam library adds every game you own that's on GeForce NOW in one go. To start one straight away, paste its GeForce NOW link (Cloud › X). Not in the list? Type its name and add it anyway."
                 : nil
         }
     }
@@ -291,6 +294,23 @@ struct AddAppsView: View {
                         .foregroundStyle(Theme.text.opacity(0.8))
                         .minimumScaleFactor(0.5)
                         .padding(8)
+                }
+            }
+        case .cloud where showsSteamLibraryCard:
+            SearchResultTile(
+                title: "Your Steam library",
+                subtitle: StoreSettings.hasSteamAccount ? "Add your GeForce NOW games" : "Set up in Settings › Store",
+                width: width,
+                focused: focused,
+                cornerRadius: 0.12
+            ) {
+                VStack(spacing: width * 0.05) {
+                    Image(systemName: "square.stack.3d.down.right.fill")
+                        .font(.themed(size: width * 0.2, weight: .semibold))
+                        .foregroundStyle(Theme.text.opacity(0.6))
+                    Text("Steam")
+                        .font(.themed(size: max(11, width * 0.11), weight: .bold, design: .rounded))
+                        .foregroundStyle(Theme.text.opacity(0.85))
                 }
             }
         case .cloud:
@@ -400,9 +420,25 @@ struct AddAppsView: View {
             let consoles = rewindConsoles
             if consoles.indices.contains(index) { addRewindBoxGame(consoles[index]) }
         case .cloud:
+            if showsSteamLibraryCard {
+                openSteamLibrary()
+                return
+            }
             let results = cloudResults
             if results.indices.contains(index) { addCloudGame(results[index]) }
         }
+    }
+
+    /// Your Steam library, full screen (Add closes first).
+    private func openSteamLibrary() {
+        guard StoreSettings.hasSteamAccount else {
+            Haptics.bump()
+            nav.showToast("Add your SteamID and Steam Web API key in Settings › Store first.")
+            return
+        }
+        Haptics.select()
+        systemEditing = false
+        SteamLibrary.shared.openRequests.send()
     }
 
     /// A GeForce NOW game for the Cloud tab. Art comes from SteamGridDB by name.

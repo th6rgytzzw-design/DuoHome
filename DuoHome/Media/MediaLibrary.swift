@@ -233,12 +233,21 @@ final class MediaLibrary: ObservableObject {
     func saveProgress(file: MediaFile, position: Double, duration: Double) {
         guard duration > 0 else { return }
         progress[file.href] = WatchProgress(position: position, duration: duration, updatedAt: Date())
+        SyncLedger.shared.touch(.watchProgress, file.href)
         saveProgressSoon()
     }
 
     func clearProgress(for title: MediaTitle) {
-        for file in title.files { progress[file.href] = nil }
-        for episode in title.episodes { if let file = episode.file { progress[file.href] = nil } }
+        for file in title.files {
+            progress[file.href] = nil
+            SyncLedger.shared.remove(.watchProgress, file.href)
+        }
+        for episode in title.episodes {
+            if let file = episode.file {
+                progress[file.href] = nil
+                SyncLedger.shared.remove(.watchProgress, file.href)
+            }
+        }
         saveProgressSoon()
     }
 

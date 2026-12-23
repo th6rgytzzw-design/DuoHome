@@ -59,6 +59,11 @@ enum SteamGridDB {
         return try await get("/search/autocomplete/\(encoded)", as: [Game].self)
     }
 
+    /// SteamGridDB's game for a Steam app ID (exact, unlike a name search). Nil if it has none.
+    static func gameID(steamAppID: Int) async -> Int? {
+        (try? await get("/games/steam/\(steamAppID)", as: Game.self))?.id
+    }
+
     /// Images of one kind for a game, best scored first. Static images only, no NSFW or joke art.
     static func images(_ kind: ArtKind, gameID: Int) async throws -> [Picture] {
         var query = "types=static&nsfw=false&humor=false"
@@ -133,6 +138,11 @@ final class ArtFetcher: ObservableObject {
         defer { working.remove(itemID) }
 
         var gameID = item.steamGridID
+        // Games from your Steam library: SteamGridDB knows them by Steam app ID.
+        if gameID == nil, let steamAppID = item.steamAppID, let match = await SteamGridDB.gameID(steamAppID: steamAppID) {
+            gameID = match
+            store.modify(itemID) { $0.steamGridID = match }
+        }
         if gameID == nil {
             let query = item.name
             guard let match = try? await SteamGridDB.search(query).first else {

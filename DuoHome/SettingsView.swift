@@ -12,10 +12,11 @@ struct SettingsView: View {
     @Environment(\.dismiss) private var dismiss
 
     @AppStorage("profileName") private var profileName = "Player 1"
+    @AppStorage(AppLauncher.rewindBoxReturnKey) private var rewindBoxReturns = true
     @State private var confirmReset = false
-    @State private var importing = false
-    @State private var importMessage: String?
     @State private var steamGridKey = SteamGridDB.apiKey
+    @ObservedObject private var backup = BackupManager.shared
+    @ObservedObject private var voice = VoiceInput.shared
     @State private var fillingArt = false
     @State private var confirmClearBrowser = false
     @ObservedObject private var fetcher = ArtFetcher.shared
@@ -64,6 +65,14 @@ struct SettingsView: View {
         return StoreSettings.controllerOnly ? "\(country) · controller games" : "\(country) · everything"
     }
 
+    private var backupStatus: String {
+        if backup.restorePending { return "Restore waiting" }
+        if backup.autoEnabled, let last = backup.lastAutoBackup {
+            return "Daily · \(last.formatted(.relative(presentation: .named)))"
+        }
+        return backup.autoEnabled ? "Daily" : "Off"
+    }
+
     private var version: String {
         let short = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "?"
         let build = Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "?"
@@ -89,11 +98,44 @@ struct SettingsView: View {
                     } label: {
                         Label("Sound", systemImage: "speaker.wave.2")
                     }
+                    NavigationLink {
+                        DisplaySettingsView()
+                    } label: {
+                        Label("Display, TV and glasses", systemImage: "rectangle.on.rectangle")
+                    }
                 }
 
                 Section {
                     LabeledContent("Controller", value: controller.controllerName ?? "Not connected")
                     LabeledContent("Library", value: "\(store.items.count) items")
+                }
+
+                Section {
+                    NavigationLink {
+                        BackupSettingsView()
+                            .environmentObject(store)
+                            .environmentObject(media)
+                    } label: {
+                        LabeledContent {
+                            Text(backupStatus)
+                        } label: {
+                            Label("Backup and restore", systemImage: "externaldrive")
+                        }
+                    }
+                } footer: {
+                    Text("Everything in DuoHome in one file, saved where you choose, plus automatic daily backups to a folder in Files.")
+                }
+
+                Section {
+                    Toggle("Mic key and L3 on keyboards", isOn: $voice.enabled)
+                    LabeledContent("Speech recognition", value: voice.permissionStatus)
+                    if voice.needsPermission {
+                        Button("Allow speech recognition") { voice.requestPermissions() }
+                    }
+                } header: {
+                    Text("Voice search")
+                } footer: {
+                    Text("Press L3 (click the left stick) or the mic key on any controller keyboard, then speak: Watch, Music, Store and Add search, and the Browser's address bar and text boxes. It stops after a short pause (or L3 again) and searches; B cancels. Recognition happens on this iPhone, so nothing is sent anywhere.")
                 }
 
                 Section {
@@ -270,10 +312,12 @@ struct SettingsView: View {
                     LabeledContent("B", value: "Back / close")
                     LabeledContent("X", value: "Details or see all (Home), manage (Games), refresh (Watch)")
                     LabeledContent("Y", value: "Add (Games), play (Home, Watch), favorite (Live TV), pause (Music), subtitles (player)")
-                    LabeledContent("L1 / R1", value: "Games shelves (All Games · Native · Cloud · Switch · PS2 · Wii · GameCube), the Store's two stores, seasons, skip tracks, Smart Home rooms")
+                    LabeledContent("L1 / R1", value: "Games shelves (All Games · Native · Cloud · Switch · PS2 · Wii · GameCube, then any other console you've added games for), the Store's two stores, seasons, skip tracks, Smart Home rooms")
                     LabeledContent("L2 / R2", value: "Home · Games · Store · Watch · Music · Smart Home (when HomeKit works) · Browser")
                     LabeledContent("Right stick", value: "Scroll movie, show and Store game pages (and the Browser)")
                     LabeledContent("Right stick click", value: "Search Watch, Music or the Store")
+                    LabeledContent("Left stick click (on a keyboard)", value: "Voice search: speak, then it searches")
+                    LabeledContent("R3 in Games", value: "Sort: Recently played · Most played")
                     LabeledContent("↑ from the top of Watch", value: "For You · Live TV · TV Guide · All Movies · All Shows · Search")
                     LabeledContent("X / Y in the player", value: "Audio / Subtitles list")
                     LabeledContent("↑ in the player", value: "Fit · Fill · Stretch")
@@ -334,6 +378,7 @@ struct SettingsView: View {
                 }
 
                 Section {
+                    Toggle("Back to DuoHome after RewindBox games", isOn: $rewindBoxReturns)
                     Button {
                         if let url = URL(string: "shortcuts://") { UIApplication.shared.open(url) }
                     } label: {
@@ -342,26 +387,15 @@ struct SettingsView: View {
                 } header: {
                     Text("Come back here after a game")
                 } footer: {
-                    Text("In Shortcuts › Automation, add an “App” automation, pick your games and media apps, choose “Is Closed”, set it to Run Immediately, and give it one action: Open App › DuoHome.")
+                    Text("RewindBox games (with the play-link patch for RewindBox 0.0.12) bring you back here when you quit the game, so they don't need an automation. For other games and apps: in Shortcuts › Automation, add an “App” automation, pick them, choose “Is Closed”, set it to Run Immediately, and give it one action: Open App › DuoHome.")
                 }
 
                 Section {
-                    ShareLink(item: store.fileURL) {
-                        Label("Export library backup", systemImage: "square.and.arrow.up")
-                    }
-                    Button {
-                        importing = true
-                    } label: {
-                        Label("Import library backup", systemImage: "square.and.arrow.down")
-                    }
-                    if let importMessage {
-                        Text(importMessage).font(.footnote).foregroundStyle(.secondary)
-                    }
                     Button("Restore sample library", role: .destructive) { confirmReset = true }
                 } header: {
                     Text("Library")
                 } footer: {
-                    Text("Backups hold your tiles and how they open. Cover art isn't included.")
+                    Text("Backups, and the older tiles-only library file, are in Backup and restore above.")
                 }
 
                 Section {
@@ -373,16 +407,6 @@ struct SettingsView: View {
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Done") { dismiss() }
-                }
-            }
-            .fileImporter(isPresented: $importing, allowedContentTypes: [.json]) { result in
-                switch result {
-                case .success(let url):
-                    importMessage = store.importLibrary(from: url)
-                        ? "Library imported."
-                        : "That file isn't a DuoHome backup."
-                case .failure:
-                    importMessage = "Couldn't open that file."
                 }
             }
             .confirmationDialog("Replace your library with the sample tiles?", isPresented: $confirmReset, titleVisibility: .visible) {

@@ -85,6 +85,8 @@ final class NavState: ObservableObject {
     @Published var storeGame: StoreGameRoute?
     /// A library game's page (Phase 15), by tile ID.
     @Published var gamePage: UUID?
+    /// Your Steam library, to add to Cloud (Phase 16b), full screen.
+    @Published var showSteamLibrary = false
 
     /// Controller presses meant for the visible section (the root keeps L2/R2, Menu and View).
     let sectionEvents = PassthroughSubject<PadButton, Never>()
@@ -104,7 +106,7 @@ final class NavState: ObservableObject {
     /// A full-screen layer that takes every controller press.
     var isOverlayOpen: Bool {
         showMediaSearch || showMusicSearch || showAddApps || mediaGrid != nil || cameraViewer != nil
-            || showStoreSearch || storeGrid != nil
+            || showStoreSearch || storeGrid != nil || showSteamLibrary
     }
 
     /// A library game's page.

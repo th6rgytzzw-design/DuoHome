@@ -6,6 +6,7 @@ struct MusicView: View {
     @EnvironmentObject private var music: MusicController
     @EnvironmentObject private var nav: NavState
     @EnvironmentObject private var controller: ControllerInput
+    @Environment(\.displayKind) private var display
 
     @State private var rowIndex = 0
     @State private var columns: [Int: Int] = [:]
@@ -25,7 +26,9 @@ struct MusicView: View {
     var body: some View {
         GeometryReader { geo in
             let size = geo.size
-            let portrait = size.height > size.width
+            // Stacked: in portrait, and on the outer display (Phase 17a), where Recently Played
+            // joins the shelves instead of sitting beside Now Playing.
+            let portrait = size.height > size.width || display == .outer
 
             Group {
                 if !music.isAuthorized {
@@ -40,7 +43,7 @@ struct MusicView: View {
                     }
                 } else {
                     // Phase 15: a Now Playing card with Recently Played beside it, then the shelves.
-                    let layout = ConsoleLayout(size: size)
+                    let layout = ConsoleLayout(size: size, display: display)
                     VStack(alignment: .leading, spacing: 0) {
                         HStack(alignment: .top, spacing: layout.gap) {
                             MusicHeroCard(onSearch: { openSearch() })

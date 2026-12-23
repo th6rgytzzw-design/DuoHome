@@ -35,18 +35,19 @@ Sideload `DuoHome.ipa` the same way you install your other apps (Sideloadly, Sid
 
 ## 3. Add your apps and games
 
-Your tiles live in the **Games** tab: a grid of box art (↑/↓/←/→), on shelves you move between with **L1/R1**. The selected game's panel shows its art, when you last played it and how many times, with **Play** and **Game Page**. **X** opens its **Game Page**: big art, Play, **Manage** (edit the tile), a few facts and more from its shelf.
+Your tiles live in the **Games** tab: a grid of box art (↑/↓/←/→), on shelves you move between with **L1/R1**. The selected game's panel shows its art, when you last played it and your **play time** (with your Steam hours for Cloud games), with **Play** and **Game Page**. **X** opens its **Game Page**: big art, Play, **Manage** (edit the tile), a few facts and more from its shelf. **R3** (or the sort button at the top right) switches the shelves between **Recently played** and **Most played**.
 
 | Shelf | What's on it |
 |---|---|
-| **All Games** | Everything, most recently played first |
+| **All Games** | Everything, most recently played first (or most played, with R3) |
 | **Native** | Native iOS games and apps (anything that isn't a cloud game or set to a console) |
 | **Cloud** | GeForce NOW games, played in CloudGear (see "Cloud" below) |
 | **Switch** | Switch games: RewindBox games set to Switch, and nx2apple games |
 | **PS2** | PS2 games (RewindBox) |
 | **Wii** / **GameCube** | Wii and GameCube games (RewindBox) |
+| **Xbox 360**, **PS3**, **Switch 2**… | Any other console, once you've added a game for it (Phase 18) |
 
-A tile's shelf comes from its console: a RewindBox game goes on the shelf for the console you picked when you added it, and any other game moves to a console's shelf once you set its **Console** (Game Page › Manage). RewindBox games for other consoles (DS, 3DS, PSP, PS3) show in All Games.
+A tile's shelf comes from its console: a RewindBox game goes on the shelf for the console you picked when you added it, and any other game moves to a console's shelf once you set its **Console** (Game Page › Manage). Switch, PS2, Wii and GameCube always have shelves; the other consoles RewindBox runs (Switch 2, PS3, Xbox 360, DS, 3DS, PSP, PS1) get a shelf after the four as soon as they have a game.
 
 Press **Y** on a shelf (or Guide › Add to library) to open the **Add** screen, aimed at that shelf. Type with the controller keyboard or tap the search field for the iOS keyboard, and switch tabs with **L2/R2**:
 
@@ -80,7 +81,7 @@ Kodi and Infuse tiles aren't needed any more, since **Watch** plays everything i
 
 **Switch games built with nx2apple:** each game is its own app, so add each one from **Add › Installed**. It opens by bundle ID and gets box art, a banner and a logo from SteamGridDB. Set its **Console** to Switch in the editor if you like; it shows on the Games shelf.
 
-**RewindBox games:** RewindBox can't open a specific game from a link on its own, so `Extras/RewindBox` has a small patch that adds `neostation://play?title=…&system=…` links, with instructions. Apply it when you build RewindBox from source on your Mac. Until then, RewindBox game tiles open RewindBox to its library.
+**RewindBox games:** RewindBox can't open a specific game from a link on its own (still true in 0.0.12), so `Extras/RewindBox` has a small patch that adds `neostation://play?title=…&system=…` links, with instructions. Apply it to RewindBox **0.0.12** when you build it from source on your Mac (the earlier version of the patch no longer applies). With it, quitting a game in RewindBox brings you straight back to DuoHome, with no Shortcuts automation needed (Settings › Come back here after a game can turn that off). Until then, RewindBox game tiles open RewindBox to its library. RewindBox 0.0.12 fills the Duo by itself and shows its own screen on a TV or the glasses, so your own Duo changes to RewindBox aren't needed anymore. Back up RewindBox's saves (Files › On My iPhone › RewindBox) before updating it; DuoHome's backups don't include them.
 
 **Apps you build yourself (Kodi, RewindBox):** add a URL scheme to their Info.plist, for example:
 
@@ -96,7 +97,7 @@ Then switch the tile to **URL scheme** with `kodiduo://`. The app opens instantl
 
 **Artwork:** tiles can have four kinds of art: square tile art, portrait **box art** (on the Games shelf), a wide **banner** (behind the tile when it's selected) and a **logo** (shown instead of the name above Play). Add a free SteamGridDB API key in **Settings › Artwork** (get it at steamgriddb.com › Preferences › API), and new games, emulators and cloud games get all four by name automatically. **Fill in missing art for games** there does your existing tiles. To pick different images, edit a tile and tap **Find art on SteamGridDB**; you can also use a photo for the tile art.
 
-**Games shelf:** big box art with each game's console and when you last played it, most recent first.
+**Games shelf:** big box art with each game's console and when you last played it, most recent first (with Most played, each card shows its play time instead).
 
 ## 4. Make it feel like a console
 
@@ -110,7 +111,7 @@ Then switch the tile to **URL scheme** with `kodiduo://`. The app opens instantl
 - **The hero card:** the selected item, big, with its art, what it is ("Continue Playing · Cloud", "Continue Watching · TV Show"), and its buttons: Resume or Play, and More Info (or All Games, Cloud Games, Music).
 - **Beside it:** **Friends Online** from Steam (who's online and what they're playing), once your SteamID and Web API key are in Settings › Store and your friends list is public on Steam. Without that, the panel shows what's playing in Apple Music and what's downloading.
 - **Continue:** one row of everything recent, newest first: shows and movies you're partway through (with progress bars), a few new titles, games and cloud games you've played, and music you've played. Each tile has its name and a short line on the art.
-- **Shortcuts:** your last playlist or album (A plays it), Live TV, Downloads, Discord, Settings and the Store.
+- **Shortcuts:** **This week** (hours played this week and your three most played; A opens Games sorted by Most played), your last playlist or album (A plays it), Live TV, Downloads, Discord, Settings and the Store. This week shows once DuoHome has counted some play time.
 
 ↑/↓ move between the two rows. **A** plays or opens the selected item: it resumes a show, opens a new movie's page, launches a game or starts an album. **Y** plays a movie or show straight away. **X** opens a movie's or show's page (**More Info**); on a game it jumps to Games (on the Cloud shelf for a cloud game), on music to Music. The hint line at the bottom always says what A, X and Y do.
 
@@ -119,6 +120,8 @@ Then switch the tile to **URL scheme** with `kodiduo://`. The app opens instantl
 The **Cloud** shelf in Games holds your GeForce NOW games. They play in **CloudGear**, which streams GeForce NOW at its top quality on iPhone (up to 5K/120, AV1, HDR, 7.1), so install CloudGear from the App Store and sign in to GeForce NOW there first.
 
 **Adding games:** press **Y** on the Cloud shelf (or tap **+**) and the Add screen opens on its **Cloud** tab. Type a name: results come from NVIDIA's public list of GeForce NOW games, with the stores each game is on. The last card always adds exactly what you typed. With a SteamGridDB key (Settings › Artwork), each game gets box art, a banner and a logo.
+
+**Your Steam library (Phase 16):** with your SteamID and Steam Web API key in Settings › Store, the Cloud tab's first card (before you type) is **Your Steam library**; it's also in **Settings › Cloud**. It lists every game you own that's on GeForce NOW (matched to NVIDIA's list by Steam app ID, as the Store does), all ticked, with the ones already in Cloud marked. **A** ticks or unticks, **X** ticks all or none, **Y** adds the ticked ones as Cloud tiles on their Steam copy, so they start in one press; art from SteamGridDB fills in afterwards (found by Steam app ID, so it's the right game). Turn on **Settings › Cloud › Keep it in sync** and games you buy later are added once a day, with a message. Cloud games show your **Steam hours** (which count PC play too) next to DuoHome's own play time. Steam only answers if your profile's game details are public.
 
 **Playing:** select a game and press **A**. The background music fades, CloudGear opens and **the game starts straight away** (once it's set up, below), and the game moves to the front of Cloud and of Home's Recent Cloud Games row.
 
@@ -328,6 +331,18 @@ DuoHome looks like a game console's home screen (Phase 15): deep navy, frosted g
 - **Light and Dark:** Light, Dark or Match System. Themes made for only Dark or only Light keep DuoHome in that appearance while they're on. Videos always play on black.
 - **Wallpaper:** pick one of six built-in abstract wallpapers (Graphite, Silk, Contours, Dunes, Dots, Rays) or a photo from Photos, then set **Blur** and **Dim**. Use one wallpaper for everything, or one per tab. It shows behind Home and Games when there's no cover art, behind Music when nothing is playing, behind Watch until a title's art loads, and around the Browser.
 
+## Outer display, TV and glasses
+
+**The outer display** (Phase 17): close the Duo and DuoHome switches to a compact layout made for the 5.4-inch screen. The tabs move to a glass rail on the leading side, under the camera (icons with their names, your avatar at the bottom for the Guide), with the tab's name and the controller, battery and time along the top. Hero cards are shorter, side panels fold away (friends online become a chip on Home's hero), Home's shortcuts are a row of chips (two columns in portrait), Games shows five box arts across with the selected game in a strip along the bottom (art, last played, play time, **Play** and **Game Page**), and hint lines are shorter. Folding or unfolding is a resize, so the tab, shelf and selection stay where they were. **Settings › Display, TV and glasses › Outer display** can keep the inner display's layout there instead.
+
+**A TV or the XREAL One Pro:** plug a TV into the dock (HDMI), connect the glasses over USB-C, or AirPlay to an Apple TV, and while DuoHome is in front it shows its own screen there, laid out as a 16:9 console screen and scaled up to the display (the same layout on a 1080p TV, a 4K TV or the glasses), not a mirrored copy of the phone with bars. The header says what DuoHome is on ("LG TV · 4K") and shows the iPhone's battery. The controller drives it; movies, shows, Live TV and Music fill the display, and sound goes where iOS sends it (the TV, the glasses or AirPods).
+
+- **The iPhone goes nearly black:** "DuoHome is on LG TV", the controller, the iPhone's battery and the time, in dim gray on black (OLED pixels are off, so it saves battery and heat). The iPhone doesn't auto-lock meanwhile. **Tap it** to bring DuoHome back to the phone (the display then says DuoHome is on the iPhone); the Guide's **Show on LG TV** sends it back. On the display, the Guide's **Show on the iPhone** does the same from the controller.
+- **Settings, Manage and Discord open on the iPhone,** since the display can't be touched; **B** still closes them. Apple's App Store sheet (a Store game's Get) does too.
+- **Unplugging** brings DuoHome back to the phone, where you were.
+- **Opening a game** hands the display to it: a game that supports external displays uses it its own way, anything else is mirrored at the phone's shape. DuoHome takes the display back when you return.
+- **Settings › Display, TV and glasses:** what's connected (name, resolution, refresh rate), **Use the display for DuoHome** (off mirrors the iPhone instead), **Size** (Standard, or Larger for a TV across the room) and **Edge margin** (None, Small, Large, for TVs that crop the edges; the glasses don't need one).
+
 ## Sound
 
 **Settings › Sound:**
@@ -381,6 +396,31 @@ Press **Menu** to open the Guide, then choose **Discord**. It opens Discord's ow
 - Text chat works in the panel, and voice should work there too while DuoHome is open.
 - iOS pauses the panel when you switch to a game. **For voice while you play, join the call in the Discord app** (Guide › Open the Discord app), then launch your game from DuoHome. The Discord app keeps voice running in the background.
 
+## Backup and restore
+
+**Settings › Backup and restore** (Phase 16) saves everything in DuoHome in one `.duohome` file: your tiles and their art, every setting, wallpapers and your background music track, Watch's library with its TMDB matches (so nothing has to be matched again) and your watch progress, the Letterboxd import, Live TV favorites, the Store's Wishlist, the Browser's bookmarks, home page and tabs, your themes and your play time.
+
+- **Back up now** makes the file and opens Files' Save sheet (iCloud Drive or On My iPhone), or share it.
+- **Keys and passwords** (TorBox, TMDB, SteamGridDB, Live TV, Steam) go in only with **Include keys and passwords** on and a passcode set. They're locked with it (AES-GCM, with the key made from the passcode by PBKDF2), since a backup file can end up anywhere. Without them, a restore keeps the keys already on the phone.
+- **Automatic backups:** pick a folder in Files once (iCloud Drive is best). DuoHome writes a backup there when it opens, at most once a day, and keeps the last 5 (files you save there yourself are never removed). This is the one that saves you when a re-sign or a reinstall wipes the app.
+- **Restore:** pick a backup and DuoHome shows what's in it (when and where it was made, how many tiles, games with art, Watch titles, Wishlist games, themes, bookmarks, favorites and play sessions, and whether it has keys). Restoring replaces DuoHome's tiles, settings and libraries with it the next time DuoHome opens, before anything loads, so tap **Close DuoHome now** and open it again. Permissions on the phone (Apple Music, the microphone, HomeKit) aren't touched.
+- **Left out:** downloaded movies and shows (too big; the backup lists them so you can download them again), caches, the Discord sign-in and Apple Music.
+- **Ready for the Mac:** the file is plain JSON plus images, with shared settings kept apart from this device's own (CloudGear, Smart Home, downloads, open tabs), so a backup will restore on the Mac app too, and every tile, watch progress, favorite, Wishlist game, bookmark and theme records when it last changed, for syncing later (Phase 19).
+
+The older tiles-only `.json` library file can still be imported and exported there.
+
+## Play time
+
+DuoHome counts how long you play (Phase 16): it notes when it opens a tile (any game or app, CloudGear included) and when you come back to DuoHome, and the time between is a session. A session over 6 hours counts as 6 (the phone was probably locked mid-game), and one under a minute doesn't count. The **Come back to DuoHome** automation (section 4) makes it accurate.
+
+It shows on the Games panel and game pages ("Play time", with this week's), as a **Most played** sort on Games (**R3**), as **This week** on Home, and in each tile's editor (Game Page › Manage) with **Reset play time**. Cloud games add your Steam hours. Play time is kept as sessions, so backups keep it and hours played on the iPhone and the Mac can add up later.
+
+## Voice search
+
+Press **L3** (click the left stick) on any controller keyboard, or the **mic key** next to the space bar, and speak: Watch, Music, Store and Add search, and the Browser's address bar and text boxes (Phase 16). The mic glows and the words appear in the box as you say them. It stops after a short pause (or press **L3** again) and searches; **B** cancels. In the Browser's text boxes it just types the words, so a form isn't sent by accident.
+
+Recognition happens on the iPhone (iOS 26's SpeechAnalyzer, or Apple's older recognizer set to on-device only), so nothing is sent anywhere. Background music and Apple Music go quiet while it listens. The first time, iOS asks for the microphone and speech recognition, and may download the language once. **Settings › Voice search** turns the mic key and L3 off.
+
 ## Controls
 
 | Button | Action |
@@ -394,7 +434,8 @@ Press **Menu** to open the Guide, then choose **Discord**. It opens Discord's ow
 | L2 / R2 | Switch tabs: Home · Games · Store · Watch · Music · Smart Home (when HomeKit works) · Browser (in the Browser, L2/R2 click; use Menu) |
 | ← / → | In Smart Home, dim the highlighted light; on a movie page, → from Play reaches Open on Letterboxd |
 | Right stick | Scroll a movie's, show's or Store game's page (and the Browser) |
-| Right stick click | Search Watch, Music or the Store; change the layout in the quad box |
+| Right stick click | Search Watch, Music or the Store; sort Games (Recently played · Most played); change the layout in the quad box |
+| Left stick click | Voice search on any controller keyboard (in the Browser's page: Home) |
 | ↑ from the top (Store) | The Store pills: App Store · Steam on GeForce NOW · Search · Wishlist |
 | ↑ from the top (Watch) | The Watch pills: For You · Live TV · TV Guide · All Movies · All Shows · Search |
 | Menu (≡) | Guide: downloads in progress, Now Playing, Steam friends online, tabs, Discord, recently played, add, settings (or tap your profile at the top right) |
@@ -402,7 +443,7 @@ Press **Menu** to open the Guide, then choose **Discord**. It opens Discord's ow
 
 Touch works too: tap to select, tap again to open, and press and hold for Game Page, Manage and Remove.
 
-In Games, the **All** shelf sorts by recently played, so whatever you played last is first when you come back. Settings has library backup export and import. Sideloaded apps can get wiped when you reinstall, so export now and then.
+In Games, the **All** shelf sorts by recently played, so whatever you played last is first when you come back (R3 switches to Most played). Sideloaded apps can get wiped when you reinstall, so turn on automatic backups in **Settings › Backup and restore**.
 
 ---
 
@@ -418,7 +459,10 @@ DuoHome/
   RootView.swift             Header, section tabs, Guide, search layer and controller routing
   Home/                      The Home tab: recent movies and TV, games, cloud games and music
   LauncherSection.swift      The Games tab: shelves, tiles and launching
-  Cloud/                     CloudGear launching, the GeForce NOW game list, Settings › Cloud
+  Cloud/                     CloudGear launching, the GeForce NOW game list, your Steam library (SteamLibrary, SteamLibraryView), Settings › Cloud
+  Backup/                    Backup and restore: what goes in (BackupFormat), the archive, automatic backups and restoring (BackupManager), Settings › Backup, and the change ledger for syncing later (SyncLedger)
+  PlayTime/                  Play time sessions, totals, this week and the Games sort
+  Display/                   Which display DuoHome is on (inner, outer, TV), the shared stores, a TV's or the glasses' window (scene accessory, scaled 16:9 canvas), the iPhone's nearly-black screen and Settings › Display
   Store/                     The Store tab: App Store and Steam sources (AppStoreAPI, SteamAPI), StoreModel (rows, caches, controller checks, Wishlist, price drops), rows, Show all grids, search, game pages, Apple's App Store sheet, Settings › Store
   Browser/                   The Browser tab: tabs, controller cursor, page script, menus, address bar
   Components.swift           Liquid Glass header, shelves, hero details, tiles, hints, backdrop
@@ -431,7 +475,7 @@ DuoHome/
   Apps/                      Add screen: App Store search, installed apps, RewindBox games, cloud games
   Art/                       SteamGridDB client, art auto-fill and the artwork picker
 Extras/RewindBox/            Patch that adds play links to RewindBox, with instructions
-  Keyboard/                  Reusable controller keyboard, search field and full-screen search layout
+  Keyboard/                  Reusable controller keyboard, search field and full-screen search layout, and voice search (VoiceInput)
   Media/                     Watch: the pills (WatchView), TorBox, TMDB, rows (MediaRows), grids, search, detail pages and collections, VLC player, downloads (Downloads, DownloadViews)
   LiveTV/                    Live TV: Xtream Codes client, channels and favorites, XMLTV guide, the live player (corner preview, full screen and the quad box), TV Guide, Settings › Live TV
   Music/                     Apple Music control, playlists and albums, song window
@@ -440,7 +484,7 @@ Extras/RewindBox/            Patch that adds play links to RewindBox, with instr
   GuideView.swift            Slide-out Guide panel (Menu button), with the downloads and Now Playing cards
   Discord.swift              Built-in Discord web client panel
   EditorView.swift           Add / edit a tile
-  SettingsView.swift         Controls, return-automation help, backup
+  SettingsView.swift         Controls, return-automation help, links to Backup and voice search
   ControllerInput.swift      GameController → button events with key repeat, press-and-hold, and per-frame stick streams
   PageScroller.swift         Lets the right stick and d-pad scroll a SwiftUI page directly
   AppLauncher.swift          Shortcut / URL / bundle-ID launching
@@ -451,6 +495,6 @@ Extras/RewindBox/            Patch that adds play links to RewindBox, with instr
 ## Ideas to vibe-code next
 
 - A grid view for big libraries, plus favorites and folders
-- A different layout for the outer display than for the inner display
+- An ultrawide (32:9) layout for the XREAL One Pro, if the glasses offer that mode to the iPhone
 - Show each tile's controller layout before you launch it
-- iCloud sync of the library
+- iPhone and Mac in sync through iCloud Drive, shared saves included (Phase 19 in the roadmap)
