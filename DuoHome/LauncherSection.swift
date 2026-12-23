@@ -23,8 +23,12 @@ struct LauncherSection: View {
     /// How many cards a grid row has (for ↑/↓).
     @State private var gridColumns = 4
 
-    private let shelves = Shelf.allShelves
-    private var shelf: Shelf { shelves[shelfIndex] }
+    /// The fixed shelves, plus one for each other console that has games (Phase 18).
+    private var shelves: [Shelf] { Shelf.gameShelves(in: store.items) }
+    private var shelf: Shelf {
+        let list = shelves
+        return list[min(shelfIndex, list.count - 1)]
+    }
     /// Game shelves show big box art and when you last played; Native shows app icons.
     private var usesBoxArt: Bool { shelf != .native }
     private var sort: GamesSort { GamesSort(rawValue: sortRaw) ?? .recent }

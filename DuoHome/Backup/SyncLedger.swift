@@ -2,7 +2,7 @@ import Foundation
 
 /// This copy of DuoHome: what kind of device it runs on, and an ID made once per install. Play
 /// time sessions and change records carry them, so the iPhone's and Mac's copies can tell their
-/// own changes apart when they're merged (Phase 18).
+/// own changes apart when they're merged (Phase 19).
 enum DeviceInfo {
     private static let idKey = "device.id"
 
@@ -27,7 +27,7 @@ enum DeviceInfo {
 /// Last-changed times for the things the iPhone and Mac apps will share: tiles, watch progress,
 /// Live TV favorites, the Wishlist, Browser bookmarks, themes and play time resets. Each is
 /// recorded by kind and ID, with removals kept as "deleted" marks, so two copies can be merged item
-/// by item later, newest change winning (Phase 18). Phase 16 only records them; nothing syncs.
+/// by item later, newest change winning (Phase 19). Phase 16 only records them; nothing syncs.
 ///
 /// Kept in Application Support/DuoHome/sync-ledger.json, which backups include.
 final class SyncLedger {

@@ -947,7 +947,7 @@ Asked for on Dec 12, 2026, as one phase, from the ideas after Phase 13: backup a
 - That Apple Archive can write into a folder picked in Files (otherwise the archive is made inside DuoHome first, then copied there).
 - That on-device speech recognition works in a sideloaded copy. It should: unlike HomeKit, speech recognition needs no entitlement, only the permission.
 
-**Ready for sync with the Mac** (added Dec 13, 2026, for the sync phase, now Phase 18): the backup holds the same data the iPhone and Mac apps will share, so Phase 16 builds it in a way that can be merged later. Nothing syncs yet in Phase 16.
+**Ready for sync with the Mac** (added Dec 13, 2026, for the sync phase, now Phase 19): the backup holds the same data the iPhone and Mac apps will share, so Phase 16 builds it in a way that can be merged later. Nothing syncs yet in Phase 16.
 
 - **Every item has an ID and a last-changed time** (tiles, watch progress, favorites, Wishlist games, bookmarks, themes), so two devices' copies can later be merged item by item, newest change winning.
 - **Shared and device-only data are kept apart** in the backup. Device-only: downloads, caches, the Duo's layout, Shortcuts and CloudGear settings, and anything about this phone's permissions.
@@ -989,7 +989,7 @@ Asked for on Dec 15, 2026: a separate layout for the iPhone Duo's outer display,
 
 - The outer display gets **the full app in a compact layout**, not a separate quick launcher.
 - While DuoHome is on a TV or the glasses, **the iPhone's own screen goes nearly black**.
-- **Built on top of Phase 16** (branch `phase-17` from `phase-16`, since Phase 16 isn't tested yet), so iPhone and Mac sync moves to Phase 18.
+- **Built on top of Phase 16** (branch `phase-17` from `phase-16`, since Phase 16 isn't tested yet), so iPhone and Mac sync moves to Phase 18 (then to Phase 19 on Dec 23, when the RewindBox 0.0.12 phase went first).
 - **Mockups first:** https://claude.ai/artifact/AQ9HGMgUfF7TvNSQZt9juM (outer display Home and Games in landscape, Home in portrait, the TV and glasses Home at 1920×1080, and the iPhone while DuoHome is on the TV). Approved on Dec 15, 2026.
 
 **How the iPhone Duo's displays work** (from Apple's iPhone Duo guidance):
@@ -1067,9 +1067,9 @@ Asked for on Dec 15, 2026: a separate layout for the iPhone Duo's outer display,
 
 **Later ideas:** an ultrawide layout for the glasses (32:9), if they offer that mode to the iPhone.
 
-## Phase 18: iPhone and Mac in sync (planned, after Phase 17 and the Mac 1 test)
+## Phase 19: iPhone and Mac in sync (planned, after Phases 17 and 18 and the Mac 1 test)
 
-Asked for on Dec 13, 2026 (as Phase 17; it became Phase 18 on Dec 15, when the outer display and external displays phase went first): make the iPhone and Mac apps work seamlessly together, shared saves included. Apple's own sync (iCloud and CloudKit) and Handoff need both apps signed by the same paid Apple developer account. Sideloaded and ad-hoc signed copies don't have one (the same reason HomeKit doesn't work), so DuoHome syncs through a folder in iCloud Drive instead. The Mac app is built in its own phases (Mac 1 is PR #14, waiting for a test on the Mac). This phase needs both devices to test.
+Asked for on Dec 13, 2026 (as Phase 17; it became Phase 18 on Dec 15, when the outer display and external displays phase went first, then Phase 19 on Dec 23, for the RewindBox 0.0.12 phase): make the iPhone and Mac apps work seamlessly together, shared saves included. Apple's own sync (iCloud and CloudKit) and Handoff need both apps signed by the same paid Apple developer account. Sideloaded and ad-hoc signed copies don't have one (the same reason HomeKit doesn't work), so DuoHome syncs through a folder in iCloud Drive instead. The Mac app is built in its own phases (Mac 1 is PR #14, waiting for a test on the Mac). This phase needs both devices to test.
 
 **A shared DuoHome folder in iCloud Drive**
 

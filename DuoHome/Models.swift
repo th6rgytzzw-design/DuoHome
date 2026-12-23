@@ -64,6 +64,16 @@ enum Shelf: Hashable {
         .console(.nintendoSwitch), .console(.ps2), .console(.wii), .console(.gc)
     ]
 
+    /// The Games tab's shelves: the ones above, then a shelf for each other console you've
+    /// added a game for (Xbox 360, Switch 2, PS3…), in the console list's order (Phase 18).
+    static func gameShelves(in items: [LauncherItem]) -> [Shelf] {
+        let used = Set(items.compactMap { $0.category == .cloud ? nil : $0.console })
+        let extra = GameConsole.allCases
+            .filter { console in used.contains(console) && !allShelves.contains(.console(console)) }
+            .map { Shelf.console($0) }
+        return allShelves + extra
+    }
+
     var title: String {
         switch self {
         case .all: return "All Games"
@@ -159,7 +169,7 @@ struct LauncherItem: Identifiable, Codable, Equatable {
     /// When anything about the tile last changed (Phase 16), so the iPhone's and Mac's copies can
     /// be merged tile by tile later, newest change winning. Nil for tiles from before Phase 16.
     var modifiedAt: Date? = nil
-    /// Ways to start this tile on other devices (Phase 18: the Mac app). The fields above are
+    /// Ways to start this tile on other devices (Phase 19: the Mac app). The fields above are
     /// this iPhone's way; these ride along in backups untouched.
     var otherStarts: [TileStart] = []
 
@@ -275,9 +285,10 @@ struct TileStart: Codable, Equatable, Hashable {
 /// The console a game is for. These ids match RewindBox's, so they go straight into play links.
 enum GameConsole: String, CaseIterable, Identifiable {
     case nintendoSwitch = "switch"
+    case switch2
     case wii, gc, ps2, ds
     case n3ds = "3ds"
-    case ps3, psp
+    case ps3, xbox360, psp, ps1
 
     var id: String { rawValue }
 
@@ -291,11 +302,14 @@ enum GameConsole: String, CaseIterable, Identifiable {
         case .n3ds: return "3DS"
         case .ps3: return "PS3"
         case .psp: return "PSP"
+        case .switch2: return "Switch 2"
+        case .xbox360: return "Xbox 360"
+        case .ps1: return "PS1"
         }
     }
 
-    /// The consoles RewindBox runs.
-    static let rewindBox: [GameConsole] = [.gc, .wii, .ps2, .ds, .n3ds, .nintendoSwitch, .ps3, .psp]
+    /// The consoles RewindBox runs (Xbox 360, Switch 2 and its own PS1 engine came in 0.0.12).
+    static let rewindBox: [GameConsole] = [.gc, .wii, .ps2, .ds, .n3ds, .nintendoSwitch, .switch2, .ps3, .xbox360, .psp, .ps1]
 }
 
 /// The kinds of art a tile can have.

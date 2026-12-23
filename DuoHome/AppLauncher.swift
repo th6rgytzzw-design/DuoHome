@@ -45,12 +45,23 @@ enum AppLauncher {
     /// With the DuoHome play-link patch it opens the game; without it, RewindBox just opens.
     static let rewindBoxBundleID = "com.neogamelab.neostation"
 
-    static func rewindBoxURL(title: String, console: String) -> URL? {
+    /// Settings › Come back here after a game › Back to DuoHome after RewindBox games (Phase 18),
+    /// on to start.
+    static let rewindBoxReturnKey = "rewindbox.returnToDuoHome"
+
+    static var rewindBoxReturns: Bool {
+        UserDefaults.standard.object(forKey: rewindBoxReturnKey) as? Bool ?? true
+    }
+
+    /// `neostation://play?title=…&system=…&return=duohome://`. With the 0.0.12 patch, RewindBox
+    /// opens `return` when the game closes (only a `duohome://` link), so you land back here.
+    static func rewindBoxURL(title: String, console: String, returns: Bool = rewindBoxReturns) -> URL? {
         var components = URLComponents()
         components.scheme = "neostation"
         components.host = "play"
         var query = [URLQueryItem(name: "title", value: title)]
         if !console.isEmpty { query.append(URLQueryItem(name: "system", value: console)) }
+        if returns { query.append(URLQueryItem(name: "return", value: "duohome://")) }
         components.queryItems = query
         return components.url
     }

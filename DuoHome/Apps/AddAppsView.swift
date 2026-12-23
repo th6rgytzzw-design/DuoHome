@@ -209,7 +209,7 @@ struct AddAppsView: View {
         case .rewindBox:
             let switchNote = console == .nintendoSwitch
                 ? " nx2apple games are their own apps: add them from Installed and they'll go on Switch." : ""
-            return "Type the game's name as RewindBox's library shows it, then press A. The tile opens it straight in RewindBox once your RewindBox build has the DuoHome play-link patch (see the README); until then it opens RewindBox.\(switchNote)"
+            return "Type the game's name as RewindBox's library shows it, then press A. The tile opens it straight in RewindBox once your RewindBox build has the DuoHome play-link patch (see the README), and quitting the game brings you back here; until then it opens RewindBox.\(switchNote)"
         case .cloud:
             if catalog.state == .failed {
                 return "Couldn't load GeForce NOW's game list. You can still add any name: type it and press A."

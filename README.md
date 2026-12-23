@@ -404,7 +404,7 @@ Press **Menu** to open the Guide, then choose **Discord**. It opens Discord's ow
 - **Automatic backups:** pick a folder in Files once (iCloud Drive is best). DuoHome writes a backup there when it opens, at most once a day, and keeps the last 5 (files you save there yourself are never removed). This is the one that saves you when a re-sign or a reinstall wipes the app.
 - **Restore:** pick a backup and DuoHome shows what's in it (when and where it was made, how many tiles, games with art, Watch titles, Wishlist games, themes, bookmarks, favorites and play sessions, and whether it has keys). Restoring replaces DuoHome's tiles, settings and libraries with it the next time DuoHome opens, before anything loads, so tap **Close DuoHome now** and open it again. Permissions on the phone (Apple Music, the microphone, HomeKit) aren't touched.
 - **Left out:** downloaded movies and shows (too big; the backup lists them so you can download them again), caches, the Discord sign-in and Apple Music.
-- **Ready for the Mac:** the file is plain JSON plus images, with shared settings kept apart from this device's own (CloudGear, Smart Home, downloads, open tabs), so a backup will restore on the Mac app too, and every tile, watch progress, favorite, Wishlist game, bookmark and theme records when it last changed, for syncing later (Phase 18).
+- **Ready for the Mac:** the file is plain JSON plus images, with shared settings kept apart from this device's own (CloudGear, Smart Home, downloads, open tabs), so a backup will restore on the Mac app too, and every tile, watch progress, favorite, Wishlist game, bookmark and theme records when it last changed, for syncing later (Phase 19).
 
 The older tiles-only `.json` library file can still be imported and exported there.
 
@@ -496,4 +496,4 @@ Extras/RewindBox/            Patch that adds play links to RewindBox, with instr
 - A grid view for big libraries, plus favorites and folders
 - An ultrawide (32:9) layout for the XREAL One Pro, if the glasses offer that mode to the iPhone
 - Show each tile's controller layout before you launch it
-- iPhone and Mac in sync through iCloud Drive, shared saves included (Phase 18 in the roadmap)
+- iPhone and Mac in sync through iCloud Drive, shared saves included (Phase 19 in the roadmap)

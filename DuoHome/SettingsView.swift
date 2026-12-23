@@ -12,6 +12,7 @@ struct SettingsView: View {
     @Environment(\.dismiss) private var dismiss
 
     @AppStorage("profileName") private var profileName = "Player 1"
+    @AppStorage(AppLauncher.rewindBoxReturnKey) private var rewindBoxReturns = true
     @State private var confirmReset = false
     @State private var steamGridKey = SteamGridDB.apiKey
     @ObservedObject private var backup = BackupManager.shared
@@ -311,7 +312,7 @@ struct SettingsView: View {
                     LabeledContent("B", value: "Back / close")
                     LabeledContent("X", value: "Details or see all (Home), manage (Games), refresh (Watch)")
                     LabeledContent("Y", value: "Add (Games), play (Home, Watch), favorite (Live TV), pause (Music), subtitles (player)")
-                    LabeledContent("L1 / R1", value: "Games shelves (All Games · Native · Cloud · Switch · PS2 · Wii · GameCube), the Store's two stores, seasons, skip tracks, Smart Home rooms")
+                    LabeledContent("L1 / R1", value: "Games shelves (All Games · Native · Cloud · Switch · PS2 · Wii · GameCube, then any other console you've added games for), the Store's two stores, seasons, skip tracks, Smart Home rooms")
                     LabeledContent("L2 / R2", value: "Home · Games · Store · Watch · Music · Smart Home (when HomeKit works) · Browser")
                     LabeledContent("Right stick", value: "Scroll movie, show and Store game pages (and the Browser)")
                     LabeledContent("Right stick click", value: "Search Watch, Music or the Store")
@@ -377,6 +378,7 @@ struct SettingsView: View {
                 }
 
                 Section {
+                    Toggle("Back to DuoHome after RewindBox games", isOn: $rewindBoxReturns)
                     Button {
                         if let url = URL(string: "shortcuts://") { UIApplication.shared.open(url) }
                     } label: {
@@ -385,7 +387,7 @@ struct SettingsView: View {
                 } header: {
                     Text("Come back here after a game")
                 } footer: {
-                    Text("In Shortcuts › Automation, add an “App” automation, pick your games and media apps, choose “Is Closed”, set it to Run Immediately, and give it one action: Open App › DuoHome.")
+                    Text("RewindBox games (with the play-link patch for RewindBox 0.0.12) bring you back here when you quit the game, so they don't need an automation. For other games and apps: in Shortcuts › Automation, add an “App” automation, pick them, choose “Is Closed”, set it to Run Immediately, and give it one action: Open App › DuoHome.")
                 }
 
                 Section {
