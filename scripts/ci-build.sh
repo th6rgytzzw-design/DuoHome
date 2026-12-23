@@ -97,14 +97,13 @@ ls "$APP/Frameworks"
 
 # VLCKit still ships 32-bit code (armv7, armv7s) next to arm64. No iPhone since iOS 11 can run it, and
 # siboot refuses an IPA that contains any, so everything bundled with the app is cut down to arm64.
+# AetherEngine's FFmpeg is arm64 only, but in the multi-architecture wrapper, which goes too.
 while IFS= read -r -d '' BIN; do
   ARCHS=$(xcrun lipo -archs "$BIN" 2>/dev/null) || continue # not a binary
-  case " $ARCHS " in
-    *" armv7 "* | *" armv7s "* | *" i386 "*) ;;
-    *) continue ;;
-  esac
+  xcrun lipo -info "$BIN" | grep -q "in the fat file" || continue # already just one
   echo "Keeping only arm64 in ${BIN#"$APP"/} (was: $ARCHS)"
   xcrun lipo "$BIN" -thin arm64 -output "$BIN.arm64"
+  chmod u+w "$BIN"
   cat "$BIN.arm64" > "$BIN" # keeps the file's permissions
   rm "$BIN.arm64"
 done < <(find "$APP" -type f -print0)
