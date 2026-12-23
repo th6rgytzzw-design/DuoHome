@@ -36,6 +36,10 @@ jobs:
           path: build/SourcePackages
           key: spm-dolby-${{ matrix.key }}-${{ hashFiles('project.yml', 'Packages/**/Package.swift') }}
 
+      # So one run lists every compile error, not just the first file's.
+      - name: Keep going after errors
+        run: defaults write com.apple.dt.Xcode IDEBuildingContinueBuildingAfterErrors -bool YES
+
       - name: Build IPA
         shell: bash
         run: |

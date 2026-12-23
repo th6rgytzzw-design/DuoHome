@@ -26,7 +26,16 @@ else
 fi
 "$XCODEGEN" generate
 
-# Swift packages (VLCKit) are kept in build/SourcePackages so the workflow can cache them.
+# Swift packages (VLCKit, AetherEngine) are kept in build/SourcePackages so the workflow can cache them.
+xcodebuild -resolvePackageDependencies \
+  -project DuoHome.xcodeproj \
+  -scheme DuoHome \
+  -derivedDataPath build/DerivedData \
+  -clonedSourcePackagesDirPath build/SourcePackages \
+  -quiet
+# AetherEngine is written for Xcode 27; this gets it through Xcode 26 (see the script).
+python3 scripts/patch-aetherengine.py build/SourcePackages/checkouts/AetherEngine
+
 xcodebuild \
   -project DuoHome.xcodeproj \
   -scheme DuoHome \
