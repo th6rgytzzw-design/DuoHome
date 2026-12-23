@@ -13,6 +13,7 @@ struct SettingsView: View {
 
     @AppStorage("profileName") private var profileName = "Player 1"
     @AppStorage(AppLauncher.rewindBoxReturnKey) private var rewindBoxReturns = true
+    @AppStorage(MoviePlayback.dolbyKey) private var dolbyPlayer = true
     @State private var confirmReset = false
     @State private var steamGridKey = SteamGridDB.apiKey
     @ObservedObject private var backup = BackupManager.shared
@@ -166,6 +167,9 @@ struct SettingsView: View {
                     case .idle:
                         EmptyView()
                     }
+                    Toggle(isOn: $dolbyPlayer) {
+                        Label("Dolby player", systemImage: "hifispeaker.2")
+                    }
                     NavigationLink {
                         DownloadsSettingsView()
                             .environmentObject(media)
@@ -189,7 +193,7 @@ struct SettingsView: View {
                 } header: {
                     Text("Watch (TorBox WebDAV)")
                 } footer: {
-                    Text("For TorBox, keep the server as https://webdav.torbox.app, use the username torbox, and paste your TorBox API key as the password. Get a free TMDB key at themoviedb.org › Settings › API. Your password and keys are stored in the iOS Keychain.")
+                    Text("For TorBox, keep the server as https://webdav.torbox.app, use the username torbox, and paste your TorBox API key as the password. Get a free TMDB key at themoviedb.org › Settings › API. Your password and keys are stored in the iOS Keychain.\n\nThe Dolby player plays movies and shows with Dolby Atmos, TrueHD and Dolby Vision. If it can't play a file, VLC takes over. Off, everything plays in VLC. Live TV always uses VLC.")
                 }
 
                 Section {

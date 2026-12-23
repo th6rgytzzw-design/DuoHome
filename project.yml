@@ -17,6 +17,9 @@ packages:
   VLCKitSPM:
     url: https://github.com/koombea/vlckit-spm
     from: 3.6.0
+  # Movies and shows: Dolby Atmos, TrueHD and Dolby Vision (AetherEngine in its own framework).
+  TheaterEngine:
+    path: Packages/TheaterEngine
 
 targets:
   DuoHome:
@@ -26,6 +29,8 @@ targets:
       - path: DuoHome
     dependencies:
       - package: VLCKitSPM
+      - package: TheaterEngine
+        embed: true
     info:
       path: Support/Info.plist
       properties:

@@ -1,0 +1,59 @@
+name: Build Dolby test IPA
+
+# Test builds of the Dolby player (Dolby Atmos, TrueHD, Dolby Vision) from the dolby-player branch.
+# They don't touch Releases › latest: the IPA is only attached to the run, for a few days.
+on:
+  push:
+    branches: [dolby-player]
+    paths-ignore: ["**.md"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-dolby
+  cancel-in-progress: true
+
+jobs:
+  # AetherEngine supports Xcode 27 and only tries Xcode 26 now and then, while DuoHome is built with
+  # Xcode 26. Both are tried, and one passing is enough.
+  build:
+    name: ${{ matrix.name }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: "Xcode 26", runner: macos-26-intel, key: xcode26 }
+          - { name: "Xcode 27", runner: xcode-27, key: xcode27 }
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Cache Swift packages (VLCKit, AetherEngine)
+        uses: actions/cache@v4
+        with:
+          path: build/SourcePackages
+          key: spm-dolby-${{ matrix.key }}-${{ hashFiles('project.yml', 'Packages/**/Package.swift') }}
+
+      - name: Build IPA
+        shell: bash
+        run: |
+          set -o pipefail
+          bash scripts/ci-build.sh 2>&1 | tee build.log
+        env:
+          PATCH_SDK: "27.1"
+
+      - name: Show compile errors
+        if: failure()
+        shell: bash
+        run: |
+          grep -E "error:" build.log | sort -u | head -30 | while IFS= read -r line; do echo "::error::$line"; done
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: DuoHome-dolby-${{ matrix.key }}
+          path: |
+            DuoHome.ipa
+            build-info.txt
+          retention-days: 3

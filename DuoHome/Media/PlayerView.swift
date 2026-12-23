@@ -1,6 +1,7 @@
 import AVFoundation
 import Combine
 import SwiftUI
+import TheaterEngine
 import UIKit
 import VLCKitSPM
 
@@ -45,6 +46,7 @@ enum VideoFit: String, CaseIterable {
 }
 
 /// Wraps VLC's player (MKV, HEVC, DTS, TrueHD, embedded subtitles all work) and polls its state.
+/// Movies and shows use it when the Dolby player is off or can't play a file (see MoviePlayback).
 final class VLCPlayback: ObservableObject {
     let player = VLCMediaPlayer()
     let videoView: UIView = {
@@ -183,14 +185,14 @@ struct VLCVideoSurface: UIViewRepresentable {
 }
 
 /// Full-screen player with glass controls. Controller: A pause, ←/→ 10s, L1/R1 30s,
-/// X audio, Y subtitles, ↑ Fit / Fill / Stretch, B close.
+/// X audio, Y subtitles, ↑ Fit / Fill / Stretch, R3 Dolby or VLC player, B close.
 struct PlayerView: View {
     let request: PlaybackRequest
     let onClose: () -> Void
 
     @EnvironmentObject private var media: MediaLibrary
     @EnvironmentObject private var controller: ControllerInput
-    @StateObject private var playback = VLCPlayback()
+    @StateObject private var playback = MoviePlayback()
     @AppStorage("player.videoFit") private var fitRaw = VideoFit.fit.rawValue
 
     @State private var surfaceSize: CGSize = .zero
@@ -224,6 +226,11 @@ struct PlayerView: View {
                 } action: { newSize in
                     surfaceSize = newSize
                 }
+
+            if let subtitles = playback.subtitles, errorText == nil {
+                TheaterSubtitleView(subtitles, bottomInset: showControls ? 170 : 0)
+                    .ignoresSafeArea()
+            }
 
             if (preparing || playback.isBuffering) && errorText == nil {
                 ProgressView()
@@ -295,6 +302,9 @@ struct PlayerView: View {
         .onChange(of: playback.positionMs) { _, newValue in
             if abs(newValue - lastSavedMs) >= 5000 { saveProgress() }
         }
+        .onChange(of: playback.notice) { _, notice in
+            if let notice { flash(notice) }
+        }
         .onChange(of: playback.ended) { _, ended in
             if ended { finished() }
         }
@@ -328,6 +338,11 @@ struct PlayerView: View {
                         Text(sub)
                             .font(.themed(size: 15, weight: .medium, design: .rounded))
                             .opacity(0.8)
+                    }
+                    if !playback.badges.isEmpty {
+                        Text(playback.badges.joined(separator: "  ·  "))
+                            .font(.themed(size: 13, weight: .semibold, design: .rounded))
+                            .opacity(0.85)
                     }
                 }
                 Spacer()
@@ -394,40 +409,22 @@ struct PlayerView: View {
             .glassEffect(Theme.glass, in: .rect(cornerRadius: Theme.radius(22)))
 
             HStack(spacing: 10) {
-                Button {
-                    openPanel(.audio)
-                } label: {
-                    Label(TrackKind.audio.title, systemImage: TrackKind.audio.symbol)
-                        .font(.themed(size: 14, weight: .semibold, design: .rounded))
+                HStack(spacing: 10) {
+                    controlButton(TrackKind.audio.title, TrackKind.audio.symbol) { openPanel(.audio) }
+                    controlButton(TrackKind.subtitles.title, TrackKind.subtitles.symbol) { openPanel(.subtitles) }
+                    controlButton(fit.title, fit.symbol) { cycleFit() }
+                    controlButton(playback.player.title, "play.rectangle.on.rectangle") { switchPlayer() }
                 }
-                .buttonStyle(.glass)
-                Button {
-                    openPanel(.subtitles)
-                } label: {
-                    Label(TrackKind.subtitles.title, systemImage: TrackKind.subtitles.symbol)
-                        .font(.themed(size: 14, weight: .semibold, design: .rounded))
-                }
-                .buttonStyle(.glass)
-                Button {
-                    cycleFit()
-                } label: {
-                    Label(fit.title, systemImage: fit.symbol)
-                        .font(.themed(size: 14, weight: .semibold, design: .rounded))
-                }
-                .buttonStyle(.glass)
-                Spacer()
+                .fixedSize()
+                Spacer(minLength: 0)
                 if controller.controllerName != nil {
-                    HStack(spacing: 14) {
-                        Hint(glyph: "A", text: "Pause")
-                        Hint(glyph: "X", text: "Audio")
-                        Hint(glyph: "Y", text: "Subs")
-                        Hint(glyph: "↑", text: fit.title)
-                        Hint(glyph: "B", text: "Close")
+                    // The narrower outer display has room for fewer of them.
+                    ViewThatFits(in: .horizontal) {
+                        hints([("A", "Pause"), ("X", "Audio"), ("Y", "Subs"), ("↑", fit.title),
+                               ("R3", playback.player.other.title), ("B", "Close")])
+                        hints([("X", "Audio"), ("Y", "Subs"), ("R3", playback.player.other.title), ("B", "Close")])
+                        hints([("B", "Close")])
                     }
-                    .font(.themed(size: 12, weight: .semibold, design: .rounded))
-                    .padding(.horizontal, 14)
-                    .padding(.vertical, 8)
-                    .glassEffect(Theme.glass, in: .capsule)
                 }
             }
             .padding(.top, 10)
@@ -440,6 +437,26 @@ struct PlayerView: View {
                 .ignoresSafeArea()
                 .allowsHitTesting(false)
         }
+    }
+
+    private func controlButton(_ title: String, _ symbol: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Label(title, systemImage: symbol)
+                .font(.themed(size: 14, weight: .semibold, design: .rounded))
+        }
+        .buttonStyle(.glass)
+    }
+
+    private func hints(_ items: [(glyph: String, text: String)]) -> some View {
+        HStack(spacing: 14) {
+            ForEach(items, id: \.glyph) { Hint(glyph: $0.glyph, text: $0.text) }
+        }
+        .lineLimit(1)
+        .font(.themed(size: 12, weight: .semibold, design: .rounded))
+        .padding(.horizontal, 14)
+        .padding(.vertical, 8)
+        .glassEffect(Theme.glass, in: .capsule)
+        .fixedSize()
     }
 
     // MARK: Track list
@@ -518,6 +535,15 @@ struct PlayerView: View {
         poke()
     }
 
+    /// Dolby or VLC, from the same spot. For this video only; Settings › Watch has the usual one.
+    private func switchPlayer() {
+        guard !preparing else { return }
+        Haptics.select()
+        withAnimation(.easeOut(duration: 0.2)) { trackPanel = nil }
+        playback.switchPlayer()
+        poke()
+    }
+
     private func toggleControls() {
         withAnimation(.easeInOut(duration: 0.2)) { showControls.toggle() }
         if showControls { poke() }
@@ -573,6 +599,8 @@ struct PlayerView: View {
             openPanel(.subtitles)
         case .up:
             cycleFit()
+        case .r3:
+            switchPlayer()
         case .b:
             close()
         default:

@@ -7,9 +7,11 @@
 set -euo pipefail
 
 # Newest non-beta Xcode on the runner
-XCODE=$(ls -d /Applications/Xcode_*.app | grep -iv beta | sort -V | tail -1)
-echo "Using $XCODE"
-sudo xcode-select -s "$XCODE"
+XCODE=$(ls -d /Applications/Xcode_*.app 2>/dev/null | grep -iv beta | sort -V | tail -1 || true)
+if [ -n "$XCODE" ]; then
+  echo "Using $XCODE"
+  sudo xcode-select -s "$XCODE"
+fi
 XCODE_VER=$(xcodebuild -version | awk 'NR==1 {print $2}')
 SDK_VER=$(xcrun --sdk iphoneos --show-sdk-version)
 echo "Xcode $XCODE_VER, iOS SDK $SDK_VER"
@@ -55,6 +57,26 @@ if [ -n "${PATCH_SDK:-}" ] && [ "$SDK_VER" != "$PATCH_SDK" ] \
     echo "vtool failed; leaving the binary as built"
   fi
 fi
+
+# The Dolby player is its own framework, and AetherEngine's FFmpeg is several more. Xcode doesn't always
+# copy frameworks that only a package framework uses, and the app wouldn't open without one. So copy
+# in whatever is linked but missing.
+PRODUCTS=$(dirname "$APP")
+for PASS in 1 2 3; do
+  for BIN in "$APP/DuoHome" "$APP"/Frameworks/*.framework; do
+    [ -d "$BIN" ] && BIN="$BIN/$(basename "$BIN" .framework)"
+    [ -f "$BIN" ] || continue
+    for NEEDED in $(otool -L "$BIN" | awk '/@rpath\/.*\.framework\// {print $1}' | sed -E 's|@rpath/([^/]*\.framework)/.*|\1|' | sort -u); do
+      [ -d "$APP/Frameworks/$NEEDED" ] && continue
+      FOUND=$(find "$PRODUCTS" -maxdepth 2 -type d -name "$NEEDED" -not -path "$APP/*" | head -1)
+      if [ -z "$FOUND" ]; then echo "error: $(basename "$BIN") needs $NEEDED, which wasn't built"; exit 1; fi
+      echo "Adding $NEEDED, which $(basename "$BIN") uses"
+      mkdir -p "$APP/Frameworks"
+      cp -R "$FOUND" "$APP/Frameworks/"
+    done
+  done
+done
+ls "$APP/Frameworks"
 
 # VLCKit still ships 32-bit code (armv7, armv7s) next to arm64. No iPhone since iOS 11 can run it, and
 # siboot refuses an IPA that contains any, so everything bundled with the app is cut down to arm64.
