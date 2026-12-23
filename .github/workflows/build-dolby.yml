@@ -15,8 +15,8 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  # AetherEngine supports Xcode 27 and only tries Xcode 26 now and then, while DuoHome is built with
-  # Xcode 26. Both are tried, and one passing is enough.
+  # AetherEngine supports Xcode 27, and it builds there too, but GitHub often has no Xcode 27 machine free.
+  # Xcode 26 builds it with the small edits in scripts/patch-aetherengine.py, and matches Build IPA.
   build:
     name: ${{ matrix.name }}
     strategy:
@@ -24,7 +24,6 @@ jobs:
       matrix:
         include:
           - { name: "Xcode 26", runner: macos-26-intel, key: xcode26 }
-          - { name: "Xcode 27", runner: xcode-27, key: xcode27 }
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 60
     steps:

@@ -1141,7 +1141,7 @@ Asked for on Dec 23, 2026: Dolby Atmos, Dolby Vision and TrueHD for the TorBox m
 - **What plays how:** Dolby Digital Plus Atmos goes to iOS untouched. TrueHD Atmos becomes a 7.1.4 speaker layout that iOS plays as Spatial Audio. TrueHD without Atmos plays as 5.1. Dolby Vision profile 7 (Blu-ray rips) plays as 8.1.
 - **VLC stays:** it takes over at the same spot when the Dolby player fails, has no playable sound, or shows no picture in 45 seconds. Live TV doesn't use the new player.
 - **Its own framework** (`Packages/TheaterEngine`): VLCKit exports FFmpeg's function names, so AetherEngine linked straight into the app could end up calling VLC's FFmpeg.
-- **Test builds** come from `.github/workflows/build-dolby.yml`, only on this branch, with the IPA attached to the run instead of Releases › latest. AetherEngine supports Xcode 27, so `scripts/patch-aetherengine.py` rewrites the few lines Xcode 26 rejects.
+- **Test builds** come from `.github/workflows/build-dolby.yml`, only on this branch, with the IPA attached to the run instead of Releases › latest. AetherEngine supports Xcode 27, so `scripts/patch-aetherengine.py` rewrites the two lines Xcode 26 rejects (both in a benchmark the app never runs). It built with both on Dec 23, 2026; the workflow stays on Xcode 26, because GitHub often has no Xcode 27 machine free.
 - **Licensing:** AetherEngine leaves TrueHD Atmos off by default because it may need a patent licence. Keep that in mind before publishing these builds in a public release.
 
 **What to check on the Duo:**
