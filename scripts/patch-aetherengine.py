@@ -2,8 +2,8 @@
 """Small edits that let AetherEngine compile with Xcode 26.
 
 AetherEngine supports Xcode 27. Xcode 26's Swift gives up on a few long expressions ("unable to
-type-check this expression in reasonable time"), so they're written out here in smaller steps. Nothing
-about how it plays changes. When a new AetherEngine version doesn't contain the old text, that edit is
+type-check this expression in reasonable time") or takes safe ones for data races, so they're written
+out here in smaller steps. Nothing about how it plays changes. When a new AetherEngine version doesn't contain the old text, that edit is
 skipped, and the build itself says whether it's still needed.
 
 Usage: patch-aetherengine.py <AetherEngine checkout>
@@ -30,6 +30,14 @@ EDITS = [
             packet.append(contentsOf: nal)
         }
         return packet
+"""),
+    # The same benchmark's median, which Xcode 26 takes for a data race.
+    ("Sources/AetherEngine/Diagnostics/PerFrameBenchmark.swift",
+     """            let sorted = steps.map { $0[keyPath: key] }.sorted()
+""",
+     """            var sorted: [Double] = []
+            for step in steps { sorted.append(step[keyPath: key]) }
+            sorted.sort()
 """),
 ]
 
