@@ -85,6 +85,14 @@ for PASS in 1 2 3; do
     done
   done
 done
+# Its few resource files too: it looks for them next to the app's own.
+for BUNDLE in "$PRODUCTS"/AetherEngine_*.bundle; do
+  NAME=$(basename "$BUNDLE")
+  if [ -d "$BUNDLE" ] && [ -z "$(find "$APP" -type d -name "$NAME" | head -1)" ]; then
+    echo "Adding $NAME"
+    cp -R "$BUNDLE" "$APP/"
+  fi
+done
 ls "$APP/Frameworks"
 
 # VLCKit still ships 32-bit code (armv7, armv7s) next to arm64. No iPhone since iOS 11 can run it, and

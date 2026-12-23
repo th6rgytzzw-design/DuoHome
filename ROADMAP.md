@@ -1134,6 +1134,25 @@ Asked for on Dec 13, 2026 (as Phase 17; it became Phase 18 on Dec 15, when the o
 
 **Later ideas:** Trakt for watch progress (Infuse on the Apple TV can sync with Trakt too, so all three would stay in step), and the iPhone as a remote for the Mac on the same Wi-Fi (send a movie, channel or game to the Mac on the TV).
 
+## Dolby player test (Dec 23, 2026), on the `dolby-player` branch
+
+Asked for on Dec 23, 2026: Dolby Atmos, Dolby Vision and TrueHD for the TorBox movies and shows, not Live TV. VLC on iOS decodes to plain sound (stereo on AirPods) and shows Dolby Vision as HDR10 or SDR, so movies and shows get a second engine, [AetherEngine](https://github.com/superuser404notfound/AetherEngine) 7.85.0 (LGPL-3.0), which plays through Apple's own video and audio.
+
+- **What plays how:** Dolby Digital Plus Atmos goes to iOS untouched. TrueHD Atmos becomes a 7.1.4 speaker layout that iOS plays as Spatial Audio. TrueHD without Atmos plays as 5.1. Dolby Vision profile 7 (Blu-ray rips) plays as 8.1.
+- **VLC stays:** it takes over at the same spot when the Dolby player fails, has no playable sound, or shows no picture in 45 seconds. Live TV doesn't use the new player.
+- **Its own framework** (`Packages/TheaterEngine`): VLCKit exports FFmpeg's function names, so AetherEngine linked straight into the app could end up calling VLC's FFmpeg.
+- **Test builds** come from `.github/workflows/build-dolby.yml`, only on this branch, with the IPA attached to the run instead of Releases › latest. AetherEngine supports Xcode 27, so `scripts/patch-aetherengine.py` rewrites the few lines Xcode 26 rejects.
+- **Licensing:** AetherEngine leaves TrueHD Atmos off by default because it may need a patent licence. Keep that in mind before publishing these builds in a public release.
+
+**What to check on the Duo:**
+
+- A 4K Dolby Vision movie: "Dolby Vision" under the title, and the colors look right.
+- A Dolby Digital Plus Atmos show and a TrueHD Atmos movie on AirPods: the line under the title says Atmos, and holding the volume slider in Control Center shows Dolby Atmos or Multichannel.
+- Skipping, the scrubber, pausing, resuming, the next episode, audio and subtitle lists (text and Blu-ray picture subtitles).
+- Fit, Fill and Stretch on both displays, a downloaded movie, and leaving the app and coming back.
+- R3 switches to VLC and back at the same spot. Live TV works as before, also right after a movie.
+- Not known yet: Atmos on the TV through the dock.
+
 ## Work in progress
 
 - **Cloud games from stores other than Steam** (moved here from Phase 8, Dec 11, 2026): Steam games start in one press (Phasmophobia, store copy only). Apex Legends (owned on the EA app, set to its "Origin"/EA app copy) and Hollow Knight (owned through Xbox PC Game Pass; NVIDIA's list only has its Steam copy) don't start with the store-only link. Still to try, in Settings › Cloud's tester with the game's GeForce NOW link pasted:

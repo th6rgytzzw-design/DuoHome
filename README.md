@@ -196,7 +196,7 @@ The **Watch** tab (formerly Movies & TV) turns your TorBox files into a Netflix-
 - Detail pages with title art, rating, runtime, genres, the full cast with photos, and the crew. The **right stick** scrolls the page, and ↓ past the last button or episode moves down a screen at a time (↑ comes back).
 - Movies in a collection show the rest of it as a row of posters in release order. The ones in your library open their page (B brings you back); the ones you don't have are dimmed and say "Not in your library".
 - For shows, a season picker and episode list with stills.
-- A built-in VLC player that handles MKV, HEVC, DTS/TrueHD and embedded subtitles. It resumes where you left off and moves on to the next episode.
+- **Two built-in players.** Movies and shows (streamed or downloaded) start in the **Dolby player**, which plays Dolby Atmos (Dolby Digital Plus and TrueHD), TrueHD and Dolby Vision through Apple's own video and audio. The line under the title says what's playing. If it can't play a file, **VLC** takes over at the same spot; it handles MKV, HEVC, DTS/TrueHD and embedded subtitles, in stereo. **R3** (or the button next to Fit) switches between them for one video, and **Settings › Watch › Dolby player** turns the Dolby player off. Both resume where you left off and move on to the next episode. The Dolby player is on the `dolby-player` branch only for now.
 - **Downloads** for watching offline (see "Offline movies and shows" below).
 
 **Search:** press the **Search** pill at the top of Watch (press up from the first row, then → to Search), or click the right stick in For You. Search by title, actor, director, genre or year (`1999`, `90s`), and the poster grid updates as you type. With a controller you type on a glass on-screen keyboard: the d-pad or stick moves between keys, A types, B deletes (and hides the keyboard when the text is empty), X adds a space, Y jumps to the results, L1/R1 move the cursor, and Menu switches between lowercase, caps and symbols. Tap the search field to use the normal iOS keyboard instead.
@@ -231,7 +231,7 @@ Movie pages show your own Letterboxd rating next to the TMDB rating in the info 
 
 ## Live TV (Xtream Codes)
 
-**Watch › Live TV** plays your IPTV provider's channels in the same VLC player as your movies, and **Watch › TV Guide** shows what's on across them.
+**Watch › Live TV** plays your IPTV provider's channels in VLC, and **Watch › TV Guide** shows what's on across them.
 
 **Set it up** in **Settings › Live TV**: the server address your provider gave you (usually like `http://example.com:8080`; most providers use plain `http`), your username and your password, then tap **Sign in and load channels**. Or paste your M3U link (`…/get.php?username=…&password=…`) into the server box and DuoHome fills in all three. The password is kept in the iOS Keychain. The Account section shows your plan's status, when it expires and how many streams it allows at once.
 
@@ -476,7 +476,7 @@ DuoHome/
   Art/                       SteamGridDB client, art auto-fill and the artwork picker
 Extras/RewindBox/            Patch that adds play links to RewindBox, with instructions
   Keyboard/                  Reusable controller keyboard, search field and full-screen search layout, and voice search (VoiceInput)
-  Media/                     Watch: the pills (WatchView), TorBox, TMDB, rows (MediaRows), grids, search, detail pages and collections, VLC player, downloads (Downloads, DownloadViews)
+  Media/                     Watch: the pills (WatchView), TorBox, TMDB, rows (MediaRows), grids, search, detail pages and collections, the player (PlayerView; MoviePlayback picks Dolby or VLC), downloads (Downloads, DownloadViews)
   LiveTV/                    Live TV: Xtream Codes client, channels and favorites, XMLTV guide, the live player (corner preview, full screen and the quad box), TV Guide, Settings › Live TV
   Music/                     Apple Music control, playlists and albums, song window
   Letterboxd/                Your Letterboxd feed and export (CSV and ZIP reading), matching, Settings › Letterboxd

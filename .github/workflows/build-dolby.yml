@@ -48,6 +48,9 @@ jobs:
         env:
           PATCH_SDK: "27.1"
 
+      - name: Check the IPA
+        run: bash scripts/check-ipa.sh DuoHome.ipa
+
       - name: Show compile errors
         if: failure()
         shell: bash
