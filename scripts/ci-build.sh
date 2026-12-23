@@ -56,6 +56,20 @@ if [ -n "${PATCH_SDK:-}" ] && [ "$SDK_VER" != "$PATCH_SDK" ] \
   fi
 fi
 
+# VLCKit still ships 32-bit code (armv7, armv7s) next to arm64. No iPhone since iOS 11 can run it, and
+# siboot refuses an IPA that contains any, so everything bundled with the app is cut down to arm64.
+while IFS= read -r -d '' BIN; do
+  ARCHS=$(xcrun lipo -archs "$BIN" 2>/dev/null) || continue # not a binary
+  case " $ARCHS " in
+    *" armv7 "* | *" armv7s "* | *" i386 "*) ;;
+    *) continue ;;
+  esac
+  echo "Keeping only arm64 in ${BIN#"$APP"/} (was: $ARCHS)"
+  xcrun lipo "$BIN" -thin arm64 -output "$BIN.arm64"
+  cat "$BIN.arm64" > "$BIN" # keeps the file's permissions
+  rm "$BIN.arm64"
+done < <(find "$APP" -type f -print0)
+
 rm -rf Payload DuoHome.ipa DuoHome-without-HomeKit.ipa
 mkdir -p Payload
 cp -R "$APP" Payload/
