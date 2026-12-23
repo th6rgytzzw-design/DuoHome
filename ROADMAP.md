@@ -1043,7 +1043,7 @@ Asked for on Dec 15, 2026: a separate layout for the iPhone Duo's outer display,
 
 - That the scene accessory call works through the runtime in a build from the iOS 26.5 SDK marked as 27.1 (if not, iOS just mirrors).
 - That the XREAL One Pro shows up as 1920×1080 at 120 Hz on the Duo, and what it reports in its ultrawide mode.
-- What CloudGear and RewindBox do with a connected display: use it, or mirror.
+- What CloudGear and RewindBox do with a connected display: use it, or mirror. (RewindBox 0.0.12 registers iOS 27's scene accessory itself, so it should use it: see Phase 18.)
 - That closing the Duo while DuoHome is on a display keeps it there.
 - That the dock passes video through to the Duo.
 - That the compact layout switches when the Duo closes and opens, and not at other times (if the inner display ever reports a compact size class, set Outer display to Same as the inner display and say so).
@@ -1066,6 +1066,37 @@ Asked for on Dec 15, 2026: a separate layout for the iPhone Duo's outer display,
 - **Nothing else broke:** the inner display looks as before, in landscape and portrait.
 
 **Later ideas:** an ultrawide layout for the glasses (32:9), if they offer that mode to the iPhone.
+
+## Phase 18: RewindBox 0.0.12 🔨 Built (Dec 23, 2026), waiting for a test on the Duo
+
+Asked for on Dec 23, 2026, the day RewindBox 0.0.12 (Build 968) came out. The user also asked whether it would make more sense to fork RewindBox and build Watch (TorBox), Live TV (Xtream) and a GeForce NOW section into it. They chose to keep DuoHome as the hub and RewindBox as the engine it opens. A fork would mean rewriting DuoHome in Flutter, building with Xcode 27 and RewindBox's own engine workflows, and merging every RewindBox update (0.0.12 touched nearly everything). Video, web views and Live TV would also share memory with the emulators, and GeForce NOW would still go through CloudGear. They also asked whether to move off Swift once they have the Mac mini: no. DuoHome is mostly Apple-only features that Swift reaches directly, and the Mac app shares its Swift code; the Mac changes the workflow (fast local builds, the Simulator, the iOS 27 SDK), not the language.
+
+**What RewindBox 0.0.12 changes for DuoHome:**
+
+- **It fills the Duo by itself:** built with the iOS 27.1 SDK and `UIRequiresFullScreen = false`, with hinge-aware layouts, so the user's own Duo changes to RewindBox aren't needed. Its notes say it hasn't been tested on a physical Duo yet.
+- **Its own screen on a TV or the glasses:** it registers iOS 27's scene accessory itself, with its menu on the TV and the game in Fit, Fill or Original (or off, to mirror). So a RewindBox game opened from DuoHome on a display should show RewindBox's own screen, not a mirror. That answers Phase 17's question for RewindBox, still to check on the Duo.
+- **Every pause menu works with a controller,** and the screen stays awake while you play with one.
+- **New consoles:** Xbox 360 (XeniOS), Switch 2 (experimental, iPhone 16 Pro Max and newer) and RewindBox's own PS1, DS and 3DS engines.
+- **Still no play links of its own:** `neostation://` only takes RetroArch's library callback, so DuoHome's RewindBox tiles still need the patch. The bundle ID and scheme are unchanged, so existing tiles keep working.
+- **Back up RewindBox's saves before updating:** its notes warn that re-signing can reset its container, and DuoHome's backups don't include them.
+
+**What Phase 18 does:**
+
+- **The play-link patch is rebased onto 0.0.12** (`Extras/RewindBox`): the 0.0.11 version failed on one line, an import 0.0.12 added in the same block. Checked with `git apply` against a clean 0.0.12 checkout; everything the patch calls (the game lookup, `launchGameWithDialog`, the gamepad manager) is unchanged.
+- **Back to DuoHome when the game closes:** DuoHome's play links add `return=duohome://`, and the patch opens it when the game closes, so RewindBox games no longer need a Shortcuts automation, and play time is counted right away. Only a `duohome://` link is accepted. A game that fails to start stays in RewindBox, so its error can be read. **Settings › Come back here after a game › Back to DuoHome after RewindBox games** turns it off.
+- **Xbox 360, Switch 2 and PS1** are consoles in DuoHome (Add › RewindBox game, a tile's Console), with RewindBox's ids (`xbox360`, `switch2`, `ps1`), so play links reach them.
+- **A shelf for any other console with games:** Switch, PS2, Wii and GameCube always have shelves; Xbox 360, PS3, Switch 2, DS, 3DS, PSP and PS1 get one after them once they have a game, and it goes away with the last one.
+- **iPhone and Mac sync moves to Phase 19.**
+
+**How it went:** built on the `phase-18` branch (from `phase-17`, since Phases 16 and 17 aren't tested yet) on Dec 23, 2026, and built on GitHub Actions on the first try (commit 8fa197b, in Releases › latest), with no new warnings. The RewindBox patch can't be compiled here (no Flutter), so its first compile is the first build on the Mac. PR to `main`, stacked on Phase 17 (merge Phases 16 and 17 first), not merged until it's tested on the Duo.
+
+**What to check on the Duo** (the test checklist sheet: https://claude.ai/artifact/NMgK7Mpk9Zv1jGV5v7MsVM):
+
+- **DuoHome:** install it; RewindBox tiles still open RewindBox (to its library until the patched build is installed).
+- **RewindBox 0.0.12:** back up its saves, update it; it fills both displays (note whether the status bar pill is gone), and its pause menus work with the DualSense.
+- **New consoles:** add an Xbox 360 game (Add › RewindBox game › Xbox 360): an Xbox 360 shelf appears after GameCube, L1/R1 reach it, Y there opens Add on Xbox 360; remove the game and the shelf goes. Switch 2 and PS1 are in the console list.
+- **With the patched RewindBox** (on the Mac): a tile opens its game; quitting the game comes back to DuoHome, and the game's play time counts; with Back to DuoHome after RewindBox games off, it stays in RewindBox; a name RewindBox doesn't have opens RewindBox's library.
+- **On the TV:** a RewindBox game opened from DuoHome while docked shows RewindBox's own screen; quitting brings DuoHome's screen back.
 
 ## Phase 19: iPhone and Mac in sync (planned, after Phases 17 and 18 and the Mac 1 test)
 

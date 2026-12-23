@@ -45,8 +45,9 @@ Your tiles live in the **Games** tab: a grid of box art (↑/↓/←/→), on sh
 | **Switch** | Switch games: RewindBox games set to Switch, and nx2apple games |
 | **PS2** | PS2 games (RewindBox) |
 | **Wii** / **GameCube** | Wii and GameCube games (RewindBox) |
+| **Xbox 360**, **PS3**, **Switch 2**… | Any other console, once you've added a game for it (Phase 18) |
 
-A tile's shelf comes from its console: a RewindBox game goes on the shelf for the console you picked when you added it, and any other game moves to a console's shelf once you set its **Console** (Game Page › Manage). RewindBox games for other consoles (DS, 3DS, PSP, PS3) show in All Games.
+A tile's shelf comes from its console: a RewindBox game goes on the shelf for the console you picked when you added it, and any other game moves to a console's shelf once you set its **Console** (Game Page › Manage). Switch, PS2, Wii and GameCube always have shelves; the other consoles RewindBox runs (Switch 2, PS3, Xbox 360, DS, 3DS, PSP, PS1) get a shelf after the four as soon as they have a game.
 
 Press **Y** on a shelf (or Guide › Add to library) to open the **Add** screen, aimed at that shelf. Type with the controller keyboard or tap the search field for the iOS keyboard, and switch tabs with **L2/R2**:
 
@@ -80,7 +81,7 @@ Kodi and Infuse tiles aren't needed any more, since **Watch** plays everything i
 
 **Switch games built with nx2apple:** each game is its own app, so add each one from **Add › Installed**. It opens by bundle ID and gets box art, a banner and a logo from SteamGridDB. Set its **Console** to Switch in the editor if you like; it shows on the Games shelf.
 
-**RewindBox games:** RewindBox can't open a specific game from a link on its own, so `Extras/RewindBox` has a small patch that adds `neostation://play?title=…&system=…` links, with instructions. Apply it when you build RewindBox from source on your Mac. Until then, RewindBox game tiles open RewindBox to its library.
+**RewindBox games:** RewindBox can't open a specific game from a link on its own (still true in 0.0.12), so `Extras/RewindBox` has a small patch that adds `neostation://play?title=…&system=…` links, with instructions. Apply it to RewindBox **0.0.12** when you build it from source on your Mac (the earlier version of the patch no longer applies). With it, quitting a game in RewindBox brings you straight back to DuoHome, with no Shortcuts automation needed (Settings › Come back here after a game can turn that off). Until then, RewindBox game tiles open RewindBox to its library. RewindBox 0.0.12 fills the Duo by itself and shows its own screen on a TV or the glasses, so your own Duo changes to RewindBox aren't needed anymore. Back up RewindBox's saves (Files › On My iPhone › RewindBox) before updating it; DuoHome's backups don't include them.
 
 **Apps you build yourself (Kodi, RewindBox):** add a URL scheme to their Info.plist, for example:
 
